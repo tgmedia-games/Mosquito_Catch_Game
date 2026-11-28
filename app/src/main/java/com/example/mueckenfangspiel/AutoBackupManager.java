@@ -34,6 +34,13 @@ public class AutoBackupManager {
                 root.put(name, prefObj);
             }
             os.write(root.toString(4).getBytes(StandardCharsets.UTF_8));
+
+            // Backup-Status in SharedPreferences hinterlegen
+            SharedPreferences sp = context.getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
+            sp.edit()
+                    .putLong("last_backup_time", System.currentTimeMillis())
+                    .putBoolean("last_backup_success", true)
+                    .apply();
             return true;
         } catch (Exception e) {
             e.printStackTrace();
@@ -161,5 +168,15 @@ public class AutoBackupManager {
             e.printStackTrace();
         }
         return false;
+    }
+
+    public static boolean hasValidBackup(Context context) {
+        SharedPreferences sp = context.getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
+        return sp.getBoolean("last_backup_success", false);
+    }
+
+    public static long getLastBackupTime(Context context) {
+        SharedPreferences sp = context.getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
+        return sp.getLong("last_backup_time", 0L);
     }
 }

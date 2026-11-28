@@ -239,4 +239,8 @@
     <string name="update_permission_message">To install the update, please allow installing unknown apps for Mosquito Catch Game.</string>
     <string name="update_permission_btn_settings">Go to Settings</string>
     <string name="update_permission_btn_cancel">Cancel</string>
+
+    <string name="backup_toast_ok">Savegame backed up to Documents (%s)</string>
+    <string name="backup_toast_none">No automatic backup created yet.</string>
+    <string name="backup_desc">Backup Status (Tap for details)</string>
 </resources>

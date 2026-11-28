@@ -164,12 +164,26 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
-        android:text="v1.0.5_b1"
+        android:text="v1.0.6_b1"
         android:textColor="#000000"
         android:textSize="14sp"
         android:textStyle="bold"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Dezente Backup-Statusanzeige neben der Versionsnummer -->
+    <TextView
+        android:id="@+id/tv_backup_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@string/backup_desc"
+        android:padding="4dp"
+        android:text="☁️"
+        android:textSize="14sp"
+        app:layout_constraintBottom_toBottomOf="@+id/text_version"
+        app:layout_constraintStart_toEndOf="@+id/text_version"
+        app:layout_constraintTop_toTopOf="@+id/text_version" />
 
     <Button
         android:id="@+id/btn_changelog"

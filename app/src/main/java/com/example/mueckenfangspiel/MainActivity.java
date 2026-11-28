@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -27,6 +28,7 @@ import androidx.core.os.LocaleListCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.util.Date;
 import java.util.Locale;
 import java.util.Random;
 
@@ -74,6 +76,8 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        updateBackupStatusUi();
 
         if (AutoBackupManager.restoreAutoBackupIfExists(this)) {
             // Optional: Toast oder Dialog zeigen, dass der Spielstand wiederhergestellt wurde
@@ -336,12 +340,39 @@ public class MainActivity extends AppCompatActivity {
                 .start();
     }
 
+    private void updateBackupStatusUi() {
+        TextView tvStatus = findViewById(R.id.tv_backup_status);
+        if (tvStatus != null) {
+            boolean hasBackup = AutoBackupManager.hasValidBackup(this);
+            tvStatus.setText(hasBackup ? "☁\uFE0F" : "⚠\uFE0F");
+
+            tvStatus.setOnClickListener(v -> {
+                boolean isEn = UIHelper.isEnglish(MainActivity.this);
+                if (hasBackup) {
+                    long time = AutoBackupManager.getLastBackupTime(this);
+                    if (time <= 0) {
+                        String msg = isEn ? "No automatic backup created yet" : "Noch kein automatisches Backup erstellt";
+                        showToast(msg);
+                    } else {
+                        String dateStr = DateFormat.format("dd.MM.yyyy HH:mm", new Date(time)).toString();
+                        String msg = isEn ? "Savegame successfully backed up (" + dateStr + ")" : "Spielstand erfolgreich gesichert (" + dateStr + ")";
+                        showToast(msg);
+                    }
+                } else {
+                    String msg = isEn ? "No automatic backup created yet" : "Noch kein automatisches Backup erstellt";
+                    showToast(msg);
+                }
+            });
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         // Musik starten/fortsetzen, wenn das Hauptmenü sichtbar ist
         MenuMusicManager.startMusic(this);
         updateBackgroundEffect();
+        updateBackupStatusUi();
     }
 
     @Override

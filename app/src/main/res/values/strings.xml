@@ -238,4 +238,8 @@
     <string name="update_permission_message">Um das Update zu installieren, erlaube bitte das Installieren unbekannter Apps für das Mückenfangspiel.</string>
     <string name="update_permission_btn_settings">Zu den Einstellungen</string>
     <string name="update_permission_btn_cancel">Abbrechen</string>
+
+    <string name="backup_toast_ok">Spielstand im Dokumente-Ordner gesichert (%s)</string>
+    <string name="backup_toast_none">Noch kein automatisches Backup erstellt.</string>
+    <string name="backup_desc">Backup-Status (Antippen für Details)</string>
 </resources>

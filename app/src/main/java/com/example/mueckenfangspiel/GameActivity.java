@@ -1265,16 +1265,8 @@ public class GameActivity extends AppCompatActivity {
             StringBuilder sb = new StringBuilder();
 
             if (isHitboxDebugEnabled) {
-                // Spielfeld-Hitbox (Neon-Grün) hervorheben
-                GradientDrawable fieldHitbox = new GradientDrawable();
-                fieldHitbox.setColor(Color.TRANSPARENT);
-                fieldHitbox.setStroke(4, Color.GREEN);
-                if (gamePlayArea != null) {
-                    gamePlayArea.setBackground(fieldHitbox);
-                }
-
                 if (hitboxOverlayView == null && gamePlayArea != null) {
-                    hitboxOverlayView = new HitboxDebugOverlayView(this, activeMosquitos, activePowerUps);
+                    hitboxOverlayView = new HitboxDebugOverlayView(this, activeMosquitos, activePowerUps, gamePlayArea);
                     hitboxOverlayView.setLayoutParams(new ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
@@ -1369,9 +1361,6 @@ public class GameActivity extends AppCompatActivity {
             if (hitboxOverlayView != null && gamePlayArea != null) {
                 gamePlayArea.removeView(hitboxOverlayView);
                 hitboxOverlayView = null;
-            }
-            if (gamePlayArea != null) {
-                gamePlayArea.setBackground(null);
             }
             // Insekten-Pfeile ausblenden
             for (MueckeData m : activeMosquitos) {
@@ -5674,13 +5663,21 @@ public class GameActivity extends AppCompatActivity {
     private static class HitboxDebugOverlayView extends View {
         private final List<MueckeData> mosquitos;
         private final List<PowerUpData> powerUps;
+        private final View playArea;
+        private final Paint greenPaint = new Paint();
         private final Paint redPaint = new Paint();
         private final Paint yellowPaint = new Paint();
 
-        public HitboxDebugOverlayView(Context context, List<MueckeData> mosquitos, List<PowerUpData> powerUps) {
+        public HitboxDebugOverlayView(Context context, List<MueckeData> mosquitos, List<PowerUpData> powerUps, View playArea) {
             super(context);
             this.mosquitos = mosquitos;
             this.powerUps = powerUps;
+            this.playArea = playArea;
+
+            greenPaint.setColor(Color.GREEN);
+            greenPaint.setStyle(Paint.Style.STROKE);
+            greenPaint.setStrokeWidth(4f);
+
             redPaint.setColor(Color.RED);
             redPaint.setStyle(Paint.Style.STROKE);
             redPaint.setStrokeWidth(3f);
@@ -5693,6 +5690,9 @@ public class GameActivity extends AppCompatActivity {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            if (playArea != null) {
+                canvas.drawRect(2f, 2f, playArea.getWidth() - 2f, playArea.getHeight() - 2f, greenPaint);
+            }
             if (mosquitos != null) {
                 for (int i = 0; i < mosquitos.size(); i++) {
                     MueckeData m = mosquitos.get(i);
