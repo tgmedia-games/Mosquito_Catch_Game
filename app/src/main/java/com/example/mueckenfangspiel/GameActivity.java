@@ -123,6 +123,10 @@ public class GameActivity extends AppCompatActivity {
     private int soundCountdown2;
     private int soundCountdown3;
     private int soundCountdownTick;
+    private int soundNewHighscore = 0;
+    private TextView tvNewHighscore;
+    private int currentPersonalBest = 0;
+    private boolean hasTriggeredNewHighscore = false;
     private int lastWarningSecond = -1; // Speichert die letzte Sekunde, in der gewarnt wurde
     private boolean isCountdownSoundLoaded = false;
     private boolean isCountdownActive = false;
@@ -274,6 +278,7 @@ public class GameActivity extends AppCompatActivity {
         mainLayout = findViewById(R.id.game_container);
         gamePlayArea = findViewById(R.id.game_play_area);
         tvScore = findViewById(R.id.tv_score);
+        tvNewHighscore = findViewById(R.id.tv_new_highscore);
         tvTotalScore = findViewById(R.id.tv_total_score);
         tvComboCount = findViewById(R.id.tv_combo_count);
         progressComboTime = findViewById(R.id.progress_combo_time);
@@ -310,6 +315,12 @@ public class GameActivity extends AppCompatActivity {
         seekBarDebugMusic = findViewById(R.id.seekbar_debug_music);
         tvDebugMusicCurrentTime = findViewById(R.id.tv_debug_music_current_time);
         tvDebugMusicTotalTime = findViewById(R.id.tv_debug_music_total_time);
+
+        // Persönlichen Highscore des aktuellen Modus beim Start laden
+        SharedPreferences prefsInit = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
+        String initScoreKey = isBlitzMode ? "highscore_blitz" : (isEndlessMode ? "highscore_endless" : "highscore");
+        currentPersonalBest = prefsInit.getInt(initScoreKey, 0);
+        hasTriggeredNewHighscore = false;
 
         if (seekBarDebugVolume != null) {
             int currentVolumePercent = (int) (musicVolume * 100);
@@ -680,6 +691,7 @@ public class GameActivity extends AppCompatActivity {
         soundCombo5 = soundPool.load(this, R.raw.combo5_sound, 1);
         soundComboFinished = soundPool.load(this, R.raw.combo_finished_sound, 1);
         soundCameraShake = soundPool.load(this, R.raw.camera_shake_sound, 1);
+        soundNewHighscore = soundPool.load(this, R.raw.new_highscore_sound, 1);
 
         startBackgroundAmbiance();
 
@@ -2977,6 +2989,13 @@ public class GameActivity extends AppCompatActivity {
         // Alle Attribute exakt auf Level 1 zurücksetzen
         currentScore = 0;
         totalRunScore = 0;
+
+        // Highscore für den neuen Spiellauf neu einlesen & Rekord-Flag zurücksetzen
+        SharedPreferences prefsRestart = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
+        String restartScoreKey = isBlitzMode ? "highscore_blitz" : (isEndlessMode ? "highscore_endless" : "highscore");
+        currentPersonalBest = prefsRestart.getInt(restartScoreKey, 0);
+        hasTriggeredNewHighscore = false;
+
         updateScoreDisplay();
 
         // Punkte-TextViews visuell sofort auf 0 zurücksetzen
@@ -4923,6 +4942,11 @@ public class GameActivity extends AppCompatActivity {
             spawnMuecke();
         }
 
+        // Highscore für Endlos-Modus initialisieren
+        SharedPreferences prefsEndless = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
+        currentPersonalBest = prefsEndless.getInt("highscore_endless", 0);
+        hasTriggeredNewHighscore = false;
+
         lastFrameTimeNanos = 0;
         fpsCounter = 0;
 
@@ -5332,6 +5356,9 @@ public class GameActivity extends AppCompatActivity {
         totalRunScore += points;
         updateScoreDisplay();
 
+        // Live-Prüfung für "Neuer Rekord!" während des Spiels
+        checkNewHighscoreLive();
+
         showFloatingScorePopup(touchX, touchY, points, true);
     }
 
@@ -5541,6 +5568,63 @@ public class GameActivity extends AppCompatActivity {
                     dialog.dismiss();
                 })
                 .show();
+    }
+
+    // Hilfsmethode
+    private void checkNewHighscoreLive() {
+        if (hasTriggeredNewHighscore) {
+            return;
+        }
+        // In der allerersten Runde (wenn noch kein Highscore > 0 existiert) während des Spiels NICHT auslösen.
+        // Erst ab der 2. Runde (sobald ein echter Highscore > 0 aus einer Vorrunde existiert).
+        if (currentPersonalBest <= 0) {
+            return;
+        }
+
+        int effectiveScore = totalRunScore > 0 ? totalRunScore : currentScore;
+        if (effectiveScore > currentPersonalBest) {
+            hasTriggeredNewHighscore = true;
+            triggerNewHighscoreCelebration();
+        }
+    }
+
+    private void triggerNewHighscoreCelebration() {
+        // Garantierte und sofortige Audiowiedergabe über MediaPlayer als Fallback/Direktstart
+        try {
+            if (soundVolume > 0f) {
+                MediaPlayer mp = MediaPlayer.create(this, R.raw.new_highscore_sound);
+                if (mp != null) {
+                    mp.setVolume(soundVolume, soundVolume);
+                    mp.setOnCompletionListener(MediaPlayer::release);
+                    mp.start();
+                }
+            }
+        } catch (Exception e) {
+            playSound(soundNewHighscore);
+        }
+
+        if (tvNewHighscore != null) {
+            tvNewHighscore.setVisibility(View.VISIBLE);
+            tvNewHighscore.setAlpha(0f);
+            tvNewHighscore.setScaleX(0.5f);
+            tvNewHighscore.setScaleY(0.5f);
+            tvNewHighscore.animate()
+                    .alpha(1f)
+                    .scaleX(1.2f)
+                    .scaleY(1.2f)
+                    .setDuration(300)
+                    .withEndAction(() -> {
+                        tvNewHighscore.animate()
+                                .alpha(0f)
+                                .scaleX(1.0f)
+                                .scaleY(1.0f)
+                                .setStartDelay(1200)
+                                .setDuration(400)
+                                .withEndAction(() -> tvNewHighscore.setVisibility(View.GONE))
+                                .start();
+                    })
+                    .start();
+        }
     }
 
     // Hilfsmethode im Startbildschirm zurückzukehren und den Spielstand sauber zu sichern

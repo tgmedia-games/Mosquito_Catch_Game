@@ -243,4 +243,6 @@
     <string name="backup_toast_ok">Savegame backed up to Documents (%s)</string>
     <string name="backup_toast_none">No automatic backup created yet.</string>
     <string name="backup_desc">Backup Status (Tap for details)</string>
+
+    <string name="new_highscore_banner">New Record! 🏆</string>
 </resources>

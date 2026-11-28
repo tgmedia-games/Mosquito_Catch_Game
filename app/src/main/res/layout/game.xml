@@ -616,6 +616,27 @@
 
         </ScrollView>
 
+        <TextView
+            android:id="@+id/tv_new_highscore"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:focusable="false"
+            android:elevation="25dp"
+            android:text="@string/new_highscore_banner"
+            android:textColor="#FFD700"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:shadowColor="#000000"
+            android:shadowDx="2"
+            android:shadowDy="2"
+            android:shadowRadius="4"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Organische animierte Rahmenlinie -->
