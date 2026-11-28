@@ -1,6 +1,12 @@
+📌 v1.0.7-b2
+-----------------------------------------
+• ♾️ Endless Mode Direct Start & Protection: Endless mode now launches directly into gameplay without an intermediate menu, and its save state is permanently protected upon Game Over (progress is not wiped).
+• ⚠️ Normal Mode Overwrite Confirmation: Starting a new game in Normal mode now requires confirmation, ensuring accidental cancellations leave the existing save game intact.
+• 🐜 Combo Reset on Ant Tap: Tapping an ant now also immediately resets the current combo counter to 0 (1x).
+
 📌 v1.0.7-b1
 -----------------------------------------
-• 🏆 Live "New Record!" Celebration Effect: Starting from the second round (once a highscore from a previous run exists), a golden celebration banner and special sound effect (new_highscore_sound) appear in real-time during gameplay as soon as the previous highscore is surpassed.
+• 🏆 Live "New Record!" Celebration Effect: Starting from the second round (once a highscore from a previous run exists), a golden celebration banner and special sound effect appear in real-time during gameplay as soon as the previous highscore is surpassed.
 
 📌 v1.0.6-b1
 -----------------------------------------

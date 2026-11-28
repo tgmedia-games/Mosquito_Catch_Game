@@ -244,4 +244,7 @@
     <string name="backup_desc">Backup-Status (Antippen für Details)</string>
 
     <string name="new_highscore_banner">Neuer Rekord! 🏆</string>
+    <string name="save_overwrite_title">Neues Spiel beginnen?</string>
+    <string name="save_overwrite_msg">Möchtest du wirklich ein neues Spiel beginnen? Dein aktueller Fortsetzen-Spielstand geht dabei verloren.</string>
+    <string name="save_overwrite_confirm">Ja, neu beginnen</string>
 </resources>

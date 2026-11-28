@@ -78,8 +78,10 @@ public class ModeSelectionActivity extends AppCompatActivity {
                     intent.putExtra("MODE", "BLITZ");
                     startActivity(intent);
                 } else {
-                    // Endlos-Modus = Startet das Endlos-Spiel
-                    Intent intent = new Intent(ModeSelectionActivity.this, EndlessSaveActivity.class);
+                    // Endlos-Modus = Startet das Endlos-Spiel direkt und lädt den festen Spielstand
+                    Intent intent = new Intent(ModeSelectionActivity.this, GameActivity.class);
+                    intent.putExtra("MODE", "ENDLESS");
+                    intent.putExtra("ENDLESS_ACTION", "RESUME");
                     startActivity(intent);
                 }
             });

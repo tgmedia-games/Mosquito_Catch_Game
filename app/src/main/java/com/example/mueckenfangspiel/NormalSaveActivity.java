@@ -67,11 +67,25 @@ public class NormalSaveActivity extends AppCompatActivity {
 
         if (btnNew != null) {
             btnNew.setOnClickListener(v -> {
-            prefs.edit().clear().apply(); // Alten Spielstand löschen
-            Intent intent = new Intent(NormalSaveActivity.this, DifficultyActivity.class);
-            startActivity(intent);
-            finish();
-        });
+                if (hasSave) {
+                    new androidx.appcompat.app.AlertDialog.Builder(NormalSaveActivity.this)
+                            .setTitle(R.string.save_overwrite_title)
+                            .setMessage(R.string.save_overwrite_msg)
+                            .setPositiveButton(R.string.save_overwrite_confirm, (dialog, which) -> {
+                                prefs.edit().clear().apply(); // Erst beim echten Bestätigen löschen!
+                                Intent intent = new Intent(NormalSaveActivity.this, DifficultyActivity.class);
+                                startActivity(intent);
+                                finish();
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                } else {
+                    prefs.edit().clear().apply();
+                    Intent intent = new Intent(NormalSaveActivity.this, DifficultyActivity.class);
+                    startActivity(intent);
+                    finish();
+                }
+            });
         }
 
         UIHelper.setupGlobalButtonAnimations(this);

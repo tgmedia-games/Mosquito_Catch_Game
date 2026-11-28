@@ -1244,18 +1244,17 @@ public class GameActivity extends AppCompatActivity {
                 }
             }
 
-            powerUpTimerTicks += deltaFactor;
-            float powerUpInterval = isBlitzMode ? 200f : 600f; // Alle ~3,5 Sekunden im Blitz-Modus statt 10 Sek
-            int maxPowerUps = isBlitzMode ? 4 : 2;
+            // Power-Ups ausschließlich im Blitz-Modus spawnen (weder im Normal- noch im Endlos-Modus)
+            if (isBlitzMode) {
+                powerUpTimerTicks += deltaFactor;
+                float powerUpInterval = 200f;
+                int maxPowerUps = 4;
 
-            if (powerUpTimerTicks >= powerUpInterval) {
-                powerUpTimerTicks = 0f;
+                if (powerUpTimerTicks >= powerUpInterval) {
+                    powerUpTimerTicks = 0f;
 
-                if (activePowerUps.size() < maxPowerUps) {
-                    if (isBlitzMode) {
+                    if (activePowerUps.size() < maxPowerUps) {
                         spawnBlitzPowerUp();
-                    } else {
-                        spawnPowerUp();
                     }
                 }
             }
@@ -2513,6 +2512,19 @@ public class GameActivity extends AppCompatActivity {
 
     // Hilfsmethode für Ameisen-Zähler in Normal-Modus
     private void handleAntHit(int penalty, String msgDe, String msgEn, float touchX, float touchY) {
+        // Combo bei Ameisen-Klick sofort auf 0 zurücksetzen
+        comboCount = 0;
+        lastCatchTimeMs = 0;
+        if (tvComboCount != null) {
+            tvComboCount.setText("Combo: 0");
+        }
+        if (progressComboTime != null) {
+            progressComboTime.setProgress(0);
+        }
+        if (tvComboTime != null) {
+            tvComboTime.setText("0.0s");
+        }
+
         // Expliziter und unmissverständlicher Punkteabzug
         currentScore = Math.max(0, currentScore - penalty);
         totalRunScore = Math.max(0, totalRunScore - penalty);

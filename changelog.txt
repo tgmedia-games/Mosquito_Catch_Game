@@ -1,6 +1,12 @@
+📌 v1.0.7-b2
+-----------------------------------------
+• ♾️ Endlos-Modus Direktstart & Schutz: Der Endlos-Modus startet nun ohne Zwischenmenü direkt in die Runde und sein Spielstand bleibt bei einem Game Over dauerhaft geschützt (kein Löschen des Fortschritts).
+• ⚠️ Normal-Modus Sicherheitsabfrage: Das Starten eines neuen Spiels im Normal-Modus erfordert nun eine Bestätigung, wodurch versehentliches Abbrechen den alten Spielstand intakt lässt.
+• 🐜 Combo-Reset bei Ameisen: Das Antippen einer Ameise setzt nun zusätzlich den Combo-Zähler sofort auf 0 (1x) zurück.
+
 📌 v1.0.7-b1
 -----------------------------------------
-• 🏆 Live „Neuer Rekord!“-Effekt: Ab der zweiten Runde (sobald ein Highscore aus einer Vorrunde existiert) erscheint während des laufenden Gameplays ein goldenes Feier-Banner samt speziellem Soundeffekt (new_highscore_sound), sobald der bisherige Highscore übertroffen wird.
+• 🏆 Live „Neuer Rekord!“-Effekt: Ab der zweiten Runde (sobald ein Highscore aus einer Vorrunde existiert) erscheint während des laufenden Gameplays ein goldenes Feier-Banner samt speziellem Soundeffekt, sobald der bisherige Highscore übertroffen wird.
 
 📌 v1.0.6-b1
 -----------------------------------------

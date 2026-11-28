@@ -61,12 +61,28 @@ public class EndlessSaveActivity extends AppCompatActivity {
 
 
         btnNew.setOnClickListener(v -> {
-            prefs.edit().clear().apply(); // Alten Spielstand laden
-            Intent intent = new Intent(EndlessSaveActivity.this, GameActivity.class);
-            intent.putExtra("MODE", "ENDLESS");
-            intent.putExtra("ENDLESS_ACTION", "NEW");
-            startActivity(intent);
-            finish();
+            if (hasSave) {
+                new androidx.appcompat.app.AlertDialog.Builder(EndlessSaveActivity.this)
+                        .setTitle(R.string.save_overwrite_title)
+                        .setMessage(R.string.save_overwrite_msg)
+                        .setPositiveButton(R.string.save_overwrite_confirm, (dialog, which) -> {
+                            prefs.edit().clear().apply(); // Erst beim echten Bestätigen löschen!
+                            Intent intent = new Intent(EndlessSaveActivity.this, GameActivity.class);
+                            intent.putExtra("MODE", "ENDLESS");
+                            intent.putExtra("ENDLESS_ACTION", "NEW");
+                            startActivity(intent);
+                            finish();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+            } else {
+                prefs.edit().clear().apply();
+                Intent intent = new Intent(EndlessSaveActivity.this, GameActivity.class);
+                intent.putExtra("MODE", "ENDLESS");
+                intent.putExtra("ENDLESS_ACTION", "NEW");
+                startActivity(intent);
+                finish();
+            }
         });
 
         UIHelper.setupGlobalButtonAnimations(this);
