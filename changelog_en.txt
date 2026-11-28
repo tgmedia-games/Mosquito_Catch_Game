@@ -1,8 +1,12 @@
+📌 v1.0.5-b1
+-----------------------------------------
+• 🚀 GitHub In-App Update System: Automatic update check on app launch and new manual update button in the main menu for direct downloading and installing of new APK releases.
+• 🌐 Complete Debug Localization: Reliable detection of the selected app language (including Android 13+) for all developer debug menu toasts and actions.
+
 📌 v1.0.4-b1
 -----------------------------------------
 • ☁️ Automatic Background Backup: The game automatically saves a backup file (savegame.json) to the public Documents folder (via MediaStore API) after every round and highscore update.
 • 🔄 Automatic Restore: Upon first launch after a reinstallation, the game detects empty local data and automatically restores all save games, highscores, and settings from the Documents backup.
-• 💾 Manual JSON Export & Import: Added dedicated buttons in Settings to manually export and import backup files using the system file picker (SAF).
 
 📌 v1.0.3-b1
 -----------------------------------------

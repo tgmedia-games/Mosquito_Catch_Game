@@ -48,14 +48,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showToast(String deMessage, String enMessage) {
-        boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
-        showToast(isEn ? enMessage : deMessage);
+        showToast(UIHelper.isEnglish(this) ? enMessage : deMessage);
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Dark-Mode app-weit ausschalten
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+
+        // Automatischer Check im Hintergrund beim Start
+        UpdateManager.checkForUpdates(this, false);
+
+        // Manueller Update-Button oben rechts
+        Button btnCheckUpdate = findViewById(R.id.btn_check_update);
+        if (btnCheckUpdate != null) {
+            btnCheckUpdate.setOnClickListener(v -> UpdateManager.checkForUpdates(MainActivity.this, true));
+        }
 
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);

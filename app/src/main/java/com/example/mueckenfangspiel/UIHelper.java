@@ -2,6 +2,7 @@ package com.example.mueckenfangspiel;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,6 +14,20 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 public class UIHelper {
+
+    public static boolean isEnglish(Context context) {
+        androidx.core.os.LocaleListCompat locales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales();
+        if (!locales.isEmpty() && locales.get(0) != null) {
+            return "en".equalsIgnoreCase(locales.get(0).getLanguage());
+        }
+        if (context != null && context.getResources() != null && context.getResources().getConfiguration() != null) {
+            java.util.Locale locale = context.getResources().getConfiguration().getLocales().get(0);
+            if (locale != null) {
+                return "en".equalsIgnoreCase(locale.getLanguage());
+            }
+        }
+        return "en".equalsIgnoreCase(java.util.Locale.getDefault().getLanguage());
+    }
 
     public static void enableImmersiveMode(Activity activity) {
         if (activity == null ||activity.getWindow() == null) {

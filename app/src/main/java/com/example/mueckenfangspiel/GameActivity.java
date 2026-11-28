@@ -3632,26 +3632,26 @@ public class GameActivity extends AppCompatActivity {
                     }
                     activeMosquitos.clear();
                     activePowerUps.clear();
-                    showToast("Debug: Feld geleert, Musik gestoppt & Auto-Spawn deaktiviert");
+                    showToast("Debug: Feld geleert, Musik gestoppt & Auto-Spawn deaktiviert", "Debug: Field cleared, music stopped & auto-spawn disabled");
                     break;
                 case 1: // Sandbox-Modus deaktivieren
                     isDebugSandbox = false;
                     if (hugDebugMusicPlayer != null) {
                         hugDebugMusicPlayer.setVisibility(View.GONE);
                     }
-                    showToast("Debug: Auto-Spawn aktiviert");
+                    showToast("Debug: Auto-Spawn aktiviert", "Debug: Auto-spawn enabled");
                     break;
                 case 2: // Zeit einfrieren
                     isTimeFrozen = true;
                     if (countDownTimer != null) {
                         countDownTimer.cancel();
                     }
-                    showToast("Debug: Zeit eingefroren");
+                    showToast("Debug: Zeit eingefroren", "Debug: Time frozen");
                     break;
                 case 3: // Zeit weiterlaufen lassen
                     isTimeFrozen = false;
                     startTimer();
-                    showToast("Debug: Zeit weiterlaufen lassen");
+                    showToast("Debug: Zeit weiterlaufen lassen", "Debug: Time resumed");
                     break;
                 case 4: // +10 Punkte
                     currentScore += 10;
@@ -3659,7 +3659,7 @@ public class GameActivity extends AppCompatActivity {
                     if (currentScore >= targetScore) {
                         triggerLevelUp();
                     }
-                    showToast("Debug: +10 Punkte");
+                    showToast("Debug: +10 Punkte", "Debug: +10 points");
                     break;
                 case 5: // +100 Punkte
                     currentScore += 100;
@@ -3667,7 +3667,7 @@ public class GameActivity extends AppCompatActivity {
                     if (currentScore >= targetScore && !isBlitzMode) {
                         triggerLevelUp();
                     }
-                    showToast("Debug: +100 Punkte");
+                    showToast("Debug: +100 Punkte", "Debug: +100 points");
                     break;
                 case 6:
                     showSetScoreDialog();
@@ -3675,97 +3675,99 @@ public class GameActivity extends AppCompatActivity {
                 case 7:
                     currentScore = targetScore;
                     triggerLevelUp();
-                    showToast("Debug: Level Up ausgelöst");
+                    showToast("Debug: Level Up ausgelöst", "Debug: Level up triggered");
                     break;
                 case 8:
                     spawnSpecificInsect(1);
-                    showToast("Debug: Normale Mücke gespawnt");
+                    showToast("Debug: Normale Mücke gespawnt", "Debug: Normal mosquito spawned");
                     break;
                 case 9:
                     spawnSpecificInsect(2);
-                    showToast("Debug: Ameise gespawnt");
+                    showToast("Debug: Ameise gespawnt", "Debug: Ant spawned");
                     break;
                 case 10:
                     spawnSpecificInsect(3);
-                    showToast("Debug: Zickzack-Mücke gespawnt");
+                    showToast("Debug: Zickzack-Mücke gespawnt", "Debug: Zigzag mosquito spawned");
                     break;
                 case 11:
                     spawnSpecificInsect(4);
-                    showToast("Debug: Panzer-Mücke gespawnt");
+                    showToast("Debug: Panzer-Mücke gespawnt", "Debug: Armored mosquito spawned");
                     break;
                 case 12:
                     spawnSpecificInsect(5);
-                    showToast("Debug: Große Goldene Mücke gespawnt (Variante 1)");
+                    showToast("Debug: Große Goldene Mücke gespawnt (Variante 1)", "Debug: Giant Golden Mosquito spawned (Variant 1)");
                     break;
                 case 13:
                     spawnSpecificInsect(6);
-                    showToast("Debug: Große Goldene Mücke gespawnt (Variante 2)");
+                    showToast("Debug: Große Goldene Mücke gespawnt (Variante 2)", "Debug: Giant Golden Mosquito spawned (Variant 2)");
                     break;
                 case 14:
                     spawnBossMuecke();
-                    showToast("Debug: Boss gespawnt");
+                    showToast("Debug: Boss gespawnt", "Debug: Boss queen spawned");
                     break;
                 case 15:
                     spawnMutatedBossQueen();
-                    showToast("Debug: Mutierte Königin gespawnt");
+                    showToast("Debug: Mutierte Königin gespawnt", "Debug: Mutated queen spawned");
                     break;
                 case 16:
                     showSetLevelDialog();
                     break;
                 case 17:
                     spawnSpecificPowerUp(1);
-                    showToast("Debug: Verlangsamungs-PowerUp gespawnt");
+                    showToast("Debug: Verlangsamungs-PowerUp gespawnt", "Debug: Slowdown power-up spawned");
                     break;
                 case 18:
                     spawnSpecificPowerUp(2);
-                    showToast("Debug: Zeit-PowerUp gespawnt");
+                    showToast("Debug: Zeit-PowerUp gespawnt", "Debug: Time power-up spawned");
                     break;
                 case 19:
                     spawnSpecificPowerUp(3);
-                    showToast("Debug: Punkte-Doppler-PowerUp gespawnt");
+                    showToast("Debug: Punkte-Doppler-PowerUp gespawnt", "Debug: Score doubler power-up spawned");
                     break;
                 case 20:
                     spawnSpecificPowerUp(4);
-                    showToast("Debug: Schock-Debuff gespawnt");
+                    showToast("Debug: Schock-Debuff gespawnt", "Debug: Shock debuff spawned");
                     break;
                 case 21:
                     spawnSpecificPowerUp(5);
-                    showToast("Debug: Keine-Punkte-Debuff gespawnt");
+                    showToast("Debug: Keine-Punkte-Debuff gespawnt", "Debug: No-score debuff spawned");
                     break;
                 case 22:
                     spawnSpecificPowerUp(6);
-                    showToast("Debug: Licht-Aus-Debuff gespawnt");
+                    showToast("Debug: Licht-Aus-Debuff gespawnt", "Debug: Lights-out debuff spawned");
                     break;
                 case 23:
                     spawnSpecificPowerUp(7);
-                    showToast("Debug: Blitz Verschnellerungs-Power-Up gespawnt");
+                    showToast("Debug: Blitz Verschnellerungs-Power-Up gespawnt", "Debug: Blitz speed power-up spawned");
                     break;
                 case 24:
                     spawnSpecificPowerUp(8);
-                    showToast("Debug: Blitz Spawnrate-Power-Up gespawnt");
+                    showToast("Debug: Blitz Spawnrate-Power-Up gespawnt", "Debug: Blitz spawn rate power-up spawned");
                     break;
                 case 25:
                     spawnSpecificPowerUp(9);
-                    showToast("Debug: Blitz Spawnlimit-Power-Up gespawnt");
+                    showToast("Debug: Blitz Spawnlimit-Power-Up gespawnt", "Debug: Blitz spawn limit power-up spawned");
                     break;
                 case 26:
                     spawnSpecificPowerUp(10);
-                    showToast("Debug: Mystery-Power-Up gespawnt");
+                    showToast("Debug: Mystery-Power-Up gespawnt", "Debug: Mystery power-up spawned");
                     break;
                 case 27:
                     executeGameOver();
-                    showToast("Debug: Game Over erzwungen");
+                    showToast("Debug: Game Over erzwungen", "Debug: Forced Game Over");
                     break;
                 case 28:
                     isHitboxDebugEnabled = !isHitboxDebugEnabled;
-                    showToast("Debug: Hitboxen & XYZ-Overlay " + (isHitboxDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"));
+                    showToast("Debug: Hitboxen & XYZ-Overlay " + (isHitboxDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"),
+                            "Debug: Hitboxes & XYZ overlay " + (isHitboxDebugEnabled ? "ENABLED" : "DISABLED"));
                     break;
                 case 29:
                     timeLimitInMs = Math.max(0, timeLimitInMs - 10000);
                     if (countDownTimer != null) countDownTimer.cancel();
                     if (progressTime != null) progressTime.setProgress((int) timeLimitInMs);
                     if (!isTimeFrozen) startTimer();
-                    showToast("Debug: -10s abgezogen (" + (timeLimitInMs / 1000) + "s übrig)");
+                    showToast("Debug: -10s abgezogen (" + (timeLimitInMs / 1000) + "s übrig)",
+                            "Debug: -10s subtracted (" + (timeLimitInMs / 1000) + "s left)");
                     if (timeLimitInMs <= 0) executeGameOver();
                     break;
                 case 30:
@@ -3773,12 +3775,13 @@ public class GameActivity extends AppCompatActivity {
                     if (countDownTimer != null) countDownTimer.cancel();
                     if (progressTime != null) progressTime.setProgress((int) timeLimitInMs);
                     if (!isTimeFrozen) startTimer();
-                    showToast("Debug: -30s abgezogen (" + (timeLimitInMs / 1000) + "s übrig)");
+                    showToast("Debug: -30s abgezogen (" + (timeLimitInMs / 1000) + "s übrig)",
+                            "Debug: -30s subtracted (" + (timeLimitInMs / 1000) + "s left)");
                     if (timeLimitInMs <= 0) executeGameOver();
                     break;
                 case 31:
                     spawnSpecificInsect(7);
-                    showToast("Debug: Großameise gespawnt");
+                    showToast("Debug: Großameise gespawnt", "Debug: Giant ant spawned");
                     break;
                 case 32:
                     isManualDragDebugEnabled = !isManualDragDebugEnabled;
@@ -3787,7 +3790,8 @@ public class GameActivity extends AppCompatActivity {
                             m.vx = 0f; m.vy = 0f;
                         }
                     }
-                    showToast("Debug: Manuelles Verschieben & Stillstand " + (isManualDragDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"));
+                    showToast("Debug: Manuelles Verschieben & Stillstand " + (isManualDragDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"),
+                            "Debug: Manual drag & freeze " + (isManualDragDebugEnabled ? "ENABLED" : "DISABLED"));
                     break;
                 case 33:
                     showSetTimeDialog();
@@ -3809,59 +3813,60 @@ public class GameActivity extends AppCompatActivity {
                     break;
                 case 39:
                     isTouchPositionDebugEnabled = !isTouchPositionDebugEnabled;
-                    showToast("Debug: Touch- & Maus-Positionen " + (isTouchPositionDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"));
+                    showToast("Debug: Touch- & Maus-Positionen " + (isTouchPositionDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"),
+                            "Debug: Touch & mouse position " + (isTouchPositionDebugEnabled ? "ENABLED" : "DISABLED"));
                     break;
                 case 40:
                     playDebugSound(soundPopMuecke);
-                    showToast("🔊 Sound: Mücken-Pop");
+                    showToast("🔊 Sound: Mücken-Pop", "🔊 Sound: Mosquito Pop");
                     break;
                 case 41:
                     playDebugSound(soundAnt);
-                    showToast("🔊 Sound: Ameise");
+                    showToast("🔊 Sound: Ameise", "🔊 Sound: Ant");
                     break;
                 case 42:
                     playDebugSound(soundBossMuecke);
-                    showToast("🔊 Sound: Königin");
+                    showToast("🔊 Sound: Königin", "🔊 Sound: Queen");
                     break;
                 case 43:
                     playDebugSound(soundBossMueckeMutated);
-                    showToast("🔊 Sound: Mutierte Königin");
+                    showToast("🔊 Sound: Mutierte Königin", "🔊 Sound: Mutated Queen");
                     break;
                 case 44:
                     playDebugSound(soundPowerUp);
-                    showToast("🔊 Sound: Power-Up");
+                    showToast("🔊 Sound: Power-Up", "🔊 Sound: Power-Up");
                     break;
                 case 45:
                     playDebugSound(soundDebuff);
-                    showToast("🔊 Sound: Debuff");
+                    showToast("🔊 Sound: Debuff", "🔊 Sound: Debuff");
                     break;
                 case 46:
                     playDebugSound(soundMysteryPowerUp);
-                    showToast("🔊 Sound: Mystery Power-Up");
+                    showToast("🔊 Sound: Mystery Power-Up", "🔊 Sound: Mystery Power-Up");
                     break;
                 case 47:
                     playDebugSound(soundLevelUp);
-                    showToast("🔊 Sound: Level-Up");
+                    showToast("🔊 Sound: Level-Up", "🔊 Sound: Level Up");
                     break;
                 case 48:
                     playDebugSound(soundGameOver);
-                    showToast("🔊 Sound: Game Over");
+                    showToast("🔊 Sound: Game Over", "🔊 Sound: Game Over");
                     break;
                 case 49:
                     playDebugSound(soundCameraShake);
-                    showToast("🔊 Sound: Kamera-Wackeln");
+                    showToast("🔊 Sound: Kamera-Wackeln", "🔊 Sound: Camera Shake");
                     break;
                 case 50:
                     playDebugSound(soundAnt, 0.65f);
-                    showToast("🔊 Sound: Großameise (Monster)");
+                    showToast("🔊 Sound: Großameise (Monster)", "🔊 Sound: Giant Ant (Monster)");
                     break;
                 case 51: // Combo 1 Sound
                     playDebugSound(soundCombo1);
-                    showToast("🔊 Sound: Combo 1");
+                    showToast("🔊 Sound: Combo 1", "🔊 Sound: Combo 1");
                     break;
                 case 52:
                     playDebugSound(soundCombo2);
-                    showToast("🔊 Sound: Combo 2");
+                    showToast("🔊 Sound: Combo 2", "🔊 Sound: Combo 2");
                     break;
                 case 53:
                     playDebugSound(soundCombo3);
@@ -4226,8 +4231,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void showToast(String deMessage, String enMessage) {
-        boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
-        showToast(isEn ? enMessage : deMessage);
+        showToast(UIHelper.isEnglish(this) ? enMessage : deMessage);
     }
 
     // Erlaubt das freie Verschieben per Maus/Finger mit instantaner 360-Grad-Drehung von Körper & Pfeil

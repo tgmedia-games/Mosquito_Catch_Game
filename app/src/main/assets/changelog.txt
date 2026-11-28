@@ -1,3 +1,8 @@
+📌 v1.0.5-b1
+-----------------------------------------
+• 🚀 GitHub In-App-Update-System: Automatischer Update-Check beim App-Start sowie neuer manueller Update-Button im Hauptmenü zum direkten Herunterladen und Installieren neuer APK-Releases.
+• 🌐 Lückenlose Debug-Lokalisierung: Zuverlässige Erkennung der gewählten App-Sprache (auch auf Android 13+) für alle Toasts und Aktionen im Entwickler-Debug-Menü.
+
 📌 v1.0.4-b1
 -----------------------------------------
 • ☁️ Automatisches Hintergrund-Backup: Das Spiel sichert nach jeder gespielten Runde und bei Highscore-Einträgen vollautomatisch eine Backup-Datei (savegame.json) im öffentlichen Dokumente-Ordner (via MediaStore API).

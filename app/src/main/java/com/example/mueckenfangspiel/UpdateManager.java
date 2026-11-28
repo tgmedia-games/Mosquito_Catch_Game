@@ -1,0 +1,195 @@
+package com.example.mueckenfangspiel;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.widget.Toast;
+
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+public class UpdateManager {
+    private static final String GITHUB_REPO = "tgmedia-games/Mosquito_Catch_Game";
+    private static final String GITHUB_API_URL = "https://api.github.com/repos/" + GITHUB_REPO + "/releases/latest";
+
+    public static void checkForUpdates(Activity activity) {
+        checkForUpdates(activity, false);
+    }
+    public static void checkForUpdates(Activity activity, boolean isManualCheck) {
+        if (isManualCheck) {
+            Toast.makeText(activity, activity.getString(R.string.update_checking), Toast.LENGTH_SHORT).show();
+        }
+        new Thread(() -> {
+            try {
+                URL url = new URL(GITHUB_API_URL);
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+                conn.setConnectTimeout(5000);
+                conn.setReadTimeout(5000);
+
+                int responseCode = conn.getResponseCode();
+                if (responseCode == 200) {
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sb.append(line);
+                    }
+                    reader.close();
+
+                    JSONObject releaseJson = new JSONObject(sb.toString());
+                    String latestVersion = releaseJson.optString("tag_name", "");
+                    String releaseNotes = releaseJson.optString("body", "");
+
+                    // Suche nach der .apk Download-URL in den Release Assets
+                    String apkDownloadUrl = null;
+                    JSONArray assets = releaseJson.optJSONArray("assets");
+                    if (assets != null) {
+                        for (int i = 0; i < assets.length(); i++) {
+                            JSONObject asset = assets.getJSONObject(i);
+                            String name = asset.optString("name", "");
+                            String downloadUrl = asset.optString("browser_download_url", "");
+                            if (name.endsWith(".apk") || downloadUrl.endsWith(".apk")) {
+                                apkDownloadUrl = downloadUrl;
+                                break;
+                            }
+                        }
+                    }
+
+                    // Versionsvergleich durchführen
+                    String currentVersion = BuildConfig.VERSION_NAME;
+                    if (isNewerVersion(latestVersion, currentVersion) && apkDownloadUrl != null) {
+                        String finalApkUrl = apkDownloadUrl;
+                        new Handler(Looper.getMainLooper()).post(() ->
+                                showUpdateDialog(activity, latestVersion, releaseNotes, finalApkUrl)
+                        );
+                    } else if (isManualCheck) {
+                        // Feedback bei manueller Prüfung, wenn bereits neueste Version installiert ist
+                        new Handler(Looper.getMainLooper()).post(() ->
+                                Toast.makeText(activity, activity.getString(R.string.update_up_to_date, currentVersion), Toast.LENGTH_SHORT).show());
+                    }
+                } else if (isManualCheck) {
+                    int code = responseCode;
+                    new Handler(Looper.getMainLooper()).post(() ->
+                            Toast.makeText(activity, activity.getString(R.string.update_error_http, code), Toast.LENGTH_SHORT).show());
+                }
+            } catch (Exception e) {
+                // Bei Netzwerkfehlern oder fehlendem Repo geräuschlos abbrechen
+                e.printStackTrace();
+                if (isManualCheck) {
+                    new Handler(Looper.getMainLooper()).post(() ->
+                            Toast.makeText(activity, activity.getString(R.string.update_error_network), Toast.LENGTH_SHORT).show());
+                }
+            }
+        }).start();
+    }
+
+    private static boolean isNewerVersion(String latestVersion, String currentVersion) {
+        if (latestVersion == null || currentVersion == null) {
+            return false;
+        }
+        String latestClean = latestVersion.replaceAll("[^0-9.]", "");
+        String currentClean = currentVersion.replaceAll("[^0-9.]", "");
+        return latestClean.compareTo(currentClean) > 0;
+    }
+
+    private static void showUpdateDialog(Activity activity, String version, String notes, String apkUrl) {
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        String notesText = (notes == null || notes.trim().isEmpty()) ? activity.getString(R.string.update_dialog_default_notes) : notes;
+        String dialogMsg = activity.getString(R.string.update_dialog_message, notesText);
+
+        new AlertDialog.Builder(activity)
+                .setTitle(activity.getString(R.string.update_dialog_title, version))
+                .setMessage(dialogMsg)
+                .setPositiveButton(activity.getString(R.string.update_dialog_btn_now), (dialog, which) -> downloadAndInstallApk(activity, apkUrl, version))
+                .setNegativeButton(activity.getString(R.string.update_dialog_btn_later), null)
+                .show();
+    }
+
+    private static void downloadAndInstallApk(Activity activity, String apkUrl, String version) {
+        File downloadDir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        File apkFile = new File(downloadDir, "Mueckenfangspiel_" + version + ".apk");
+
+        if (apkFile.exists()) {
+            apkFile.delete(); // Vorherige Instanz löschen
+        }
+
+        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl));
+        request.setTitle(activity.getString(R.string.update_download_title, version));
+        request.setDescription(activity.getString(R.string.update_download_description));
+        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        request.setDestinationUri(Uri.fromFile(apkFile));
+
+        DownloadManager dm = (DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE);
+        long downloadId = dm.enqueue(request);
+
+        // Receiver startet automatisch die Installation nach abgeschlossenem Download
+        BroadcastReceiver onComplete = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (id == downloadId) {
+                    try {
+                        activity.unregisterReceiver(this);
+                    } catch (Exception ignored) {}
+                    promptInstallApk(activity, apkFile);
+                }
+            }
+        };
+
+        ContextCompat.registerReceiver(activity, onComplete, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    public static void promptInstallApk(Activity activity, File apkFile) {
+        if (!apkFile.exists()) {
+            return;
+        }
+
+        // Auf Android 8.0+ prüfen, ob die Berechtigung für "Unbekannte Apps installieren" erteilt wurde
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (!activity.getPackageManager().canRequestPackageInstalls()) {
+                new AlertDialog.Builder(activity)
+                        .setTitle(activity.getString(R.string.update_permission_title))
+                        .setMessage(activity.getString(R.string.update_permission_message))
+                        .setPositiveButton(activity.getString(R.string.update_permission_btn_settings), (dialog, which) -> {
+                            Intent settingIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                            settingIntent.setData(Uri.parse("package:" + activity.getPackageName()));
+                            activity.startActivity(settingIntent);
+                        })
+                        .setNegativeButton(activity.getString(R.string.update_permission_btn_cancel), null)
+                        .show();
+                return;
+            }
+        }
+
+        // APK über FileProvider an den Android-Installer übergeben
+        Uri apkUri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", apkFile);
+        Intent installIntent = new Intent(Intent.ACTION_VIEW);
+        installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+        installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        activity.startActivity(installIntent);
+    }
+}

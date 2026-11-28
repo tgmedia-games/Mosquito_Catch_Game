@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Ermöglicht Zugriff auf heruntergeladene APKs im App-External-Cache -->
+    <external-files-path name="downloaded_apks" path="Download/" />
+</paths>

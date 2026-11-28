@@ -220,4 +220,23 @@
     <string name="stat_time_mins_secs">%1$d min %2$d sec</string>
     <string name="settings_export_backup">Export Save Game (Backup)</string>
     <string name="settings_import_backup">Import Save Game (Restore)</string>
+
+    <!-- Update Strings -->
+    <string name="btn_check_update">🔄 Check for Updates</string>
+    <string name="btn_check_update_desc">Manually check for new updates</string>
+    <string name="update_checking">Checking for updates...</string>
+    <string name="update_up_to_date">You are already using the latest version (%s)!</string>
+    <string name="update_error_http">Error checking for updates (HTTP %d)</string>
+    <string name="update_error_network">Could not connect to server. Please check your internet connection.</string>
+    <string name="update_dialog_title">🚀 New update available (%s)</string>
+    <string name="update_dialog_message">A new version of Mosquito Catch Game is available.\n\nChanges:\n%s</string>
+    <string name="update_dialog_default_notes">Performance optimizations and bug fixes.</string>
+    <string name="update_dialog_btn_now">Update Now</string>
+    <string name="update_dialog_btn_later">Later</string>
+    <string name="update_download_title">Mosquito Catch Game Update (%s)</string>
+    <string name="update_download_description">Downloading the latest version...</string>
+    <string name="update_permission_title">Permission Required</string>
+    <string name="update_permission_message">To install the update, please allow installing unknown apps for Mosquito Catch Game.</string>
+    <string name="update_permission_btn_settings">Go to Settings</string>
+    <string name="update_permission_btn_cancel">Cancel</string>
 </resources>

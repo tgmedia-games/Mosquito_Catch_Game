@@ -219,4 +219,23 @@
     <string name="stat_time_mins_secs">%1$d Min %2$d Sek</string>
     <string name="settings_export_backup">Spielstand exportieren (Backup)</string>
     <string name="settings_import_backup">Spielstand importieren (Wiederherstellen)</string>
+
+    <!-- Update Strings -->
+    <string name="btn_check_update">🔄 Auf Updates überprüfen</string>
+    <string name="btn_check_update_desc">Manuell nach neuen Updates suchen</string>
+    <string name="update_checking">Suche nach Updates...</string>
+    <string name="update_up_to_date">Du nutzt bereits die aktuellste Version (%s)!</string>
+    <string name="update_error_http">Fehler beim Prüfen auf Updates (HTTP %d)</string>
+    <string name="update_error_network">Keine Verbindung zum Server. Bitte überprüfe deine Internetverbindung.</string>
+    <string name="update_dialog_title">🚀 Neues Update verfügbar (%s)</string>
+    <string name="update_dialog_message">Eine neue Version des Mückenfangspiels steht bereit.\n\nÄnderungen:\n%s</string>
+    <string name="update_dialog_default_notes">Performance-Optimierungen und Bugfixes.</string>
+    <string name="update_dialog_btn_now">Jetzt aktualisieren</string>
+    <string name="update_dialog_btn_later">Später</string>
+    <string name="update_download_title">Mückenfangspiel Update (%s)</string>
+    <string name="update_download_description">Herunterladen der neuesten Version...</string>
+    <string name="update_permission_title">Berechtigung erforderlich</string>
+    <string name="update_permission_message">Um das Update zu installieren, erlaube bitte das Installieren unbekannter Apps für das Mückenfangspiel.</string>
+    <string name="update_permission_btn_settings">Zu den Einstellungen</string>
+    <string name="update_permission_btn_cancel">Abbrechen</string>
 </resources>
