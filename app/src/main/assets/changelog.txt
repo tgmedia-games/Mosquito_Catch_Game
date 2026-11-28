@@ -1,3 +1,7 @@
+📌 v1.0.7-b1
+-----------------------------------------
+• 🏆 Live „Neuer Rekord!“-Effekt: Ab der zweiten Runde (sobald ein Highscore aus einer Vorrunde existiert) erscheint während des laufenden Gameplays ein goldenes Feier-Banner samt speziellem Soundeffekt, sobald der bisherige Highscore übertroffen wird.
+
 📌 v1.0.6-b1
 -----------------------------------------
 • ☁️ Dezente Backup-Statusanzeige im Hauptmenü: Ein neues Status-Icon (☁️ / ⚠️) direkt neben der Versionsnummer zeigt an, ob das automatische Hintergrund-Backup aktuell und erfolgreich im Dokumente-Ordner gespeichert ist (inkl. Klick-Details mit Zeitstempel).

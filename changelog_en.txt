@@ -1,3 +1,7 @@
+📌 v1.0.7-b1
+-----------------------------------------
+• 🏆 Live "New Record!" Celebration Effect: Starting from the second round (once a highscore from a previous run exists), a golden celebration banner and special sound effect (new_highscore_sound) appear in real-time during gameplay as soon as the previous highscore is surpassed.
+
 📌 v1.0.6-b1
 -----------------------------------------
 • ☁️ Subtle Backup Status Indicator in Main Menu: A new status icon (☁️ / ⚠️) right next to the version number indicates whether the automatic background backup is up-to-date and successfully saved in the Documents folder (incl. tap for timestamp details).
