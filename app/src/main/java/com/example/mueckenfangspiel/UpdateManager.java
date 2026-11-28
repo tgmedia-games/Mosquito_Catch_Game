@@ -43,6 +43,7 @@ public class UpdateManager {
                 URL url = new URL(GITHUB_API_URL);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
+                conn.setRequestProperty("User-Agent", "Mueckenfangspiel-Android-App");
                 conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
                 conn.setConnectTimeout(5000);
                 conn.setReadTimeout(5000);
@@ -108,9 +109,25 @@ public class UpdateManager {
         if (latestVersion == null || currentVersion == null) {
             return false;
         }
-        String latestClean = latestVersion.replaceAll("[^0-9.]", "");
-        String currentClean = currentVersion.replaceAll("[^0-9.]", "");
-        return latestClean.compareTo(currentClean) > 0;
+        try {
+            String latestClean = latestVersion.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^v", "");
+            String currentClean = currentVersion.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^v", "");
+
+            String[] latestParts = latestClean.split("-")[0].split("\\.");
+            String[] currentParts = currentClean.split("-")[0].split("\\.");
+
+            int maxLength = Math.max(latestParts.length, currentParts.length);
+            for (int i = 0; i < maxLength; i++) {
+                int latestNum = i < latestParts.length ? Integer.parseInt(latestParts[i].replaceAll("[^0-9]", "")) : 0;
+                int currentNum = i < currentParts.length ? Integer.parseInt(currentParts[i].replaceAll("[^0-9]", "")) : 0;
+
+                if (latestNum > currentNum) return true;
+                if (latestNum < currentNum) return false;
+            }
+            return false;
+        } catch (Exception e) {
+            return latestVersion.compareTo(currentVersion) > 0;
+        }
     }
 
     private static void showUpdateDialog(Activity activity, String version, String notes, String apkUrl) {

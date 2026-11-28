@@ -56,6 +56,10 @@ public class MainActivity extends AppCompatActivity {
         // Dark-Mode app-weit ausschalten
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
 
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_main);
+
         // Automatischer Check im Hintergrund beim Start
         UpdateManager.checkForUpdates(this, false);
 
@@ -65,9 +69,6 @@ public class MainActivity extends AppCompatActivity {
             btnCheckUpdate.setOnClickListener(v -> UpdateManager.checkForUpdates(MainActivity.this, true));
         }
 
-        super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_main);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
