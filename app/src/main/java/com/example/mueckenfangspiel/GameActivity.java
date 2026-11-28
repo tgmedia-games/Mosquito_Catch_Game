@@ -1,0 +1,5718 @@
+package com.example.mueckenfangspiel;
+
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.media.SoundPool;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.CountDownTimer;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.text.InputType;
+import android.view.Choreographer;
+import android.view.Display;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.ProgressBar;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.activity.OnBackPressedCallback;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+
+public class GameActivity extends AppCompatActivity {
+
+    private ConstraintLayout mainLayout;
+    private ConstraintLayout gamePlayArea;
+    private ConstraintLayout layoutGameOver;
+    private TextView tvScore, tvLevel, tvTarget, tvFinalScore, tvFps;
+    private ProgressBar progressLevel, progressTime;
+    private TextView tvProgressPercentage;
+    private TextView tvTimeDisplay;
+    private Button btnRestart;
+    private ConstraintLayout layoutPause;
+    private View overlayDarkness;
+    private SoundPool soundPool;
+    private MediaPlayer backgroundAmbiance;
+    private MediaPlayer gameModeMusicPlayer; // MediaPlayer für die jeweilige Spielmodus-Musik
+    private SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener;
+    private Toast currentToast;
+
+    // Debug-Modus-Variablendeklaration
+    private boolean isHitboxDebugEnabled = false;
+    private HitboxDebugOverlayView hitboxOverlayView;
+    private boolean isManualDragDebugEnabled = false; // Flag für manuelles Verschieben
+    private boolean isTouchPositionDebugEnabled = false; // Flag für Touch/Maus-Position
+    private float debugCurrentTouchX = 0f;
+    private float debugCurrentTouchY = 0f;
+    private float debugLastClickX = 0f;
+    private float debugLastClickY = 0f;
+    private TextView tvDebugCoordsHud;
+    private MediaPlayer testMenuPlayer;
+    private MediaPlayer testNormalPlayer;
+    private MediaPlayer testBlitzPlayer;
+    private MediaPlayer testEndlessPlayer;
+    // Mini-Musikplayer HUD im Debug-Modus
+    private LinearLayout hugDebugMusicPlayer;
+    private TextView tvDebugMusicName;
+    private ImageButton btnDebugMusicPrev;
+    private ImageButton btnDebugMusicPlayPause;
+    private ImageButton btnDebugMusicSkip;
+    private ImageButton btnDebugMusicLoop;
+    private SeekBar seekBarDebugVolume;
+    private TextView tvDebugVolumePercent;
+    private boolean isDebugMusicLoopEnabled = true;
+    private int currentDebugTrackIndex = 0; // 0 = Normal, 1 = Blitz, 2 = Endlos, 3 = Menü, usw.
+    // Zeitleiste & Timer für Mini-Musikplayer
+    private SeekBar seekBarDebugMusic;
+    private TextView tvDebugMusicCurrentTime;
+    private TextView tvDebugMusicTotalTime;
+    private Handler musicSeekHandler = new Handler(Looper.getMainLooper());
+    private Runnable musicSeekRunnable;
+    private boolean isUserSeeking;
+
+    private int soundPopMuecke;
+    private int soundBossMuecke; // Standard-Königin (Level 5)
+    private int soundBossMueckeMutated; // mutierte Königin (Level 10)
+    private int soundLevelUp;
+    private int soundPowerUp;
+    private int soundDebuff;
+    private int soundGameOver;
+    private int soundMysteryPowerUp;
+    private int soundAnt;
+    private int soundGoldenMuecke; // für goldene Mücke Variante 1
+    private int soundGoldenMuecke2; // für goldene Mücke Variante 2
+    private int soundCameraShake; // Sound für Bildschirm-Wackeln
+    private int soundCombo1, soundCombo2, soundCombo3, soundCombo4, soundCombo5, soundComboFinished;
+    private float comboVolumeFactor = 1.0f;
+    private int soundCountdown1;
+    private int soundCountdown2;
+    private int soundCountdown3;
+    private int soundCountdownTick;
+    private int lastWarningSecond = -1; // Speichert die letzte Sekunde, in der gewarnt wurde
+    private boolean isCountdownSoundLoaded = false;
+    private boolean isCountdownActive = false;
+    private FrameLayout activeCountdownOverlay = null;
+    private int soundGo;
+    private int lastDebugSoundStreamId = 0; // Tracking für Debug-Soundtests (verhindert Überlappung)
+    private int goldenMueckeStreamId = 0;
+    private boolean isPaused = false;
+    private int currentScore = 0;
+    private TextView tvAntsCounter;
+    private int currentLevelAntHits = 0;
+    private int scoreMultiplier = 1; // Standardmäßig bei 1 (globaler Standardfaktor für Mücken)
+
+    // Exklusive Variablen für Blitz-Modus
+    private int blitzMosquitoBonusPoints = 0; // Extra Punkte pro Mücke im Blitz-Modus
+    private float blitzSpawnRateMultiplier = 1.0f; // Erhöht die Spawn-Geschwindigkeit im Blitz-Modus
+    private float blitzMaxMosquitosLimit = 15.0f; // Anzahl an Mücken im Blitz-Modus
+
+    private int currentLevelNum = 1;
+    private int targetScore = 10;
+    private int totalRunScore = 0; // gesammelte Gesamtpunktzahl
+    private TextView tvTotalScore;
+    private int maxMosquitos = 3;
+    private float soundVolume = 1.0f; // Lautstärke für Soundeffekte
+    private float musicVolume = 1.0f; // Lautstärke für Hintergrundmusik
+    private int targetFps = 60; // Gecachte FPS-Einstellung
+    private float baseSpeed = 6.0f;
+    private long lastFrameTimeNanos = 0;
+    private long timeLimitInMs = 60000; // 60 Sekunden fest
+    private float spawnTimerTicks = 0f;
+    private float bossSpawnTimerTicks = 0f;
+    private long lastCatchTimeMs = 0; // Zeitstempel des letzten erfolgreichen Treffers
+    private int comboCount = 0; // Aktuelle Combo-Zählung
+    private TextView tvComboCount;
+    private TextView tvComboTime;
+    private ProgressBar progressComboTime;
+
+    // Runden-Statistik Variablen
+    private int runMosquitos = 0;
+    private int runAnts = 0;
+    private int runGiantAnts = 0;
+    private int runBosses = 0;
+    private int runMutatedBosses = 0;
+    private int runGolden = 0;
+    private int runZigzag = 0;
+    private int runPanzer = 0;
+    private int runHighestCombo = 0;
+    private int runPowerUps = 0;
+    private int runDebuffs = 0;
+    private int runMysteryPowerUps = 0;
+    private final List<MueckeData> activeMosquitos = new ArrayList<>();
+    private final Random random = new Random();
+    private CountDownTimer countDownTimer;
+    private int areaWidth = 0;
+    private int areaHeight = 0;
+    private boolean isGameOver = false;
+    private boolean isEndlessMode = false;
+    private boolean isDebugSandbox = false; // Steuert den manuellen Test-Modus
+    private boolean isBlitzMode = false;
+    private boolean isBlitzCountdownRunning = false;
+    private final Handler countdownHandler = new Handler(Looper.getMainLooper());
+    private boolean isTimeFrozen = false; // Steuert das Einfrieren der Spielzeit
+    private float currentRunTimeSeconds = 0f; // Spielzeit der aktuellen Runde in Sekunden
+    private float runTimeTicks = 0f; // Zähler für Sekunden
+    private int fpsCounter = 0;
+    private long lastFpsTime = System.currentTimeMillis();
+
+    private static class PowerUpData {
+        public TextView debugArrowView; // Entwickler-Pfeil für Power-Ups & Debuffs
+        ImageView view;
+        float x, y;
+        int type; // 1 - Verlangsamung, 2 = Zeit-Bonus, 3 = Punkte-Doppler, etc.
+        float ageTicks = 0f;
+        int maxLifeTicks = 300; // 5 Sekunden Lebensdauer
+    }
+
+    private final List<PowerUpData> activePowerUps = new ArrayList<>();
+    private float powerUpTimerTicks = 0f;
+    private static class MueckeData {
+        ImageView view;
+        TextView debugArrowView; // Debug Entwickler-Pfeil
+        float x, y;
+        float vx, vy;
+        boolean isAnt;
+        boolean isGiantAnt;
+        int goldenVariant; // 0 - keine, 1 = goldene Mücke, 2 = Große goldene Mücke
+        boolean isBoss = false; // Ist es die Königin?
+        boolean isZigZag = false; // Flag für Zickzack-Mücke
+        boolean isPanzer = false; // Flag für Panzer-Mücke
+        int hp = 1; // Trefferpunkte (10 für den Boss bei Level 5)
+        float ageTicks = 0f; // Zähler für Alter der Mücke
+        int maxLifeTicks = 300; // Maximale Alterzeit in Ticks (30 Sekunden)
+        float zigzagTimer = 0f; // Zähler für Haken-Schlagen
+        float rotation = 0.0f; // Aktueller Rotationswinkel in Grad
+        float rotationSpeed = 0.0f; // Drehgeschwindigkeit (z.B. 4 Grad pro Frame)
+        int pointsReward = 20; // Default: 20 Punkte für normale Königin
+        float angleOffset = 0f;
+    }
+
+    private MueckeData getActiveBoss() {
+        for (MueckeData m : activeMosquitos) {
+            if (m.isBoss) {
+                return m; // Boss gefunden!
+            }
+        }
+        return null; // Kein Boss aktiv
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        MenuMusicManager.stopMusic();
+        UIHelper.enableImmersiveMode(this);
+        setContentView(R.layout.game);
+
+        String mode = getIntent().getStringExtra("MODE");
+        if ("BLITZ".equals(mode)) {
+            setContentView(R.layout.game_blitz);
+            isBlitzMode = true; // Blitz-Modus aktiviert
+        } else if ("ENDLESS".equals(mode)) {
+            isEndlessMode = true;
+            // checkEndlessSaveGame() wird erst NACH allen View-Bindungen aufgerufen (siehe unten)
+        }
+        View bgRed = findViewById(R.id.bg_red);
+        View bgCyan = findViewById(R.id.bg_cyan);
+        if (getSharedPreferences("SettingsPrefs", MODE_PRIVATE).getBoolean("background_effect_enabled", true)) {
+            Background3DHelper.startPrismChromaticAberration(bgRed, bgCyan);
+        } else {
+            Background3DHelper.stopSwayAnimation(bgRed);
+            Background3DHelper.stopSwayAnimation(bgCyan);
+        }
+
+        String normalAction = getIntent().getStringExtra("NORMAL_ACTION");
+        if ("RESUME".equals(normalAction)) {
+            SharedPreferences prefs = getSharedPreferences("NormalSavePrefs", MODE_PRIVATE);
+            currentLevelNum = prefs.getInt("normal_saved_level", 1);
+            currentScore = prefs.getInt("normal_saved_score", 0);
+            targetScore = prefs.getInt("normal_saved_target", 10);
+            totalRunScore = prefs.getInt("normal_saved_total", 0);
+            currentLevelAntHits = prefs.getInt("normal_saved_ants", 0);
+
+            // Schwierigkeitsgrad laden und als Extra setzen
+            String savedDiff = prefs.getString("normal_saved_difficulty", "Fortgeschritten");
+            getIntent().putExtra("DIFFICULTY", savedDiff);
+        }
+
+        // Alle View-Bindungen am Anfang
+        mainLayout = findViewById(R.id.game_container);
+        gamePlayArea = findViewById(R.id.game_play_area);
+        tvScore = findViewById(R.id.tv_score);
+        tvTotalScore = findViewById(R.id.tv_total_score);
+        tvComboCount = findViewById(R.id.tv_combo_count);
+        progressComboTime = findViewById(R.id.progress_combo_time);
+        tvComboTime = findViewById(R.id.tv_combo_time);
+        tvLevel = findViewById(R.id.tv_level);
+        tvTarget = findViewById(R.id.tv_target);
+        tvAntsCounter = findViewById(R.id.tv_ants_counter);
+        tvFps = findViewById(R.id.tv_fps);
+        progressLevel = findViewById(R.id.progress_level);
+        tvProgressPercentage = findViewById(R.id.tv_progress_percentage);
+        progressTime = findViewById(R.id.progress_time);
+        tvTimeDisplay = findViewById(R.id.tv_time_display);
+        layoutGameOver = findViewById(R.id.layout_game_over);
+        overlayDarkness = findViewById(R.id.overlay_darkness);
+        tvFinalScore = findViewById(R.id.tv_final_score);
+        btnRestart = findViewById(R.id.btn_restart);
+        layoutPause = findViewById(R.id.layout_pause);
+        tvDebugCoordsHud = findViewById(R.id.tv_debug_coords_hud);
+        Button btnPause = findViewById(R.id.btn_pause);
+        Button btnResume = findViewById(R.id.btn_resume);
+        Button btnPauseRestart = findViewById(R.id.btn_pause_restart);
+        Button btnPauseMenu = findViewById(R.id.btn_pause_menu);
+        Button btnPauseSettings = findViewById(R.id.btn_pause_settings);
+
+        // Anbindungen für Mini-Musikplayer im Debug-Modus
+        hugDebugMusicPlayer = findViewById(R.id.hud_debug_music_player);
+        tvDebugMusicName = findViewById(R.id.tv_debug_music_name);
+        btnDebugMusicPrev = findViewById(R.id.btn_debug_music_prev);
+        btnDebugMusicPlayPause = findViewById(R.id.btn_debug_music_play_pause);
+        btnDebugMusicSkip = findViewById(R.id.btn_debug_music_skip);
+        btnDebugMusicLoop = findViewById(R.id.btn_debug_music_loop);
+        seekBarDebugVolume = findViewById(R.id.seekbar_debug_volume);
+        tvDebugVolumePercent = findViewById(R.id.tv_debug_volume_percent);
+        seekBarDebugMusic = findViewById(R.id.seekbar_debug_music);
+        tvDebugMusicCurrentTime = findViewById(R.id.tv_debug_music_current_time);
+        tvDebugMusicTotalTime = findViewById(R.id.tv_debug_music_total_time);
+
+        if (seekBarDebugVolume != null) {
+            int currentVolumePercent = (int) (musicVolume * 100);
+            seekBarDebugVolume.setProgress(currentVolumePercent);
+            if (tvDebugVolumePercent != null) {
+                tvDebugVolumePercent.setText(currentVolumePercent + "%");
+            }
+
+            seekBarDebugVolume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (fromUser) {
+                        musicVolume = progress / 100.0f;
+                        if (tvDebugVolumePercent != null) {
+                            tvDebugVolumePercent.setText(progress + "%");
+                        }
+
+                        // Lautstärke direkt auf alle aktiven Player anwenden
+                        if (gameModeMusicPlayer != null) {
+                            gameModeMusicPlayer.setVolume(musicVolume, musicVolume);
+                        }
+                        if (testNormalPlayer != null) {
+                            testNormalPlayer.setVolume(musicVolume, musicVolume);
+                        }
+                        if (testBlitzPlayer != null) {
+                            testBlitzPlayer.setVolume(musicVolume, musicVolume);
+                        }
+                        if (testEndlessPlayer != null) {
+                            testEndlessPlayer.setVolume(musicVolume, musicVolume);
+                        }
+                        if (testMenuPlayer != null) {
+                            testMenuPlayer.setVolume(musicVolume, musicVolume);
+                        }
+
+                        // In SharedPreferences dauerhaft sichern
+                        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+                        prefs.edit().putInt("music_volume", progress).apply();
+                    }
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {
+
+                }
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {
+
+                }
+            });
+        }
+
+        // Manuelles Spulen auf der Zeitleiste
+        if (seekBarDebugMusic != null) {
+            seekBarDebugMusic.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (fromUser && tvDebugMusicCurrentTime != null) {
+                        tvDebugMusicCurrentTime.setText(formatTimeMs(progress));
+                    }
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {
+                    isUserSeeking = true; // Automatischen Zeitzähler kurz anhalten
+                }
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {
+                    isUserSeeking = false;
+                    // Springt an die gezogene Stelle im Musikstück
+                    if (gameModeMusicPlayer != null) {
+                        gameModeMusicPlayer.seekTo(seekBar.getProgress());
+                    }
+                }
+            });
+        }
+
+        // Automatische Aktualisierung der Zeitleiste (0,5 Sekunden)
+        musicSeekRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (gameModeMusicPlayer != null && gameModeMusicPlayer.isPlaying() && !isUserSeeking) {
+                    int currentMs = gameModeMusicPlayer.getCurrentPosition();
+                    int totalMs = gameModeMusicPlayer.getDuration();
+
+                    if (seekBarDebugMusic != null) {
+                        seekBarDebugMusic.setMax(totalMs);
+                        seekBarDebugMusic.setProgress(currentMs);
+                    }
+                    if (tvDebugMusicCurrentTime != null) {
+                        tvDebugMusicCurrentTime.setText(formatTimeMs(currentMs));
+                    }
+                    if (tvDebugMusicTotalTime != null) {
+                        tvDebugMusicTotalTime.setText(formatTimeMs(totalMs));
+                    }
+                }
+                musicSeekHandler.postDelayed(this, 500);
+            }
+        };
+        musicSeekHandler.post(musicSeekRunnable);
+
+        // Zurück Button
+        if (btnDebugMusicPrev != null) {
+            btnDebugMusicPrev.setOnClickListener(v -> {
+                currentDebugTrackIndex = (currentDebugTrackIndex - 1 + 4) % 4; // Ändert rückwärts (0..3)
+                switchDebugTrack(currentDebugTrackIndex);
+            });
+        }
+
+        // Play/Pause Button im Mini-HUD
+        if (btnDebugMusicPlayPause != null) {
+            btnDebugMusicPlayPause.setOnClickListener(v -> {
+                if (gameModeMusicPlayer != null) {
+                    if (gameModeMusicPlayer.isPlaying()) {
+                        gameModeMusicPlayer.pause();
+                        btnDebugMusicPlayPause.setImageResource(android.R.drawable.ic_media_play);
+                        btnDebugMusicPlayPause.setColorFilter(Color.parseColor("#333333"));
+                        showToast("🎵 Debug-Musik Pausiert", "🎵 Debug Music Paused");
+                    } else {
+                        gameModeMusicPlayer.start();
+                        btnDebugMusicPlayPause.setImageResource(android.R.drawable.ic_media_pause);
+                        btnDebugMusicPlayPause.setColorFilter(Color.parseColor("#333333"));
+                        showToast("🎵 Debug-Musik Wiedergabe", "🎵 Debug Music Playing");
+                    }
+                } else {
+                    // Falls der Player noch nicht initialisiert war: Aktuellen Track sofort starten!
+                    switchDebugTrack(currentDebugTrackIndex);
+                }
+            });
+        }
+
+        // Nächster Track Button im Mini-HUD
+        if (btnDebugMusicSkip != null) {
+            btnDebugMusicSkip.setOnClickListener(v -> {
+                currentDebugTrackIndex = (currentDebugTrackIndex + 1) % 4; // Ändert vorwärts (0..3)
+                switchDebugTrack(currentDebugTrackIndex);
+            });
+        }
+
+        // Wiederholen Button (Endlosschleife schalten)
+        if (btnDebugMusicLoop != null) {
+            btnDebugMusicLoop.setOnClickListener(v -> {
+                isDebugMusicLoopEnabled = !isDebugMusicLoopEnabled; // Boolean umschalten!
+                if (gameModeMusicPlayer != null) {
+                    gameModeMusicPlayer.setLooping(isDebugMusicLoopEnabled);
+                }
+
+                // Optisches Feedback: Schwarz (#333333) = Aktiv (AN), Hellgrau (#B0B0B0) = Aus (AUS)
+                int tintColor = isDebugMusicLoopEnabled ? Color.parseColor("#333333") : Color.parseColor("#B0B0B0");
+                btnDebugMusicLoop.setColorFilter(tintColor);
+
+                showToast("🔄 Endlosschleife: " + (isDebugMusicLoopEnabled ? "EINGESCHALTET" : "AUSGESCHALTET"),
+                        "🔄 Infinite loop: " + (isDebugMusicLoopEnabled ? "ENABLED" : "DISABLED"));
+            });
+        }
+
+        applyButtonPressEffect(btnPause);
+        applyButtonPressEffect(btnRestart);
+
+        UIHelper.setupGlobalButtonAnimations(this);
+        if (layoutPause != null) {
+            UIHelper.applyButtonPressEffectRecursive(layoutPause);
+        }
+        if (layoutGameOver != null) {
+            UIHelper.applyButtonPressEffectRecursive(layoutGameOver);
+        }
+
+        // Live-Mauszeiger-Hover-Listener für schwebende Mausteile ohne Klick
+        View.OnHoverListener hoverListener = (v, event) -> {
+            if (isTouchPositionDebugEnabled) {
+                if (v == gamePlayArea && gamePlayArea != null) {
+                    debugCurrentTouchX = gamePlayArea.getX() + event.getX();
+                    debugCurrentTouchY = gamePlayArea.getY() + event.getY();
+                } else {
+                    debugCurrentTouchX = event.getX();
+                    debugCurrentTouchY = event.getY();
+                }
+            }
+            return false;
+        };
+        if (mainLayout != null) mainLayout.setOnHoverListener(hoverListener);
+        if (gamePlayArea != null) {
+            gamePlayArea.setOnHoverListener(hoverListener);
+            gamePlayArea.setOnTouchListener((v, event) -> {
+                if (isGameOver || isPaused) return false;
+
+                if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                    float clickX = event.getX();
+                    float clickY = event.getY();
+                    int bufferPx = 14; // 14 Pixel Hitbox-Puffer (im Bereich von 10 bis 15 Pixel)
+
+                    // 1. Power-Ups im erweiterten Bereich prüfen
+                    for (int i = activePowerUps.size() - 1; i >= 0; i--) {
+                        PowerUpData p = activePowerUps.get(i);
+                        if (p != null && p.view != null) {
+                            float x = p.view.getX();
+                            float y = p.view.getY();
+                            int w = p.view.getWidth();
+                            int h = p.view.getHeight();
+                            if (w <= 0) w = 110;
+                            if (h <= 0) h = 110;
+
+                            if (clickX >= x - bufferPx && clickX <= x + w + bufferPx &&
+                                clickY >= y - bufferPx && clickY <= y + h + bufferPx) {
+                                p.view.performClick();
+                                return true; // Hitbox getroffen = Event konsumieren (kein Combo-Break)
+                            }
+                        }
+                    }
+
+                    // 2. Mücken / Insekten im erweiterten Bereich prüfen
+                    for (int i = activeMosquitos.size() - 1; i >= 0; i--) {
+                        MueckeData m = activeMosquitos.get(i);
+                        if (m != null && m.view != null) {
+                            float x = m.view.getX();
+                            float y = m.view.getY();
+                            int w = m.view.getWidth();
+                            int h = m.view.getHeight();
+                            if (w <= 0) w = 100;
+                            if (h <= 0) h = 100;
+
+                            if (clickX >= x - bufferPx && clickX <= x + w + bufferPx &&
+                                clickY >= y - bufferPx && clickY <= y + h + bufferPx) {
+                                m.view.performClick();
+                                return true; // Hitbox getroffen = Event konsumieren (kein Combo-Break)
+                            }
+                        }
+                    }
+                }
+
+                return false; // Kein Tier/Power-Up im Puffer = normaler Klick ins Leere (löst onClick für Combo-Break aus)
+            });
+
+            gamePlayArea.setOnClickListener(v -> {
+                if (isGameOver) return;
+                // Klick ins Leere (Hintergrund) = Combo gebrochen
+                if (comboCount > 1) {
+                    playComboSound(soundComboFinished);
+                }
+                comboCount = 0;
+                lastCatchTimeMs = 0;
+            });
+        }
+
+        if (isBlitzMode) {
+            if (tvLevel != null) {
+                tvLevel.setVisibility(View.GONE);
+            }
+            if (tvTarget != null) {
+                tvTarget.setVisibility(View.GONE);
+            }
+            if (progressLevel != null) {
+                progressLevel.setVisibility(View.GONE);
+            }
+        }
+
+        // Pause-Menü während des Spielens anzeigen
+        if (btnPauseSettings != null) {
+            btnPauseSettings.setOnClickListener(v -> {
+                Intent intent = new Intent(GameActivity.this, SettingsActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        if (btnPause != null) {
+            btnPause.setOnClickListener(v -> pauseGame());
+        }
+        if (btnResume != null) {
+            btnResume.setOnClickListener(v -> resumeGame());
+        }
+        if (btnPauseRestart != null) {
+            btnPauseRestart.setOnClickListener(v -> {
+                resumeGame();
+                restartGame();
+            });
+        }
+        // Pause-Menü: Button "Hauptmenü / Verlassen" mit Bestätigungsdialog verbinden
+        if (btnPauseMenu != null) {
+            btnPauseMenu.setOnClickListener(v -> showExitConfirmationDialog());
+        }
+
+        // Android-Zurück-Taste / Geste abfangen und Bestätigungsdialog anzeigen
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                showExitConfirmationDialog();
+            }
+        });
+
+        // Entwickler-Modus-Status aus den Einstellungen auslesen
+        SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        boolean isDevMode = settingsPrefs.getBoolean("dev_mode_enabled", false);
+
+        // Entwickler-Button im Pause-Menü nur im Entwicklermodus anzeigen
+        Button btnDebug = findViewById(R.id.btn_debug_menu);
+        if (btnDebug != null) {
+            btnDebug.setVisibility(isDevMode ? View.VISIBLE : View.GONE);
+            btnDebug.setOnClickListener(v -> showDebugMenu());
+        }
+
+        if (btnRestart != null) {
+            btnRestart.setOnClickListener(v -> restartGame());
+        }
+
+        Button btnMenu = findViewById(R.id.button5);
+        if (btnMenu != null) {
+            btnMenu.setOnClickListener(v -> returnToMainMenu());
+            applyButtonPressEffect(btnMenu);
+        }
+
+        Button btnDebugContinue = findViewById(R.id.btn_debug_continue_game_over);
+        if (btnDebugContinue != null) {
+            btnDebugContinue.setOnClickListener(v -> continueFromGameOver());
+            applyButtonPressEffect(btnDebugContinue);
+        }
+
+        TextView tvGameOverTitle = findViewById(R.id.tv_game_over_title);
+        if (tvGameOverTitle != null) {
+            tvGameOverTitle.setOnClickListener(v -> {
+                if (isDebugSandbox) {
+                    continueFromGameOver();
+                }
+            });
+        }
+
+        // Lautstärke aus den Einstellungen laden
+        loadSettings();
+
+        // SoundPool (Soundeffektensystem) initialisieren
+        AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+
+        soundPool = new SoundPool.Builder()
+                .setMaxStreams(20)
+                .setAudioAttributes(audioAttributes)
+                .build();
+
+        soundPool.setOnLoadCompleteListener((sp, sampleId, status) -> {
+            if (status == 0 && sampleId == soundCountdown1) {
+                isCountdownSoundLoaded = true;
+            }
+        });
+
+        // Sounds laden: Countdown-Sounds zuerst laden, damit sie sofort bei "3" spielbereit sind!
+        soundCountdown1 = soundPool.load(this, R.raw.countdown_sound, 1);
+        soundCountdown2 = soundPool.load(this, R.raw.countdown_sound, 1);
+        soundCountdown3 = soundPool.load(this, R.raw.countdown_sound, 1);
+        soundCountdownTick = soundPool.load(this, R.raw.countdown_tick_sound, 1);
+        soundGo = soundPool.load(this, R.raw.go_sound, 1);
+        soundPopMuecke = soundPool.load(this, R.raw.pop_sound_muecke, 1);
+        soundBossMuecke = soundPool.load(this, R.raw.boss_muecke_sound, 1);
+        soundBossMueckeMutated = soundPool.load(this, R.raw.boss_muecke_mutated_sound, 1);
+        soundGoldenMuecke = soundPool.load(this, R.raw.golden_muecke_sound, 1);
+        soundGoldenMuecke2 = soundPool.load(this, R.raw.golden_muecke2_sound, 1);
+        soundLevelUp = soundPool.load(this, R.raw.levelup_sound, 1);
+        soundPowerUp = soundPool.load(this, R.raw.powerup_sound, 1);
+        soundGameOver = soundPool.load(this, R.raw.game_over_sound, 1);
+        soundMysteryPowerUp = soundPool.load(this, R.raw.mystery_powerup_sound, 1);
+        soundDebuff = soundPool.load(this, R.raw.debuff_sound, 1);
+        soundAnt = soundPool.load(this, R.raw.ant_sound, 1);
+        soundCombo1 = soundPool.load(this, R.raw.combo1_sound, 1);
+        soundCombo2 = soundPool.load(this, R.raw.combo2_sound, 1);
+        soundCombo3 = soundPool.load(this, R.raw.combo3_sound, 1);
+        soundCombo4 = soundPool.load(this, R.raw.combo4_sound, 1);
+        soundCombo5 = soundPool.load(this, R.raw.combo5_sound, 1);
+        soundComboFinished = soundPool.load(this, R.raw.combo_finished_sound, 1);
+        soundCameraShake = soundPool.load(this, R.raw.camera_shake_sound, 1);
+
+        startBackgroundAmbiance();
+
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        // Registiert den Listener für Echtzeit-Aktualisierungen
+        preferenceChangeListener = (sharedPrefs, key) -> {
+            // Werte sofort neu laden
+            loadSettings();
+            applyFpsSettings();
+
+            boolean ambianceEnabled = prefs.getBoolean("ambiance_enabled", true);
+            if (backgroundAmbiance != null) {
+                if (musicVolume > 0f && ambianceEnabled) {
+                    backgroundAmbiance.setVolume(musicVolume, musicVolume); // Lautstärke anpassen
+                    if (!backgroundAmbiance.isPlaying() && !isPaused) {
+                        backgroundAmbiance.start();
+                    }
+                } else {
+                    if (backgroundAmbiance.isPlaying()) {
+                        backgroundAmbiance.pause();
+                    }
+                }
+            }
+        };
+        prefs.registerOnSharedPreferenceChangeListener(preferenceChangeListener);
+
+        String difficulty = getIntent().getStringExtra("DIFFICULTY");
+        if (difficulty == null) {
+            difficulty = "Fortgeschritten";
+        }
+
+        switch (difficulty) {
+            case "Anfänger":
+                baseSpeed = 4.0f; // Langsamere Mücken
+                timeLimitInMs = 60000;
+                targetScore = 8;
+                maxMosquitos = 3;
+                break;
+            case "Profi":
+                baseSpeed = 9.0f; // Schnelle Mücken
+                timeLimitInMs = 60000;
+                targetScore = 12;
+                maxMosquitos = 4;
+                break;
+            case "Fortgeschritten":
+            default:
+                baseSpeed = 6.5f; // Ausgewogene Geschwindigkeit
+                timeLimitInMs = 60000;
+                targetScore = 10;
+                maxMosquitos = 3;
+                break;
+        }
+
+        // Feinabstimmung für Blitz- und Endlos-Modus
+        if (isBlitzMode) {
+            baseSpeed = 6.0f; // Angenehme, balancierte Geschwindigkeit für den Blitz-Modus
+        } else if (isEndlessMode) {
+            baseSpeed = 5.5f; // Balancierter Start für den Endlos-Modus
+        }
+
+        // Spielfeld starten – nach erstem Layout-Pass, damit areaWidth/areaHeight korrekt sind
+        if (gamePlayArea != null) {
+            gamePlayArea.post(() -> {
+                areaWidth = gamePlayArea.getWidth();
+                areaHeight = gamePlayArea.getHeight();
+                if (areaWidth <= 0) areaWidth = getResources().getDisplayMetrics().widthPixels;
+                if (areaHeight <= 0) areaHeight = getResources().getDisplayMetrics().heightPixels;
+
+                applyFpsSettings();
+
+                if (isEndlessMode) {
+                    String action = getIntent().getStringExtra("ENDLESS_ACTION");
+                    if ("RESUME".equals(action)) {
+                        currentLevelNum = prefs.getInt("endless_saved_level", 1);
+                        currentScore = prefs.getInt("endless_saved_score", 0);
+                        targetScore = prefs.getInt("endless_saved_target", 10);
+                        totalRunScore = prefs.getInt("endless_saved_total", 0);
+                    } else {
+                        currentLevelNum = 1;
+                        targetScore = 10;
+                        currentScore = 0;
+                        totalRunScore = 0;
+                    }
+                    waitForSoundAndStart(() -> startCountdownAndRun(this::startEndlessGameplay));
+                } else if (isBlitzMode) {
+                    setupLevel();
+                    isBlitzCountdownRunning = true;
+                    waitForSoundAndStart(() -> startCountdownAndRun(() -> {
+                        isBlitzCountdownRunning = false;
+                        startLevelGameplay();
+                    }));
+                } else {
+                    setupLevel();
+                    waitForSoundAndStart(() -> startCountdownAndRun(this::startLevelGameplay));
+                }
+            });
+        }
+    }
+
+    private void setupLevel() {
+        currentLevelAntHits = 0; // Ameisen-Zähler für dieses Level zurücksetzen
+
+        if (tvLevel != null) {
+            tvLevel.setText(getString(R.string.hud_level, currentLevelNum));
+        }
+        if (tvTarget != null) {
+            tvTarget.setText(getString(R.string.hud_target, targetScore));
+        }
+
+        // Ameisenanzeige aktualisieren
+        updateAntsCounterDisplay();
+        updateScoreDisplay();
+
+        if (progressLevel != null) {
+            progressLevel.setMax(targetScore);
+            progressLevel.setProgress(currentScore);
+        }
+
+        if (isBlitzMode) {
+            if (progressTime != null) {
+                progressTime.setVisibility(View.VISIBLE);
+                progressTime.setMax((int) timeLimitInMs);
+                progressTime.setProgress((int) timeLimitInMs);
+            }
+            if (tvTimeDisplay != null) {
+                tvTimeDisplay.setVisibility(View.VISIBLE);
+            }
+        } else {
+            if (progressTime != null) {
+                progressTime.setVisibility(View.GONE);
+            }
+            if (tvTimeDisplay != null) {
+                tvTimeDisplay.setVisibility(View.GONE);
+            }
+        }
+
+        // 3D-Level-Hintergrundwechselsystem für bg_cyan und bg_red
+        ImageView bgCyan = findViewById(R.id.bg_cyan);
+        ImageView bgRed = findViewById(R.id.bg_red);
+
+        if (bgCyan != null && bgRed != null) {
+            try {
+                int bgResId;
+                if (isBlitzMode) {
+                    bgResId = R.drawable.mueckenstarthintergrund;
+                } else {
+                    switch (currentLevelNum) {
+                        case 1:
+                            bgResId = R.drawable.mueckenstarthintergrund;
+                            break;
+                        case 2:
+                            bgResId = R.drawable.muecken_level_hintergrund2;
+                            break;
+                        case 3:
+                            bgResId = R.drawable.muecken_level_hintergrund3;
+                            break;
+                        case 4:
+                            bgResId = R.drawable.muecken_level_hintergrund4;
+                            break;
+                        case 5:
+                        default:
+                            bgResId = R.drawable.muecken_level_hintergrund5;
+                            break;
+                    }
+                }
+
+                bgCyan.setImageResource(bgResId);
+                bgRed.setImageResource(bgResId);
+            } catch (Exception e) {
+                // Fängt unerwartete Ressourcenfehler ab
+            }
+        }
+    }
+
+    // Wartet bei Bedarf kurz, bis der SoundPool-Audiobuffer fertig geladen ist
+    private void waitForSoundAndStart(Runnable action) {
+        if (isCountdownSoundLoaded) {
+            action.run();
+        } else {
+            // Wartet 500ms, damit der Audiotreiber soundCountdown1 garantiert im Speicher hat
+            new Handler(Looper.getMainLooper()).postDelayed(action, 500);
+        }
+    }
+
+    // Zeigt einen präzisen 1-Sekunden-Takt Countdown (3, 2, 1, LOS!) an und sperrt das Spielfeld
+    private void startCountdownAndRun(Runnable onFinished) {
+        // Alte Countdown-Callbacks und ein eventuell noch offenes Overlay IMMER zuerst entfernen!
+        countdownHandler.removeCallbacksAndMessages(null);
+        if (activeCountdownOverlay != null && mainLayout != null) {
+            mainLayout.removeView(activeCountdownOverlay);
+            activeCountdownOverlay = null;
+        }
+
+        if (mainLayout == null || isGameOver) {
+            isCountdownActive = false;
+            return;
+        }
+        if (isDebugSandbox && !isCountdownActive) {
+            if (onFinished != null) {
+                onFinished.run();
+            }
+            return;
+        }
+        isCountdownActive = true;
+
+        // Vollflächiger Klickschutz: Verhindert jedes Antippen von Mücken während des Zählens!
+        FrameLayout countdownOverlay = new FrameLayout(this);
+        countdownOverlay.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        countdownOverlay.setClickable(true);
+        countdownOverlay.setFocusable(true);
+        countdownOverlay.setElevation(40f);
+
+        TextView tvCountdown = new TextView(this);
+        tvCountdown.setTextSize(85f);
+        tvCountdown.setTypeface(null, Typeface.BOLD);
+        tvCountdown.setTextColor(Color.parseColor("#FFD700"));
+        tvCountdown.setShadowLayer(25f, 0f, 0f, Color.parseColor("#9C27B0"));
+
+        FrameLayout.LayoutParams textParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+        );
+        textParams.gravity = android.view.Gravity.CENTER;
+        tvCountdown.setLayoutParams(textParams);
+
+        countdownOverlay.addView(tvCountdown);
+        mainLayout.addView(countdownOverlay);
+        activeCountdownOverlay = countdownOverlay;
+
+        final String[] steps = {"3", "2", "1", getString(R.string.countdown_go)};
+
+        Runnable countdownStep = new Runnable() {
+            int stepIndex = 0;
+
+            @Override
+            public void run() {
+                if (isGameOver || mainLayout == null) {
+                    if (mainLayout != null) {
+                        mainLayout.removeView(countdownOverlay);
+                    }
+                    if (activeCountdownOverlay == countdownOverlay) {
+                        activeCountdownOverlay = null;
+                    }
+                    isCountdownActive = false;
+                    return;
+                }
+
+                if (stepIndex < steps.length) {
+                    tvCountdown.setText(steps[stepIndex]);
+
+                    switch (stepIndex) {
+                        case 0: // 3
+                            tvCountdown.setTextColor(Color.parseColor("#FFD700"));
+                            if (soundPool != null && soundVolume > 0f) {
+                                soundPool.play(soundCountdown1, soundVolume, soundVolume, 10, 0, 1.0f);
+                            }
+                            break;
+                        case 1: // 2
+                            tvCountdown.setTextColor(Color.parseColor("#FFD700"));
+                            if (soundPool != null && soundVolume > 0f) {
+                                soundPool.play(soundCountdown2, soundVolume, soundVolume, 10, 0, 1.0f);
+                            }
+                            break;
+                        case 2: // 1
+                            tvCountdown.setTextColor(Color.parseColor("#FFD700"));
+                            if (soundPool != null && soundVolume > 0f) {
+                                soundPool.play(soundCountdown3, soundVolume, soundVolume, 10, 0, 1.0f);
+                            }
+                            break;
+                        case 3: // LOS!
+                            tvCountdown.setTextColor(Color.parseColor("#4CAF50"));
+                            if (soundPool != null && soundVolume > 0f) {
+                                soundPool.play(soundGo, soundVolume, soundVolume, 10, 0, 1.0f);
+                            }
+                            break;
+                    }
+
+                    // Knackige Animation
+                    tvCountdown.setScaleX(1.5f);
+                    tvCountdown.setScaleY(1.5f);
+                    tvCountdown.animate()
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .setDuration(250)
+                            .start();
+
+                    stepIndex++;
+                    countdownHandler.postDelayed(this, 1000L);
+                } else {
+                    mainLayout.removeView(countdownOverlay);
+                    if (activeCountdownOverlay == countdownOverlay) {
+                        activeCountdownOverlay = null;
+                    }
+                    isCountdownActive = false;
+                    if (onFinished != null) {
+                        onFinished.run();
+                    }
+                }
+            }
+        };
+
+        countdownStep.run();
+    }
+
+    private void startLevelGameplay() {
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
+        if (currentLevelNum == 1) {
+            incrementStat("total_games_played");
+        }
+        if (isGameOver) return;
+
+        // Spawnt die Königin in jedem 5. Level (Level 5, 10, 15, 20, usw.)
+        // im Sandbox-Modus bleibt das Feld nach dem Level-Up leer
+        if (!isDebugSandbox) {
+            if (currentLevelNum % 5 == 0) {
+                if (currentLevelNum == 5) {
+                    spawnBossMuecke(); // Standard-Königin in Level 5
+                } else {
+                    spawnMutatedBossQueen();
+                }
+            }
+
+            for (int i = 0; i < maxMosquitos; i++) {
+                spawnMuecke();
+            }
+        }
+
+        lastFrameTimeNanos = 0; // Verhindert Zeitsprünge beim Levelwechsel
+        fpsCounter = 0;
+
+        Choreographer.getInstance().removeFrameCallback(frameCallback);
+        Choreographer.getInstance().postFrameCallback(frameCallback);
+
+        startTimer();
+    }
+
+    private final Choreographer.FrameCallback frameCallback = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            if (isGameOver || isPaused) {
+                return;
+            }
+            if (lastFrameTimeNanos == 0) {
+                lastFrameTimeNanos = frameTimeNanos;
+            }
+
+            long elapsedNanos = frameTimeNanos - lastFrameTimeNanos;
+
+            // Dynamische Drosselung für alle FPS-Limits
+            // 10% Toleranz (0.90f), um Mikroruckler durch minimale VSync-Abweichungen zu verhindern
+            long minFrameIntervalNanos = (long) ((1000000000L / (float) targetFps) * 0.90f);
+
+            if (elapsedNanos < minFrameIntervalNanos) {
+                // Frame kommt zu früh für das gewählte Limit = Frame überspringen
+                Choreographer.getInstance().postFrameCallback(this);
+                return; // Überspringe diesen Frame für stabile 60 FPS
+            }
+
+            float deltaSeconds = elapsedNanos / 1000000000f;
+            lastFrameTimeNanos = frameTimeNanos;
+
+            float deltaFactor = deltaSeconds * 60.0f;
+            if (deltaFactor > 3.0f) {
+                deltaFactor = 1.0f;
+            }
+
+            runGameLogic(deltaFactor);
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+    };
+
+    private void runGameLogic(float deltaFactor) {
+        updateProgressLevelGoldenPulse();
+        updateComboHud();
+        updateAntsCounterDisplay();
+        // FPS-Zähler im Spiel
+        fpsCounter++;
+        long now = System.currentTimeMillis();
+        if (now - lastFpsTime >= 1000) {
+            int currentFps = fpsCounter;
+            fpsCounter = 0;
+            lastFpsTime = now;
+            if (tvFps != null) {
+                tvFps.setText("FPS: " + currentFps);
+            }
+        }
+
+        if (!isDebugSandbox) {
+            runTimeTicks += deltaFactor;
+            if (runTimeTicks >= 60) {
+                runTimeTicks -= 60;
+                currentRunTimeSeconds++;
+            }
+        }
+
+        List<MueckeData> toDespawn = new ArrayList<>();
+        for (MueckeData muecke : activeMosquitos) {
+            // Im Drag-Modus verfallen die Ticks nicht = Insekten bleiben dauerhaft auf dem Feld
+            if (!isManualDragDebugEnabled && muecke.maxLifeTicks > 0) {
+                muecke.ageTicks += deltaFactor;
+                if (muecke.ageTicks >= muecke.maxLifeTicks) {
+                    toDespawn.add(muecke); // Für Despawn vormerken
+                    continue;
+                }
+            }
+            if (muecke.maxLifeTicks > 0) {
+                muecke.ageTicks += deltaFactor;
+            }
+
+            // Im gameLoop für den Boss
+            if (muecke.isBoss && muecke.view != null) {
+                float pulse = 1.0f + 0.15f * (float) Math.sin(System.currentTimeMillis() / 200.0);
+                muecke.view.setScaleX(pulse);
+                muecke.view.setScaleY(pulse);
+            }
+        }
+
+        // bestehende Bewegungsschleife für Mücken
+        for (MueckeData muecke : activeMosquitos) {
+            // Wenn manueller Drag-Modus aktiv ist, stehen alle Insekten still & behalten ihre manuelle Drehung
+            if (!isManualDragDebugEnabled) {
+                muecke.x += muecke.vx * deltaFactor;
+                muecke.y += muecke.vy * deltaFactor;
+
+                // Richtungs-Offset aus den individuellen Mücken-Daten verwenden
+                float angleOffset = muecke.angleOffset;
+
+                // Flugrichtung-Winkel aus Bewegungsvektor (vx, vy) berechnen
+                float targetAngle = (float) Math.toDegrees(Math.atan2(muecke.vy, muecke.vx)) + angleOffset;
+
+                // Kürzeste Differenz für geschmeidige 360°-Drehung berechnen (verhindert Ruckler)
+                float diff = (targetAngle - muecke.rotation + 180f) % 360f - 180f;
+                if (diff < -180f) {
+                    diff += 360f;
+                }
+
+                // Drehanimation anwenden
+                if (muecke.isZigZag) {
+                    muecke.rotation += diff * Math.min(1.0f, 0.85f * deltaFactor); // Blitzschnelle Drehung bei Haken
+                } else {
+                    muecke.rotation += diff * Math.min(1.0f, 0.25f * deltaFactor); // Sanfte, natürliche Drehanimation
+                }
+            }
+
+            if (muecke.isZigZag) {
+                muecke.zigzagTimer += deltaFactor;
+                if (muecke.zigzagTimer >= 20f) {
+                    muecke.zigzagTimer = 0f;
+                    float angle = random.nextFloat() * 2 * (float) Math.PI;
+                    float currentSpeed = baseSpeed * 1.3f;
+                    muecke.vx = (float) Math.cos(angle) * currentSpeed;
+                    muecke.vy = (float) Math.sin(angle) * currentSpeed;
+                }
+            }
+
+            // Rotation aktualisieren, falls Drehgeschwindigkeit gesetzt ist
+            int validWidth = areaWidth > 120 ? areaWidth : gamePlayArea.getWidth();
+            int validHeight = areaHeight > 120 ? areaHeight : gamePlayArea.getHeight();
+
+            // Echte Größe der Mücke nutzen (Fallback 100px, falls noch nicht gemessen)
+            int mueckeW = (muecke.view != null && muecke.view.getWidth() > 0) ? muecke.view.getWidth() : 100;
+            int mueckeH = (muecke.view != null && muecke.view.getHeight() > 0) ? muecke.view.getHeight() : 100;
+
+            // Linker & rechter Rand (inklusive Zurücksetzen auf die Kante!)
+            if (muecke.x < 0) {
+                muecke.x = 0;
+                muecke.vx = Math.abs(muecke.vx); // Zwingt Bewegung nach rechts
+            } else if (muecke.x > validWidth - mueckeW) {
+                muecke.x = validWidth - mueckeW;
+                muecke.vx = -Math.abs(muecke.vx); // Zwingt Bewegung nach links
+            }
+
+            // Oberer & unterer Rand (inklusive Zurücksetzen auf die Kante!)
+            if (muecke.y < 0) {
+                muecke.y = 0;
+                muecke.vy = Math.abs(muecke.vy); // Zwingt Bewegung nach unten
+            } else if (muecke.y > validHeight - mueckeH) {
+                muecke.y = validHeight - mueckeH;
+                muecke.vy = -Math.abs(muecke.vy); // Zwingt Bewegung nach oben
+            }
+            // Position und Drehung auf die View anwenden
+            if (muecke.view != null) {
+                // Drehung in die Mitte des Bildes setzen
+                if (muecke.view.getWidth() > 0) {
+                    muecke.view.setPivotX(muecke.view.getWidth() / 2f);
+                    muecke.view.setPivotY(muecke.view.getHeight() / 2f);
+                }
+                muecke.view.setX(muecke.x);
+                muecke.view.setY(muecke.y);
+                muecke.view.setRotation(muecke.rotation);
+            }
+        }
+
+        for (MueckeData despawned : toDespawn) {
+            if (despawned.view != null && gamePlayArea != null) {
+                gamePlayArea.removeView(despawned.view);
+            }
+
+            // Entwickler-Pfeil vom Spielfeld löschen
+            if (despawned.debugArrowView != null && gamePlayArea != null) {
+                gamePlayArea.removeView(despawned.debugArrowView);
+                despawned.debugArrowView = null;
+            }
+            activeMosquitos.remove(despawned);
+
+            if (!isDebugSandbox) {
+                spawnMuecke();
+            }
+        }
+
+        // Power-Ups & Debuffs nach 5 Sekunden despawnen
+        List<PowerUpData> powerUpsToDespawn = new ArrayList<>();
+        for (PowerUpData powerUp : activePowerUps) {
+            // Kein Despawn für Power-Ups im Drag-Modus
+            if (!isManualDragDebugEnabled) {
+                powerUp.ageTicks += deltaFactor;
+            }
+            if (powerUp.ageTicks >= powerUp.maxLifeTicks) {
+                powerUpsToDespawn.add(powerUp);
+            }
+        }
+        for (PowerUpData despawned : powerUpsToDespawn) {
+            if (despawned.view != null && gamePlayArea != null) {
+                gamePlayArea.removeView(despawned.view);
+            }
+            // Gelben Pfeil beim Despawnen des Power-Ups entfernen
+            if (despawned.debugArrowView != null && gamePlayArea != null) {
+                gamePlayArea.removeView(despawned.debugArrowView);
+                despawned.debugArrowView = null;
+            }
+            activePowerUps.remove(despawned);
+        }
+
+        // Dynamische Spawnrate je nach Multiplikator
+        if (!isDebugSandbox && !(isBlitzMode && isBlitzCountdownRunning)) {
+            spawnTimerTicks += deltaFactor;
+
+            int baseTicks = isBlitzMode ? 45 : (isEndlessMode ? 200 : 180); // Endlos entspannt (200), Blitz actionreich (45)
+            int spawnThreshold = Math.max(15, (int) (baseTicks / blitzSpawnRateMultiplier));
+
+            if (spawnTimerTicks >= spawnThreshold) {
+                spawnTimerTicks = 0f;
+
+                int maxMuesqeLimit = isBlitzMode ? 16 : (isEndlessMode ? 10 : 12); // Endlos entspannt (10 max)
+                if (activeMosquitos.size() < maxMuesqeLimit) {
+                    spawnMuecke();
+                }
+            }
+
+            powerUpTimerTicks += deltaFactor;
+            float powerUpInterval = isBlitzMode ? 200f : 600f; // Alle ~3,5 Sekunden im Blitz-Modus statt 10 Sek
+            int maxPowerUps = isBlitzMode ? 4 : 2;
+
+            if (powerUpTimerTicks >= powerUpInterval) {
+                powerUpTimerTicks = 0f;
+
+                if (activePowerUps.size() < maxPowerUps) {
+                    if (isBlitzMode) {
+                        spawnBlitzPowerUp();
+                    } else {
+                        spawnPowerUp();
+                    }
+                }
+            }
+
+        }
+
+        MueckeData boss = getActiveBoss();
+        if (boss != null && !isDebugSandbox) {
+            bossSpawnTimerTicks += deltaFactor;
+            if (bossSpawnTimerTicks >= 120f) { // alle 2 Sekunden
+                bossSpawnTimerTicks = 0f;
+                if (activeMosquitos.size() < 15) {
+                    spawnMueckeFromBoss(boss);
+                }
+            }
+        }
+
+        if (isHitboxDebugEnabled || isTouchPositionDebugEnabled) {
+            StringBuilder sb = new StringBuilder();
+
+            if (isHitboxDebugEnabled) {
+                // Spielfeld-Hitbox (Neon-Grün) hervorheben
+                GradientDrawable fieldHitbox = new GradientDrawable();
+                fieldHitbox.setColor(Color.TRANSPARENT);
+                fieldHitbox.setStroke(4, Color.GREEN);
+                if (gamePlayArea != null) {
+                    gamePlayArea.setBackground(fieldHitbox);
+                }
+
+                if (hitboxOverlayView == null && gamePlayArea != null) {
+                    hitboxOverlayView = new HitboxDebugOverlayView(this, activeMosquitos, activePowerUps);
+                    hitboxOverlayView.setLayoutParams(new ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                    ));
+                    hitboxOverlayView.setClickable(false);
+                    hitboxOverlayView.setElevation(100f);
+                    gamePlayArea.addView(hitboxOverlayView);
+                }
+                if (hitboxOverlayView != null) {
+                    hitboxOverlayView.setVisibility(View.VISIBLE);
+                    hitboxOverlayView.invalidate();
+                }
+
+                sb.append("🎯 DEBUG HITBOXEN: Aktiv | Tiere: ").append(activeMosquitos.size()).append("\n");
+
+                for (int i = 0; i < activeMosquitos.size(); i++) {
+                    MueckeData m = activeMosquitos.get(i);
+                    if (m.view != null) {
+                        // Entwickler-Pfeil direkt neben dem Tier-Icon verwalten
+                        if (m.debugArrowView == null && gamePlayArea != null) {
+                            TextView arrow = new TextView(this);
+                            arrow.setText("➔"); // Grüner Richtungspfeil
+                            arrow.setTextColor(Color.parseColor("#00FF00"));
+                            arrow.setTextSize(16f);
+                            arrow.setTypeface(null, Typeface.BOLD);
+                            arrow.setClickable(false);
+
+                            m.debugArrowView = arrow;
+                            gamePlayArea.addView(arrow);
+                        }
+
+                        if (m.debugArrowView != null) {
+                            // Bewegungsrichtung aus Vektor (vx, vy) oder aus manueller Drag-Rotation berechnen
+                            float moveAngle = isManualDragDebugEnabled ? (m.rotation - m.angleOffset) : (float) Math.toDegrees(Math.atan2(m.vy, m.vx));
+
+                            // Pfeil direkt rechts neben dem Insekt-Icon positionieren & drehen
+                            float mueckeW = m.view.getWidth() > 0 ? m.view.getWidth() : 100f;
+                            m.debugArrowView.setX(m.x + mueckeW + 4f);
+                            m.debugArrowView.setY(m.y);
+                            m.debugArrowView.setRotation(moveAngle);
+                            m.debugArrowView.setVisibility(View.VISIBLE);
+                        }
+                    }
+
+                    if (i < 3) { // Zeigt die ersten 3 Tiere mit exakten XYZ-Koordinaten im HUD an
+                        sb.append("🦟 [#").append(i + 1).append("] X: ").append((int) m.x)
+                                .append(" | Y: ").append((int) m.y)
+                                .append(" | Rot: ").append((int) m.rotation)
+                                .append("°\n");
+                    }
+                }
+
+                for (PowerUpData p : activePowerUps) {
+                    if (p.view != null) {
+                        // Gelber Entwickler-Pfeil für Power-Ups & Debuffs
+                        if (isManualDragDebugEnabled || isHitboxDebugEnabled) {
+                            if (p.debugArrowView == null && gamePlayArea != null) {
+                                TextView arrow = new TextView(this);
+                                arrow.setText("➔");
+                                arrow.setTextColor(Color.parseColor("#FFFF00")); // Gelber Pfeil
+                                arrow.setTextSize(14f);
+                                arrow.setTypeface(null, Typeface.BOLD);
+                                p.debugArrowView = arrow;
+                                gamePlayArea.addView(arrow);
+                            }
+
+                            if (p.debugArrowView != null) {
+                                float pw = p.view.getWidth() > 0 ? p.view.getWidth() : 110f;
+                                p.debugArrowView.setX(p.x + pw + 4f);
+                                p.debugArrowView.setY(p.y);
+                                p.debugArrowView.setVisibility(View.VISIBLE);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Live-Maus/Touch- & Klickpositionen anzeigen
+            if (isTouchPositionDebugEnabled) {
+                sb.append("👆 Live-Touch/Maus: X: ").append((int) debugCurrentTouchX)
+                  .append(" | Y: ").append((int) debugCurrentTouchY).append("\n")
+                  .append("💥 Letzter Klick: X: ").append((int) debugLastClickX)
+                  .append(" | Y: ").append((int) debugLastClickY).append("\n");
+            }
+
+            if (tvDebugCoordsHud != null) {
+                tvDebugCoordsHud.setVisibility(View.VISIBLE);
+                tvDebugCoordsHud.setText(sb.toString().trim());
+            }
+        } else {
+            // Hitbox-Hintergründe zurücksetzen, wenn Debug deaktiviert ist
+            if (hitboxOverlayView != null && gamePlayArea != null) {
+                gamePlayArea.removeView(hitboxOverlayView);
+                hitboxOverlayView = null;
+            }
+            if (gamePlayArea != null) {
+                gamePlayArea.setBackground(null);
+            }
+            // Insekten-Pfeile ausblenden
+            for (MueckeData m : activeMosquitos) {
+                if (m.debugArrowView != null) {
+                    m.debugArrowView.setVisibility(View.GONE);
+                }
+            }
+                // Auch Power-Up- & Debuff-Pfeile ausblenden
+                for (PowerUpData p : activePowerUps) {
+                    if (p.debugArrowView != null) {
+                        p.debugArrowView.setVisibility(View.GONE);
+                    }
+            }
+                if (tvDebugCoordsHud != null) {
+                    tvDebugCoordsHud.setVisibility(View.GONE);
+                }
+        }
+
+        // Mini-Musikplayer im Debug-Modus oben rechts anzeigen (nur wenn nicht, pausiert oder Game Over)
+        if (hugDebugMusicPlayer != null) {
+            boolean showDebugHud = isDebugSandbox;
+            hugDebugMusicPlayer.setVisibility(showDebugHud ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void spawnMuecke() {
+        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (gamePlayArea == null || isGameOver) {
+            return;
+        }
+
+        // Verwende feste, sichere Werte für die Mitte, falls das Layout noch nicht vermessen ist
+        int validWidth = areaWidth > 120 ? areaWidth : 800;
+        int validHeight = areaHeight > 120 ? areaHeight : 1200;
+
+        ImageView insektView = new ImageView(this);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(100, 100);
+        insektView.setLayoutParams(params);
+
+        // Berechne die exakte Mitte
+        float centerX = validWidth / 2f - 50f;
+        float centerY = validHeight / 2f - 50f;
+
+        // Absolut sichere mathematische Streuung ohne "Minus-Werte" im nextInt()
+        // random.nextInt(60) generiert Werte von 0 bis 59. Danach ziehen wir erst 30 ab.
+        float offsetX = random.nextInt(60) - 30;
+        float offsetY = random.nextInt(60) - 30;
+
+        float startX = centerX + offsetX;
+        float startY = centerY + offsetY;
+
+        insektView.setX(startX);
+        insektView.setY(startY);
+
+        MueckeData data = new MueckeData();
+        data.view = insektView;
+        data.x = startX;
+        data.y = startY;
+
+        // Bilder zuweisen mit try-catch-Schutz
+        float chance = random.nextFloat();
+        if (isEndlessMode) {
+            if ((chance >= 0.165f && chance < 0.195f) || (chance >= 0.265f && chance < 0.565f)) {
+                chance = 0.70f; // Im Endlos-Modus Ameisen auf normale Mücke umleiten
+            }
+        }
+
+        try {
+            if (chance < 0.005f) {
+                // 0,5% Chance für die große goldene Mücke (erste Mutation)
+                data.goldenVariant = 2;
+                data.isAnt = false;
+                data.isGiantAnt = false;
+                insektView.setImageResource(R.drawable.goldene_muecke);
+
+                if (soundPool != null && soundVolume > 0f) {
+                    if (goldenMueckeStreamId != 0) soundPool.stop(goldenMueckeStreamId);
+                    goldenMueckeStreamId = soundPool.play(soundGoldenMuecke2, soundVolume, soundVolume, 1, 0, 1.0f);
+                }
+
+                // Größe auf 140x140 anpassen
+                params.width = 140;
+                params.height = 140;
+                insektView.setLayoutParams(params);
+
+            } else if (chance < 0.015f) {
+                // 1% Chance für die goldene Mücke (Variante 1)
+                data.goldenVariant = 1;
+                data.isAnt = false;
+                data.isGiantAnt = false;
+                insektView.setImageResource(R.drawable.goldene_muecke);
+
+                // Stream-ID beim Starten des Sounds speichern
+                if (soundPool != null && soundVolume > 0f) {
+                    if (goldenMueckeStreamId != 0) soundPool.stop(goldenMueckeStreamId);
+                    goldenMueckeStreamId = soundPool.play(soundGoldenMuecke, soundVolume, soundVolume, 1, 0, 1.0f);
+                }
+
+                // Normale Größe (100x100)
+                params.width = 100;
+                params.height = 100;
+                insektView.setLayoutParams(params);
+
+            } else if (chance < 0.165f) {
+                // 15% Chance für Zickzack-Mücke
+                data.isZigZag = true;
+                data.rotationSpeed = 8.0f; // Drehung um 8 Grad pro Frame im gameLoop
+                data.hp = 1; // 1 Trefferpunkt
+                data.isAnt = false;
+                data.isGiantAnt = false;
+                data.goldenVariant = 0;
+                insektView.setImageResource(R.drawable.zickzack_muecke);
+
+                GradientDrawable grayBorder = new GradientDrawable();
+                grayBorder.setColor(Color.TRANSPARENT);
+                grayBorder.setStroke(4, Color.GRAY); // 4 Pixel grauer Rand
+                grayBorder.setCornerRadius(12f); // Abgerundete Ecken
+
+                insektView.setBackground(grayBorder);
+                insektView.setPadding(6, 6, 6, 6); // Innenabstand
+
+            } else if (chance < 0.215f) {
+                // 5% für Großameise
+                data.goldenVariant = 0;
+                data.isAnt = false;
+                data.isGiantAnt = true;
+                insektView.setImageResource(R.drawable.ant);
+
+                // Größer als normale Ameisen
+                params.width = 160;
+                params.height = 160;
+
+                insektView.setLayoutParams(params);
+
+                // Rötlicher Pulsier-Glow-Effekt
+                GradientDrawable redGlow = new GradientDrawable();
+                redGlow.setColor(Color.parseColor("#44FF0000"));
+                redGlow.setStroke(6, Color.RED);
+                redGlow.setCornerRadius(80f);
+                insektView.setBackground(redGlow);
+                insektView.setPadding(8, 8, 8, 8);
+                Background3DHelper.applyGlowPulseAnimation(insektView);
+
+            } else if (chance < 0.285f) {
+                // 7% Chance für Panzer-Mücke
+                data.isPanzer = true;
+                data.hp = 2; // 2 Trefferpunkte nötig
+                data.isAnt = false;
+                data.isGiantAnt = false;
+                data.goldenVariant = 0;
+                insektView.setImageResource(R.drawable.panzer_muecke);
+
+            } else if (chance < 0.685f) {
+                // 40% Chance für eine Ameise
+                data.goldenVariant = 0;
+                data.isAnt = true;
+                data.isGiantAnt = false;
+                insektView.setImageResource(R.drawable.ant);
+
+                // Eigene Größe für die Ameise setzen
+                params.width = 120;
+                params.height = 120;
+                insektView.setLayoutParams(params);
+
+            } else {
+                // Restliche für eine normale Mücke
+                data.goldenVariant = 0;
+                data.isAnt = false;
+                data.isGiantAnt = false;
+                insektView.setImageResource(R.drawable.muecke);
+            }
+        } catch (Exception e) { // Schutz gegen fehlende Ressourcen
+        }
+
+        if (isEndlessMode) {
+            // Sicherstellen, dass im Endlos-Modus keine Ameisen spawnen
+            data.isAnt = false;
+            data.isGiantAnt = false;
+        }
+
+        // Individuelle Geschwindigkeitsfestlegung
+        float speed = baseSpeed;
+        if (data.goldenVariant > 0) {
+            speed *= 1.5f;
+        } else if (data.isZigZag) {
+            speed *= 1.3f; // Angenehm schnell (30% schneller als normale Mücken)
+        }
+
+        if (data.isAnt || data.isGiantAnt) {
+            data.angleOffset = 270f; // Offset Ameisen & Großameisen
+        } else {
+            data.angleOffset = 90f; // Offset normale Mücken, Panzer, Zickzack & goldene Mücken
+        }
+
+        // Drehgeschwindigkeit festlegen
+        if (data.goldenVariant == 2) {
+            data.rotationSpeed = 4.0f;
+        }
+
+        // Individuelle Lebensdauer für Mucken vor dem Despawn
+        if (data.isAnt) {
+            data.maxLifeTicks = 300; // 5 Sekunden für Ameisen
+        } else if (data.goldenVariant > 0) {
+            data.maxLifeTicks = 300; // 5 Sekunden für goldene Mücken
+        } else if (data.isZigZag) {
+            data.maxLifeTicks = 300; // 5 Sekunden für Zickzack-Mücken
+        } else {
+            data.maxLifeTicks = 300; // 5 Sekunden für normale Mücken
+        }
+
+        float angle = random.nextFloat() * 2 * (float) Math.PI;
+        data.vx = (float) Math.cos(angle) * speed;
+        data.vy = (float) Math.sin(angle) * speed;
+
+        insektView.setOnClickListener(v -> {
+            if (isGameOver) {
+                return;
+            }
+
+            int[] location = new int[2];
+            int[] mainLoc = new int[2];
+            insektView.getLocationOnScreen(location);
+            mainLayout.getLocationOnScreen(mainLoc);
+            // Exakte Position im Haupt-Layout berechnen
+            float splashX = gamePlayArea.getX() + insektView.getX() + (insektView.getWidth() / 2f);
+            float splashY = gamePlayArea.getY() + insektView.getY() + (insektView.getHeight() / 2f);
+            showProceduralInkSplash(splashX, splashY, Color.parseColor("#B71C1C")); // Dunkelroter Splash
+
+            if (data.isPanzer && data.hp > 1) {
+                data.hp--; // Einen Treffer abziehen
+                showToast("Panzer-Mücke getroffen! Noch 1 HP", "Armored mosquito hit! 1 HP remaining");
+            } else {
+                if (data.debugArrowView != null && gamePlayArea != null) {
+                    gamePlayArea.removeView(data.debugArrowView);
+                    data.debugArrowView = null;
+                }
+
+                activeMosquitos.remove(data);
+
+                animateCatchAndRemove(insektView, () -> {
+                    if (data.isGiantAnt) {
+                        incrementStat("total_giant_ants_caught");
+
+                        triggerImpactEffect();
+                        playSound(soundAnt, 0.65f); // Tiefes Monster-Geräusch
+
+                        handleAntHit(3, "💥 Großameise erwischt! -3 Punkte", "💥 Giant ant hit! -3 points", splashX, splashY);
+                        return;
+                    } else if (data.isAnt) {
+                        onAntCaught(splashX, splashY);
+                        return;
+                    } else if (data.isPanzer) {
+                        onPanzerMueckeCaught();
+                    } else if (data.isZigZag) {
+                        onZigzagMueckeCaught();
+                    } else if (data.goldenVariant > 0) {
+                        onGoldenMueckeCaught(data.goldenVariant);
+                    } else {
+                        onMueckeCaught();
+                    }
+                });
+            }
+        });
+
+        gamePlayArea.addView(insektView);
+        activeMosquitos.add(data);
+
+        // Beim Spawnen im Drag-Modus sofort anhalten
+        if (isManualDragDebugEnabled) {
+            data.vx = 0f;
+            data.vy = 0f;
+        }
+
+        attachManualDragListener(insektView, data);
+    }
+
+    private void spawnPowerUp() {
+        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (gamePlayArea == null || isGameOver || isEndlessMode) {
+            return;
+        }
+
+        ImageView powerUpView = new ImageView(this);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110, 110);
+        powerUpView.setLayoutParams(params);
+
+        // animierter visueller Leuchtrahmen
+        GradientDrawable glowBackground = new GradientDrawable();
+        glowBackground.setColor(Color.parseColor("#33FFFFFF"));
+        glowBackground.setStroke(6, Color.YELLOW);
+        glowBackground.setCornerRadius(50f);
+        powerUpView.setBackground(glowBackground);
+        powerUpView.setPadding(8, 8, 8, 8);
+
+        // Zufällige Position auf dem Spielfeld berechnen (mit Sicherheitsabstand oben für das HUD)
+        int validWidth = areaWidth > 120 ? areaWidth : 800;
+        int validHeight = areaHeight > 120 ? areaHeight : 1200;
+        int minTopMargin = 220;
+        int maxX = Math.max(1, validWidth - 140);
+        int maxY = Math.max(minTopMargin + 1, validHeight - 140);
+        float startX = random.nextInt(maxX);
+        float startY = minTopMargin + random.nextInt(Math.max(1, maxY - minTopMargin));
+
+        powerUpView.setX(startX);
+        powerUpView.setY(startY);
+
+        PowerUpData powerUp = new PowerUpData();
+        powerUp.view = powerUpView;
+        powerUp.x = startX;
+        powerUp.y = startY;
+
+        float chance = random.nextFloat();
+        if (isBlitzMode) {
+            // Im Blitz-Modus gibt es alle Power-Ups und Debuffs
+            if (chance < 0.20f) {
+                powerUp.type = 10; // Mystery-Power-Up
+                powerUpView.setImageResource(R.drawable.mystery_powerup);
+            } else if (chance < 0.40f) {
+                powerUp.type = 1; // Verlangsamung
+                powerUpView.setImageResource(R.drawable.verlangsamung_powerup);
+            } else if (chance < 0.60f) {
+                powerUp.type = 2; // Zeit-Bonus (+10 Sekunden)
+                powerUpView.setImageResource(R.drawable.zeit_powerup);
+            } else if (chance < 0.80f) {
+                powerUp.type = 3; // Punkte-Doppler (2-fach Punkte für 10 Sekunden)
+                powerUpView.setImageResource(R.drawable.punkte_powerup);
+            } else {
+                if (chance < 0.33f) {
+                    powerUp.type = 4; // Schock-Debuff (Mücken werden doppelt so schnell)
+                    powerUpView.setImageResource(R.drawable.schock_debuff);
+                } else if (chance < 0.66f) {
+                    powerUp.type = 5; // Keine-Punkte-Debuff
+                    powerUpView.setImageResource(R.drawable.keine_punkte_debuff);
+                } else {
+                    powerUp.type = 6; // Licht-Aus-Debuff
+                    powerUpView.setImageResource(R.drawable.licht_aus_debuff);
+                }
+            }
+        } else {
+            // Normal-Modus: Kein Zeit-Bonus, keine Debuffs
+            // erlaubt im Normal-Modus: Verlangsamung, Punkte-Doppler, Mystery
+            if (chance < 0.33f) {
+                powerUp.type = 10; // Mystery-Power-Up
+                powerUpView.setImageResource(R.drawable.mystery_powerup);
+            } else if (chance < 0.66f) {
+                powerUp.type = 1; // Verlangsamung
+                powerUpView.setImageResource(R.drawable.verlangsamung_powerup);
+            } else {
+                powerUp.type = 3; // Punkte-Doppler
+                powerUpView.setImageResource(R.drawable.punkte_powerup);
+            }
+        }
+
+        powerUpView.setOnClickListener(v -> {
+            if (isGameOver) {
+                return;
+            }
+            int[] location = new int[2];
+            int[] mainLoc = new int[2];
+            powerUpView.getLocationOnScreen(location);
+            mainLayout.getLocationOnScreen(mainLoc);
+            // Exakte Position im Haupt-Layout berechnen
+            float splashX = gamePlayArea.getX() + powerUpView.getX() + (powerUpView.getWidth() / 2f);
+            float splashY = gamePlayArea.getY() + powerUpView.getY() + (powerUpView.getHeight() / 2f);
+            int splashColor = (powerUp.type >= 4 && powerUp.type != 7) ? Color.parseColor("#7C4DFF") : Color.parseColor("#FFD700");
+            showProceduralInkSplash(splashX, splashY, splashColor);
+
+            activePowerUps.remove(powerUp);
+
+            if (powerUp.type == 10) {
+                runMysteryPowerUps++;
+                incrementStat("total_powerup_mystery");
+
+                int randomEffect;
+                if (isBlitzMode) {
+                    // Im Blitz-Modus kann jedes Power-Up und Debuff herauskommen
+                    randomEffect = 1 + random.nextInt(9);
+                } else {
+                    // Im Normal-Modus können nur Verlangsamung und Punkte-Doppler spawnen
+                    int[] normalMysteryTypes = {1, 3};
+                    randomEffect = normalMysteryTypes[random.nextInt(normalMysteryTypes.length)];
+                }
+                playSound(soundPowerUp);
+
+                showToast("❓ Mystery-Power-Up! Zufallseffekt ausgelöst!",
+                        "❓ Mystery Power-Up! Random effect triggered!");
+
+                animateCatchAndRemove(powerUpView, () -> {
+                    activatePowerUp(randomEffect);
+                });
+            } else {
+                // Regulärer Sound für Typ 1 bis 6
+                if (powerUp.type >= 4 && powerUp.type != 7) {
+                    playSound(soundDebuff);
+                } else {
+                    playSound(soundPowerUp);
+                }
+
+                animateCatchAndRemove(powerUpView, () -> {
+                    activatePowerUp(powerUp.type);
+                });
+            }
+        });
+
+        Background3DHelper.applyGlowPulseAnimation(powerUpView);
+        gamePlayArea.addView(powerUpView);
+        activePowerUps.add(powerUp);
+        attachManualDragListener(powerUpView, powerUp);
+
+        if (powerUp.type == 10) {
+            playSound(soundMysteryPowerUp);
+        }
+    }
+
+    private void spawnBlitzPowerUp() {
+        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (gamePlayArea == null || isGameOver) return;
+
+        ImageView powerUpView = new ImageView(this);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110, 110);
+        powerUpView.setLayoutParams(params);
+
+        GradientDrawable glowBackground = new GradientDrawable();
+        glowBackground.setColor(Color.parseColor("#33FFFFFF"));
+        glowBackground.setStroke(6, Color.YELLOW);
+        glowBackground.setCornerRadius(50f);
+        powerUpView.setBackground(glowBackground);
+        powerUpView.setPadding(8, 8, 8, 8);
+
+        // Zufällige Position auf dem Spielfeld berechnen (mit Sicherheitsabstand oben für das HUD)
+        int validWidth = areaWidth > 120 ? areaWidth : 800;
+        int validHeight = areaHeight > 120 ? areaHeight : 1200;
+        int minTopMargin = 220;
+        int maxX = Math.max(1, validWidth - 140);
+        int maxY = Math.max(minTopMargin + 1, validHeight - 140);
+        float startX = random.nextInt(maxX);
+        float startY = minTopMargin + random.nextInt(Math.max(1, maxY - minTopMargin));
+
+        powerUpView.setX(startX);
+        powerUpView.setY(startY);
+
+        PowerUpData powerUp = new PowerUpData();
+        powerUp.view = powerUpView;
+        powerUp.x = startX;
+        powerUp.y = startY;
+
+        float chance = random.nextFloat();
+        if (chance < 0.10f) {
+            powerUp.type = 10; // Mystery-Power-Up
+            powerUpView.setImageResource(R.drawable.mystery_powerup);
+        } else if (chance < 0.20f) {
+            powerUp.type = 1; // Verlangsamung
+            powerUpView.setImageResource(R.drawable.verlangsamung_powerup);
+        } else if (chance < 0.30f) {
+            powerUp.type = 2; // Zeit-Bonus (+10 Sekunden)
+            powerUpView.setImageResource(R.drawable.zeit_powerup);
+        } else if (chance < 0.40f) {
+            powerUp.type = 3; // Punkte-Doppler (2-fach Punkte für 10 Sekunden)
+            powerUpView.setImageResource(R.drawable.punkte_powerup);
+        } else if (chance < 0.50f) {
+            powerUp.type = 4; // Schock-Debuff (Mücken werden doppelt so schnell)
+            powerUpView.setImageResource(R.drawable.schock_debuff);
+        } else if (chance < 0.60f) {
+            powerUp.type = 5; // Keine-Punkte-Debuff (0 Punkte für 5 Sekunden)
+            powerUpView.setImageResource(R.drawable.keine_punkte_debuff);
+        } else if (chance < 0.70f) {
+            powerUp.type = 6; // Licht-Aus-Debuff für 3 Sekunden
+            powerUpView.setImageResource(R.drawable.licht_aus_debuff);
+        } else if (chance < 0.80f) {
+            powerUp.type = 7; // Verschnellerung Power-Up (+10% Globalgeschwindigkeit)
+            powerUpView.setImageResource(R.drawable.verschnellerung_blitz_powerup);
+        } else if (chance < 0.90f) {
+            powerUp.type = 8; // Spawnrate-Power-Up (+10% Spawnrate)
+            powerUpView.setImageResource(R.drawable.spawnrate_powerup);
+        } else {
+            powerUp.type = 9;
+            powerUpView.setImageResource(R.drawable.spawnlimit_powerup);
+        }
+
+        powerUpView.setOnClickListener(v -> {
+            if (isGameOver) {
+                return;
+            }
+
+            // Exakte Position im Haupt-Layout berechnen
+            float splashX = gamePlayArea.getX() + powerUpView.getX() + (powerUpView.getWidth() / 2f);
+            float splashY = gamePlayArea.getY() + powerUpView.getY() + (powerUpView.getHeight() / 2f);
+            int splashColor = (powerUp.type >= 4 && powerUp.type != 7) ? Color.parseColor("#7C4DFF") : Color.parseColor("#FFD700");
+            showProceduralInkSplash(splashX, splashY, splashColor);
+
+            activePowerUps.remove(powerUp);
+
+            if (powerUp.type == 10) {
+                runMysteryPowerUps++;
+                incrementStat("total_powerup_mystery");
+
+                int maxTypes = isBlitzMode ? 9 : 6;
+                int randomEffect = 1 + random.nextInt(maxTypes);
+
+                // Sound passend zum zufällig gezogenen Effekt abspielen
+                if (randomEffect >= 4 && randomEffect <= 6) {
+                    playSound(soundDebuff); // Schock, keine Punkte, Licht aus
+                } else {
+                    playSound(soundPowerUp); // Verlangsamung, Zeit, Doppel-Punkte
+                }
+
+                showToast("❓ Mystery-Power-Up! Zufallseffekt ausgelöst!",
+                        "❓ Mystery Power-Up! Random effect triggered!");
+
+                animateCatchAndRemove(powerUpView, () -> {
+                    activatePowerUp(randomEffect);
+                });
+            } else {
+                // Regulärer Sound für Typ 1 bis 9
+                if (powerUp.type >= 4 && powerUp.type != 7) {
+                    playSound(soundDebuff);
+                } else {
+                    playSound(soundPowerUp);
+                }
+
+                animateCatchAndRemove(powerUpView, () -> {
+                    activatePowerUp(powerUp.type);
+                });
+            }
+        });
+
+        Background3DHelper.applyGlowPulseAnimation(powerUpView);
+        gamePlayArea.addView(powerUpView);
+        activePowerUps.add(powerUp);
+        attachManualDragListener(powerUpView, powerUp);
+
+        if (powerUp.type == 10) {
+            playSound(soundMysteryPowerUp);
+        }
+    }
+
+    private View effectBorderView;
+    private final Handler borderHandler = new Handler(Looper.getMainLooper());
+
+    // Rahmeneffekte für Power-Ups und Debuffs
+    private void showEffectBorder(int color, long durationMs) {
+        if (mainLayout == null) {
+            return;
+        }
+
+        // View dynamisch erzeugen, falls noch nicht geschehen
+        if (effectBorderView == null) {
+            effectBorderView = new View(this);
+            ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.MATCH_PARENT, ConstraintLayout.LayoutParams.MATCH_PARENT);
+            effectBorderView.setLayoutParams(params);
+            effectBorderView.setClickable(false);
+            effectBorderView.setFocusable(false);
+            mainLayout.addView(effectBorderView);
+        }
+
+        // Vorherige Animationen & Timer abbrechen
+        effectBorderView.animate().cancel();
+        borderHandler.removeCallbacksAndMessages(null);
+
+        // Rahmen zeichnen
+        GradientDrawable borderDrawable = new GradientDrawable();
+        borderDrawable.setColor(Color.TRANSPARENT);
+        borderDrawable.setStroke(16, color);
+
+        effectBorderView.setBackground(borderDrawable);
+        effectBorderView.setAlpha(0.0f);
+        effectBorderView.setVisibility(View.VISIBLE);
+
+        // Smooth Fade-In Animation
+        effectBorderView.animate()
+                .alpha(1.0f)
+                .setDuration(300)
+                .start();
+
+        // Nach Ablauf der Effekt-Dauer: Smooth-Fade-Out
+        borderHandler.postDelayed(() -> {
+            if (effectBorderView != null) {
+                effectBorderView.animate()
+                        .alpha(0.0f)
+                        .setDuration(500)
+                        .withEndAction(() -> effectBorderView.setVisibility(View.GONE))
+                        .start();
+            }
+        }, durationMs);
+    }
+
+    private void showTapCircleEffect(float rawX, float rawY) {
+        if (mainLayout == null) return;
+
+        int[] location = new int[2];
+        mainLayout.getLocationOnScreen(location);
+        float localX = rawX - location[0];
+        float localY = rawY - location[1];
+
+        // Ein runder weißer Kreis als temporäre View
+        View circleView = new View(this) {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            {
+                paint.setColor(Color.WHITE);
+                paint.setStyle(Paint.Style.FILL);
+            }
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                float radius = getWidth() / 2f;
+                canvas.drawCircle(radius, radius, radius, paint);
+            }
+        };
+
+        int initialSize = 50;
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(initialSize, initialSize);
+        circleView.setLayoutParams(params);
+        circleView.setX(localX - initialSize / 2f);
+        circleView.setY(localY - initialSize / 2f);
+        circleView.setAlpha(0.7f);
+        circleView.setClickable(false);
+        circleView.setEnabled(false);
+
+        mainLayout.addView(circleView);
+
+        // Expandier- & Verblassanimation
+        circleView.animate().scaleX(4.5f).scaleY(4.5f).alpha(0.0f).setDuration(350).withEndAction(() -> {
+            if (mainLayout != null) {
+                mainLayout.removeView(circleView);
+            }
+        }).start();
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        // Echtzeit-Mauszeiger-Position präzise auf dem Spielfeld erfassen
+        if (isTouchPositionDebugEnabled && mainLayout != null && (event.getAction() == MotionEvent.ACTION_HOVER_MOVE || event.getAction() == MotionEvent.ACTION_HOVER_ENTER)) {
+            int[] location = new int[2];
+            mainLayout.getLocationOnScreen(location);
+            debugCurrentTouchX = event.getRawX() - location[0];
+            debugCurrentTouchY = event.getRawY() - location[1];
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        // Live-Positionen für Finger und Maus im Debug-Modus präzise erfassen
+        if (isTouchPositionDebugEnabled && mainLayout != null) {
+            int[] location = new int[2];
+            mainLayout.getLocationOnScreen(location);
+            debugCurrentTouchX = event.getRawX() - location[0];
+            debugCurrentTouchY = event.getRawY() - location[1];
+
+            // Beim Antippen/Klicken die letzte Klickposition speichern
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                debugLastClickX = debugCurrentTouchX;
+                debugLastClickY = debugCurrentTouchY;
+            }
+        }
+
+        // Weißer Klick-Kreiseffekt beim Antippen (mit RawX, RawY übergeben)
+        if (event.getAction() == MotionEvent.ACTION_DOWN && !isPaused && !isGameOver) {
+            showTapCircleEffect(event.getRawX(), event.getRawY());
+        }
+
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void activatePowerUp(int type) {
+        int goldColor = Color.parseColor("#FFD700"); // Power-Up = Gold
+        int redColor = Color.parseColor("#FF1744"); // Debuff = Rot
+        // Rahmeneffektdauer
+        long borderDurationMs = 5000;
+
+        // Rahmeneffektdauer an die tatsächliche Effekt-Dauer anpassen
+        if (type == 3) {
+            borderDurationMs = 10000; // Punkte-Doppler
+        } else if (type == 6) {
+            borderDurationMs = 3000; // Licht Aus
+        } else if (type == 2 || type == 7 || type == 8 || type == 9) {
+            borderDurationMs = 2000; // Zeit-Bonus, Verschnellerung, Spawnrate, Spawnlimit
+        }
+
+        // Runden-Statistik & Rahmeneffekt auslösen
+        if (type >= 4 && type <= 6) {
+            runDebuffs++;
+            showEffectBorder(redColor, borderDurationMs);
+        } else {
+            runPowerUps++;
+            showEffectBorder(goldColor, borderDurationMs);
+        }
+
+        if (type == 1) { // Typ 1: 30% Verlangsamung
+            incrementStat("total_powerup_slow");
+
+            // Alle aktuell fliegenden Mücken um 30% verlangsamen
+            for (MueckeData muecke : activeMosquitos) {
+                muecke.vx *= 0.7f;
+                muecke.vy *= 0.7f;
+            }
+
+            showToast("❄️ Mücken um 30% verlangsamt!", "❄️ Mosquitoes slowed down by 30%!");
+
+            // Nach 5 Sekunden die normale Geschwindigkeit wiederherstellen
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                for (MueckeData muecke : activeMosquitos) {
+                    muecke.vx /= 0.7f;
+                    muecke.vy /= 0.7f;
+                }
+            }, 5000);
+
+        } else if (type == 2) {
+            incrementStat("total_powerup_time");
+            // Typ 2: +10 Sekunden Zeit-Bonus
+            if (countDownTimer != null) {
+                countDownTimer.cancel();
+            }
+
+            // 10 Sekunden addieren, aber nur bis maximal 60 Sekunden
+            timeLimitInMs = Math.min(60000, timeLimitInMs + 10000);
+
+            // Timer mit der neuen Gesamtzeit starten
+            startTimer();
+
+            showToast("⏱️ +10 Sekunden Zeit-Bonus!", "⏱️ +10 seconds time bonus!");
+        } else if (type == 3) {
+            incrementStat("total_powerup_double_score");
+            scoreMultiplier = 2; // Punkte verdoppeln
+
+            showToast("⭐ 2x Punkte für 10 Sekunden!", "⭐ 2x points for 10 seconds!");
+
+            // Nach 10 Sekunden wieder auf 1 zurücksetzen
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                scoreMultiplier = 1;
+                showToast("Punkte-Doppler abgelaufen", "Score doubler expired");
+            }, 10000);
+
+        } else if (type == 4) {
+            incrementStat("total_debuff_shock");
+
+            triggerImpactEffect();
+
+            // Typ 4: Schock-Debuff = Mücken doppelt so schnell auf dem Spielfeld
+            for (MueckeData muecke : activeMosquitos) {
+                muecke.vx *= 2.0f; // Geschwindigkeit verdoppeln
+                muecke.vy *= 2.0f;
+            }
+
+            showToast("⚡ SCHOCK! Alle Mücken sind doppelt so schnell!", "⚡ SHOCK! All mosquitoes are twice as fast!");
+
+            // Nach 5 Sekunden Mücken-Geschwindigkeit wieder halbieren
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                for (MueckeData muecke : activeMosquitos) {
+                    muecke.vx /= 2.0f; // Geschwindigkeit halbieren
+                    muecke.vy /= 2.0f;
+                }
+                showToast("Schock-Effekt vorbei", "Shock effect ended");
+            }, 5000);
+
+        } else if (type == 5) {
+            incrementStat("total_debuff_no_score");
+            // Typ 5: Keine-Punkte-Debuff für 5 Sekunden
+            scoreMultiplier = 0;
+
+            showToast("❌ PECH! 5 Sekunden lang keine Punkte!", "❌ NO SCORE! No points for 5 seconds!");
+
+            // Nach 5 Sekunden wieder auf Normalwert 1 zurücksetzen
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                scoreMultiplier = 1;
+                showToast("Punkte-Sperre vorbei", "No-score debuff ended");
+            }, 5000);
+
+        } else if (type == 6) {
+            incrementStat("total_debuff_darkness");
+            // Typ 6: Licht-Aus-Debuff für 3 Sekunden
+            if (overlayDarkness != null) {
+                overlayDarkness.setVisibility(View.VISIBLE);
+            }
+
+            showToast("🌑 LICHT AUS! Es ist stockfinster!", "🌑 LIGHTS OUT! It is pitch black!");
+
+            // Nach 3 Sekunden Licht wieder einschalten
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (overlayDarkness != null) {
+                    overlayDarkness.setVisibility(View.GONE);
+                }
+                showToast("Licht wieder an", "Lights back on");
+            }, 3000);
+
+        } else if (type == 7) {
+            // (Exklusiv für Blitz-Modus) Typ 7: Verschnellerung Power-Up (+10% Globalgeschwindigkeit. +1 Punkt für alle Mücken)
+            baseSpeed *= 1.10f;
+
+            for (MueckeData muecke : activeMosquitos) {
+                muecke.vx *= 1.10f;
+                muecke.vy *= 1.10f;
+            }
+
+            blitzMosquitoBonusPoints++;
+            int bonus = 1 + blitzMosquitoBonusPoints;
+            showToast("⚡ Blitz-Boost! Mücken +10% schneller & geben +" + bonus + " Pkt!",
+                    "⚡ Blitz Boost! Mosquitoes +10% faster & award +" + bonus + " pts!");
+
+        } else if (type == 8) {
+            // (Exklusiv für Blitz-Modus) Typ 8: Spawnrate-Power-Up (+10% Spawnrate)
+            blitzSpawnRateMultiplier *= 1.10f;
+            showToast("⚡ Blitz-Spawnrate erhöht! Mücken erscheinen jetzt schneller!",
+                    "⚡ Blitz spawn rate increased! Mosquitoes spawn faster now!");
+
+        } else if (type == 9) {
+            blitzMaxMosquitosLimit *= 1.10f;
+            int limit = (int) blitzMaxMosquitosLimit;
+            showToast("⚡ Blitz-Limit! Mückenlimit auf dem Feld auf " + limit + " erhöht!",
+                    "⚡ Blitz Limit! Mosquito limit on field increased to " + limit + "!");
+        }
+    }
+
+    private void spawnMueckeFromBoss(MueckeData boss) {
+        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (gamePlayArea == null || isGameOver || boss == null) return;
+
+        ImageView insektView = new ImageView(this);
+        //Etwas kleinere "Baby-Mücken" (80x80 statt 100x100)
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(80, 80);
+        insektView.setLayoutParams(params);
+        insektView.setImageResource(R.drawable.muecke);
+
+        // Entstehen exakt an der aktuellen Position der Königin (Mitte der Königin)
+        float startX = boss.x + 70f;
+        float startY = boss.y + 70f;
+
+        insektView.setX(startX);
+        insektView.setY(startY);
+
+        MueckeData data = new MueckeData();
+        data.view = insektView;
+        data.x = startX;
+        data.y = startY;
+
+        // Fliegen von der Königin weg in eine zufällige Richtung
+        float angle = random.nextFloat() * 2 * (float) Math.PI;
+        data.vx = (float) Math.cos(angle) * (baseSpeed * 1.2f);
+        data.vy = (float) Math.sin(angle) * (baseSpeed * 1.2f);
+
+        insektView.setOnClickListener(v -> {
+            if (isGameOver) {
+                return;
+            }
+            if (gamePlayArea != null) {
+                gamePlayArea.removeView(insektView);
+            }
+            activeMosquitos.remove(data);
+            onMueckeCaught();
+        });
+
+        gamePlayArea.addView(insektView);
+        activeMosquitos.add(data);
+        attachManualDragListener(insektView, data);
+    }
+
+    private void spawnBossMuecke() {
+        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (gamePlayArea == null || isGameOver || isEndlessMode) {
+            return;
+        }
+
+        ImageView bossView = new ImageView(this);
+
+        // Größe für Königin (220x220 Pixel)
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(220, 220);
+        bossView.setLayoutParams(params);
+        bossView.setImageResource(R.drawable.boss_muecke);
+
+        GradientDrawable redBorder = new GradientDrawable();
+        redBorder.setColor(Color.TRANSPARENT);
+        redBorder.setStroke(8, Color.RED); // 8 Pixel roter Rand
+        redBorder.setCornerRadius(20f); // Abgerundete Ecken
+
+        bossView.setBackground(redBorder);
+        bossView.setPadding(12, 12, 12, 12); // Innenabstand zum Rahmen
+
+        float startX = areaWidth / 2f - 110f;
+        float startY = areaHeight / 4f;
+
+        bossView.setX(startX);
+        bossView.setY(startY);
+
+        MueckeData bossData = new MueckeData();
+        bossData.view = bossView;
+        bossData.x = startX;
+        bossData.y = startY;
+        bossData.isBoss = true;
+        bossData.angleOffset = 90f;
+        bossData.maxLifeTicks = -1; // Königin ist so lange auf dem Spielfeld, bis der Spieler sie besiegt
+
+        // Dynamische Trefferpunktenskalierung (Level 5 = 10 HP | Level 10 = 15 HP | Level 15 = 20 HP | usw.)
+        int bossHp = 10 + ((currentLevelNum / 5) - 1) * 5;
+        bossData.hp = bossHp;
+
+        // Boss fliegt etwas langsamer und majestätischer
+        bossData.vx = baseSpeed * 0.6f;
+        bossData.vy = baseSpeed * 0.4f;
+
+        bossView.setOnClickListener(v -> {
+            if (isGameOver) return;
+
+            bossData.hp--; // Einen Treffer abziehen
+
+            if (bossData.hp <= 0) {
+                // Königin wurde 10 Mal getroffen und ist besiegt!
+                gamePlayArea.removeView(bossView);
+                activeMosquitos.remove(bossData);
+                onBossDefeated(bossData.pointsReward);
+            } else {
+                // Treffer-Feedback
+                showToast("Königin getroffen! Noch " + bossData.hp + " HP",
+                        "Queen hit! " + bossData.hp + " HP remaining");
+            }
+        });
+
+        gamePlayArea.addView(bossView);
+        activeMosquitos.add(bossData);
+        attachManualDragListener(bossView, bossData);
+
+        playSound(soundBossMuecke);
+    }
+
+    private void spawnMutatedBossQueen() {
+        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (gamePlayArea == null || isGameOver || isEndlessMode) {
+            return;
+        }
+        ImageView bossView = new ImageView(this);
+
+        // Zufällige Mutations-Größe (zwischen 120 und 220dp)
+        int randomSize = 120 + random.nextInt(100);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(randomSize, randomSize);
+        bossView.setLayoutParams(params);
+        bossView.setImageResource(R.drawable.boss_muecke);
+
+        // Zufällige leuchtende Mutations-Farbe (Rot, Neon-Lila, Gift-Grün, Eisblau, Gold)
+        int[] mutationColors = {
+                Color.RED,
+                Color.parseColor("#7C4DFF"), // Neon-Lila
+                Color.parseColor("#00E676"), // Gift-Grün
+                Color.parseColor("#00E5FF"), // Eisblau
+                Color.parseColor("#FFD700"), // Gold
+        };
+        int randomColor = mutationColors[random.nextInt(mutationColors.length)];
+
+        GradientDrawable mutationBorder = new GradientDrawable();
+        mutationBorder.setColor(Color.TRANSPARENT);
+        mutationBorder.setStroke(8, randomColor);
+        mutationBorder.setCornerRadius(20f);
+        bossView.setBackground(mutationBorder);
+        bossView.setPadding(12, 12, 12, 12);
+
+        float startX = areaWidth / 2f - (randomSize / 2f);
+        float startY = areaHeight / 4f;
+        bossView.setX(startX);
+        bossView.setY(startY);
+
+        MueckeData bossData = new MueckeData();
+        bossData.view = bossView;
+        bossData.x = startX;
+        bossData.y = startY;
+        bossData.isBoss = true;
+        bossData.angleOffset = 90f;
+        bossData.maxLifeTicks = -1; // Despawnt nicht von allein
+        bossData.pointsReward = 15 + random.nextInt(16); // Generiert zufällig Punktwerte von 15 bis 30 (inklusive)
+
+        // Zufallswerte für Trefferpunkte & Fluggeschwindigkeit
+        int baseHP = 10 + ((currentLevelNum / 5) - 1) * 5;
+        bossData.hp = baseHP + random.nextInt(8); // Zufalls-Bonus Trefferpunkte
+
+        float speedMultiplier = 0.4f + random.nextFloat() * 0.8f; // Zufallsbonus Geschwindigkeit (Träge bis schnell)
+        bossData.vx = baseSpeed * speedMultiplier;
+        bossData.vy = baseSpeed * (speedMultiplier * 0.7f);
+
+        // Zufälliger Mutations-Titel
+        String[] mutationTitlesDe = {
+                "☠️ Gift-Königin",
+                "⚡ Rasende Phantom-Königin",
+                "🛡️ Gepanzerte Titanen-Königin",
+                "🔮 Magische Schatten-Königin",
+                "👑 Urzeit-Königin"
+        };
+        String[] mutationTitlesEn = {
+                "☠️ Poison Queen",
+                "⚡ Raging Phantom Queen",
+                "🛡️ Armored Titan Queen",
+                "🔮 Magical Shadow Queen",
+                "👑 Primeval Queen"
+        };
+        boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
+        String bossTitle = (isEn ? mutationTitlesEn : mutationTitlesDe)[random.nextInt(mutationTitlesDe.length)];
+
+        bossView.setOnClickListener(v -> {
+            if (isGameOver) return;
+
+            bossData.hp--; // Einen Treffer abziehen
+
+            if (bossData.hp <= 0) {
+                runMutatedBosses++;
+                incrementStat("total_mutated_bosses_defeated");
+
+                gamePlayArea.removeView(bossView);
+                activeMosquitos.remove(bossData);
+                onBossDefeated(bossData.pointsReward);
+            } else {
+                showToast(bossTitle + "! Noch " + bossData.hp + " HP",
+                        bossTitle + "! " + bossData.hp + " HP remaining");
+            }
+        });
+
+        gamePlayArea.addView(bossView);
+        activeMosquitos.add(bossData);
+        attachManualDragListener(bossView, bossData);
+
+        playSound(soundBossMueckeMutated);
+        showToast("⚠️ WARNUNG: " + bossTitle + " ist aufgetaucht!",
+                "⚠️ WARNING: " + bossTitle + " appeared!");
+    }
+
+    private boolean isBossPresent() {
+        for (MueckeData m : activeMosquitos) {
+            if (m.isBoss) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void onBossDefeated(int pointsReward) {
+        runBosses++;
+        incrementStat("total_bosses_defeated");
+        playSound(soundPopMuecke);
+
+        triggerImpactEffect();
+
+        addScore(pointsReward);
+
+        int earnedPoints = pointsReward * scoreMultiplier;
+        showToast("KÖNIGIN BESIEGT! +" + earnedPoints + " Punkte!",
+                "QUEEN DEFEATED! +" + earnedPoints + " points!");
+
+        // Übergang zum nächsten Level (spezifisch für Debug-Modus)
+        if (currentScore >= targetScore && !isBlitzMode) {
+            triggerLevelUp();
+        }
+    }
+
+    private void onGoldenMueckeCaught(int variant) {
+        runGolden++;
+        incrementStat("total_golden_caught");
+        // Sound der goldenen Mücke sofort stoppen
+        if (goldenMueckeStreamId != 0 && soundPool != null) {
+            soundPool.stop(goldenMueckeStreamId);
+            goldenMueckeStreamId = 0;
+        }
+        playSound(soundPopMuecke);
+
+        int points;
+        String msgDe;
+        String msgEn;
+
+        if (variant == 2) {
+            points = 5;
+            msgDe = "Große Goldene Mücke! +5 Punkte!";
+            msgEn = "Large Golden Mosquito! +5 points!";
+        } else {
+            points = 3;
+            msgDe = "Goldene Mücke! +3 Punkte!";
+            msgEn = "Golden Mosquito! +3 points!";
+        }
+
+        addScore(calculatePoints(points));
+
+        showToast(msgDe, msgEn);
+
+        if (currentScore >= targetScore && !isBossPresent()) {
+            triggerLevelUp();
+        } else if (!isDebugSandbox) {
+            spawnMuecke();
+        }
+    }
+
+    private void onZigzagMueckeCaught() {
+        runZigzag++;
+        incrementStat("total_zigzag_caught");
+        playSound(soundPopMuecke);
+        addScore(calculatePoints(2));
+
+        showToast("Zickzack-Mücke besiegt! +2 Punkte!",
+                "Zigzag mosquito defeated! +2 points!");
+
+        if (currentScore >= targetScore && !isBossPresent()) {
+            triggerLevelUp();
+        } else if (!isDebugSandbox) {
+            spawnMuecke();
+        }
+    }
+
+    private void onPanzerMueckeCaught() {
+        runPanzer++;
+        incrementStat("total_panzer_caught");
+        playSound(soundPopMuecke);
+
+        triggerImpactEffect();
+
+        addScore(calculatePoints(2));
+        showToast("Panzer geknackt! +2 Punkte!",
+                "Armor cracked! +2 points!");
+
+        if (currentScore >= targetScore && !isBossPresent()) {
+            triggerLevelUp();
+        } else if (!isDebugSandbox) {
+            spawnMuecke();
+        }
+    }
+
+    private void onMueckeCaught() {
+        runMosquitos++;
+        incrementStat("total_mosquitos_caught");
+        // Mückensound beim Einfangen
+        playSound(soundPopMuecke);
+        addScore(calculatePoints(1));
+
+        if (currentScore >= targetScore && !isBossPresent()) {
+            triggerLevelUp();
+        } else if (!isDebugSandbox) { // Prüfung Spawn für Debug-Sandbox
+            spawnMuecke();
+        }
+    }
+
+    private int calculatePoints(int basePoints) {
+        // Basis-Punkte + Blitz-Bonus (pro Klick +1)
+        return basePoints + blitzMosquitoBonusPoints;
+    }
+
+    // Hilfsmethode für Ameisen-Zähler in Normal-Modus
+    private void handleAntHit(int penalty, String msgDe, String msgEn, float touchX, float touchY) {
+        // Expliziter und unmissverständlicher Punkteabzug
+        currentScore = Math.max(0, currentScore - penalty);
+        totalRunScore = Math.max(0, totalRunScore - penalty);
+        updateScoreDisplay();
+        showFloatingScorePopup(touchX, touchY, penalty, false);
+
+        currentLevelAntHits += penalty;
+        updateAntsCounterDisplay();
+
+        // Formel: Level 2 = 20, Level 3 = 19, ... Level 17+ = 5 Ameisen maximal
+        int maxAnts = Math.max(5, 22 - currentLevelNum);
+
+        if (tvAntsCounter != null) {
+            tvAntsCounter.setText("🐜 : " + Math.max(0, maxAnts - currentLevelAntHits));
+        }
+
+        // Wenn das Limit erreicht ist = Game Over
+        if (currentLevelAntHits >= maxAnts && !isBlitzMode && !isDebugSandbox) {
+            showToast("Zu viele Ameisen berührt! Game Over", "Too many ants touched! Game Over");
+            executeGameOver();
+            return;
+        }
+
+        // Live-Feedback mit aktuellem Stand
+        showToast(msgDe + " (" + currentLevelAntHits + "/" + maxAnts + ")", msgEn + " (" + currentLevelAntHits + "/" + maxAnts + ")");
+
+        if (!isDebugSandbox) {
+            spawnMuecke();
+        }
+    }
+
+    private void handleAntHit(int penalty, String msgDe, String msgEn) {
+        handleAntHit(penalty, msgDe, msgEn, gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f);
+    }
+
+    private void onAntCaught(float touchX, float touchY) {
+        runAnts++;
+        incrementStat("total_ants_caught");
+        playSound(soundAnt);
+        handleAntHit(1, "Ameise erwischt! -1 Punkt", "Ant hit! -1 point", touchX, touchY);
+    }
+
+    private void onAntCaught() {
+        onAntCaught(gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f);
+    }
+
+    private void triggerLevelUp() {
+        // Blitz-Modus Level-Up Check
+        if (isBlitzMode) {
+            return;
+        }
+
+        // Goldene Mücke Sound beim Level-Up zurücksetzen
+        if (goldenMueckeStreamId != 0 && soundPool != null) {
+            soundPool.stop(goldenMueckeStreamId);
+            goldenMueckeStreamId = 0;
+        }
+
+        // Laufende Timer und Spielschleife für den Wechsel stoppen
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+        }
+        Choreographer.getInstance().removeFrameCallback(frameCallback);
+
+        // Spielfeld komplett leeren und alte Insekten löschen
+        if (gamePlayArea != null) gamePlayArea.removeAllViews();
+        activeMosquitos.clear();
+
+        // Power-Ups beim Level-Up zurücksetzen
+        for (PowerUpData p : activePowerUps) {
+            if (p.view != null && gamePlayArea != null) {
+                gamePlayArea.removeView(p.view);
+            }
+        }
+        activePowerUps.clear();
+        powerUpTimerTicks = 0f;
+
+        // Licht beim Levelwechsel einschalten
+        if (overlayDarkness != null) {
+            overlayDarkness.setVisibility(View.GONE);
+        }
+
+        // Level-Up Sound & zweisprachiger Toast (Deutsch + Englisch)
+        playSound(soundLevelUp);
+        showToast("🎉 LEVEL UP! Level " + (currentLevelNum + 1) + " erreicht!",
+                "🎉 LEVEL UP! Level " + (currentLevelNum + 1) + " reached!");
+
+        // Sauber ins nächste Level wechseln (speichert Normal- bzw. Endlos-Modus korrekt)
+        proceedToNextLevel();
+    }
+
+    // Eigentlicher Level-Wechsel (zuvor in triggerLevelUp)
+    private void proceedToNextLevel() {
+        currentLevelNum++;
+
+        // Skalierung für Endlos- und Normal-Modus (ohne Zeitlimit)
+        if (isEndlessMode || !isBlitzMode) {
+            targetScore = (int) Math.round(10.0 * Math.pow(1.08, currentLevelNum));
+            currentScore = 0;
+            updateScoreDisplay();
+
+            if (tvScore != null) {
+                tvScore.setText(getString(R.string.hud_score, 0));
+            }
+
+            String deMsg = isEndlessMode ? "♾\uFE0F ENDLOS-MODUS! Level " + currentLevelNum + " | Ziel: " + targetScore : "\uD83C\uDF89 Level " + currentLevelNum + " gestartet! | Ziel: " + targetScore;
+            String enMsg = isEndlessMode ? "♾\uFE0F ENDLESS MODE! Level " + currentLevelNum + " | Target: " + targetScore : "\uD83C\uDF89 Level " + currentLevelNum + " started! | Target: " + targetScore;
+
+            showToast(deMsg, enMsg);
+
+            String difficulty = getIntent().getStringExtra("DIFFICULTY");
+            boolean isEasy = "Anfänger".equals(difficulty);
+            boolean isProfi = "Profi".equals(difficulty);
+
+            if (currentLevelNum <= 5) {
+                // Steigerung pro Level im Normal-Modus: "Anfänger" +1, "Fortgeschritten" +1, "Profi" +2
+                int inc = isEasy ? 1 : (isProfi ? 2 : 1);
+                if (!isEndlessMode) {
+                    maxMosquitos += inc;
+                }
+                float speedFactor = 1.02f;
+                baseSpeed *= speedFactor;
+            }
+
+            if (isEndlessMode) {
+                saveEndlessGame();
+                startEndlessGameplay();
+            } else {
+                saveNormalGame(); // Normal-Modus Speicherstand bei jedem Levelwechsel sichern
+                setupLevel();
+                startLevelGameplay();
+                return;
+            }
+            return;
+        }
+
+        targetScore += 10;
+        currentScore = 0;
+        updateScoreDisplay();
+
+        String difficulty = getIntent().getStringExtra("DIFFICULTY");
+        boolean isEasy = "Anfänger".equals(difficulty);
+        boolean isProfi = "Profi".equals(difficulty);
+
+        if (currentLevelNum <= 5) {
+            int inc = isEasy ? 1 : (isProfi ? 2 : 1);
+            maxMosquitos += inc;
+
+            // Nur 2% Erhöhung der Spielgeschwindigkeit pro Level für alle Modi
+            float speedFactor = 1.02f;
+            baseSpeed *= speedFactor;
+        }
+
+
+        timeLimitInMs = 60000;
+        if (tvScore != null) tvScore.setText(getString(R.string.hud_score, 0));
+
+        showToast("Level " + currentLevelNum + " gestartet!",
+                "Level " + currentLevelNum + " started!");
+
+        setupLevel();
+        startLevelGameplay();
+    }
+
+    private void startTimer() {
+        // Keine Zeit im Endlos- & Normal-Modus, nur Blitz Modus nutzt den Timer
+        if (!isBlitzMode) {
+            if (progressTime != null) {
+                progressTime.setVisibility(View.GONE);
+            }
+            if (tvTimeDisplay != null) {
+                tvTimeDisplay.setVisibility(View.GONE);
+                return;
+            }
+        }
+
+        lastWarningSecond = -1; // Warnungs-Sekunde zurücksetzen
+
+        countDownTimer = new CountDownTimer(timeLimitInMs, 40) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+
+                // Wenn die Zeit eingefroren ist, verfällt die Zeit nicht im Spiel
+                if (isTimeFrozen) {
+                    return;
+                }
+
+                timeLimitInMs = millisUntilFinished;
+
+                if (!isGameOver && progressTime != null) {
+                    progressTime.setProgress((int) millisUntilFinished);
+
+                // Zeit in M:SS formatieren und auf dem Zeitbalken anzeigen
+                long totalSeconds = millisUntilFinished / 1000;
+                long minutes = totalSeconds / 60;
+                long seconds = totalSeconds % 60;
+                String timeFormatted = String.format(Locale.getDefault(), "%d:%02d", minutes, seconds);
+                if (tvTimeDisplay != null) {
+                    tvTimeDisplay.setText(timeFormatted);
+                }
+
+                // Warnung in den letzten 10 Sekunden
+                int currentSecondLeft = (int) (millisUntilFinished / 1000);
+                if (millisUntilFinished <= 10000 && millisUntilFinished > 200) {
+                    if (currentSecondLeft != lastWarningSecond) {
+                        lastWarningSecond = currentSecondLeft;
+
+                        // Tick-Sound abspielen
+                        if (soundPool != null && soundVolume > 0f && soundCountdownTick != 0) {
+                            soundPool.play(soundCountdownTick, soundVolume, soundVolume, 1, 0, 1.0f);
+                        }
+
+                        // Roten Warnrahmen aufblitzen lassen
+                        showEffectBorder(Color.parseColor("#F44336"), 250);
+
+                        // Kurzer Haptik-Impuls (Vibration)
+                        triggerVibration(40);
+                    }
+                }
+
+                    if (millisUntilFinished <= 15000) {
+                        // ruhiger Puls bei 1,4 Sekunden pro Blink-Zyklus
+                        double cycleTimeMs = 1400.0f;
+                        float t = (float) Math.abs(Math.sin(System.currentTimeMillis() / (cycleTimeMs / (2.0 * Math.PI))));
+
+                        // Sanftes Blenden zwischen Rot (#F44336) und reinem Weiß (#FFFFFF)
+                        int blinkColor = blendColors(Color.parseColor("#F44336"), Color.WHITE, t);
+                        progressTime.setProgressTintList(ColorStateList.valueOf(blinkColor));
+
+                        // Sanftes Ein- und Ausfaden der Transparenz (zwischen 50% und 100%)
+                        progressTime.setAlpha(0.4f + 0.6f * t);
+                    } else {
+                        // Normaler Zustand über 15 Sekunden
+                        progressTime.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#F44336")));
+                        progressTime.setAlpha(1.0f);
+                    }
+                }
+            }
+
+            @Override
+            public void onFinish() {
+                // Bei eingefrorener Zeit kein Game Over auslösen
+                if (isTimeFrozen) {
+                    return;
+                }
+
+                if (progressTime != null) {
+                    progressTime.setProgress(0);
+                    progressTime.setAlpha(1.0f); // Alphawert zurücksetzen
+                }
+
+                // Auf 0:00 beim Ablauf der Zeit
+                if (tvTimeDisplay != null) {
+                    tvTimeDisplay.setText("0:00");
+                }
+
+                executeGameOver();
+            }
+        }.start();
+    }
+
+    private void executeGameOver() {
+        updateTimeAndLevelStats();
+        isGameOver = true;
+
+        // Normal-Modus Speicherstand bei Niederlage (z. B. durch zu viele Ameisen) löschen
+        if (!isEndlessMode && !isBlitzMode) {
+            getSharedPreferences("NormalSavePrefs", MODE_PRIVATE).edit().clear().apply();
+        }
+
+        Choreographer.getInstance().removeFrameCallback(frameCallback);
+
+        // Rahmeneffekt & Timer bei Pause ausblenden
+        if (effectBorderView != null) {
+            effectBorderView.animate().cancel();
+            effectBorderView.setVisibility(View.GONE);
+        }
+        if (borderHandler != null) {
+            borderHandler.removeCallbacksAndMessages(null);
+        }
+
+        // Debug-Musikplayer beim Game Over ausblenden
+        if (hugDebugMusicPlayer != null) {
+            hugDebugMusicPlayer.setVisibility(View.GONE);
+        }
+
+        // Spielmodus-Musik & Hintergrundkulisse bei Game Over pausieren
+        if (gameModeMusicPlayer != null && gameModeMusicPlayer.isPlaying()) {
+            gameModeMusicPlayer.pause();
+        }
+        if (backgroundAmbiance != null && backgroundAmbiance.isPlaying()) {
+            backgroundAmbiance.pause();
+        }
+
+        // Game Over Sound abspielen
+        playSound(soundGameOver);
+
+        if (gamePlayArea != null) {
+            gamePlayArea.removeAllViews();
+            activeMosquitos.clear();
+
+            // Highscores dauerhaft speichern
+            SharedPreferences prefs = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
+            String scoreKey;
+
+            // Highscores je nach Spielmodus speichern
+            int scoreToRecord;
+            if (isBlitzMode) {
+                scoreKey = "highscore_blitz";
+                scoreToRecord = currentScore;
+            } else if (isEndlessMode) {
+                scoreKey = "highscore_endless";
+                scoreToRecord = totalRunScore > 0 ? totalRunScore : currentScore;
+            } else {
+                scoreKey = "highscore";
+                scoreToRecord = totalRunScore > 0 ? totalRunScore : currentScore;
+            }
+
+            saveTop10Highscore(scoreKey, currentScore);
+
+            // Gesamtpunkte je nach Modus aufaddieren
+            SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
+            String pointsKey;
+
+            if (isBlitzMode) {
+                pointsKey = "total_blitz_points";
+            } else if (isEndlessMode) {
+                pointsKey = "total_endless_points";
+            } else {
+                pointsKey = "total_normal_points";
+            }
+
+            int currentTotal = stats.getInt(pointsKey, 0);
+            stats.edit().putInt(pointsKey, currentTotal + scoreToRecord).apply();
+
+            if (tvFinalScore != null) {
+                tvFinalScore.setText(getString(R.string.game_over_score, scoreToRecord));
+            }
+
+            int oldHighestCombo = stats.getInt("highest_combo_reached", 0);
+            if (runHighestCombo > oldHighestCombo) {
+                stats.edit().putInt("highest_combo_reached", runHighestCombo).apply();
+            }
+            // Automatisches Backup im Hintergrund ausführen
+            AutoBackupManager.performAutoBackup(this);
+
+            // Combo-HUD im Game Over ausblenden
+            View containerCombo = findViewById(R.id.container_combo_display);
+            if (containerCombo != null) {
+                containerCombo.setVisibility(View.GONE);
+            }
+
+            // Runden-Statistik im Game-Over in sauberer Tabellenform befüllen
+            TextView tvGameOverStats = findViewById(R.id.tv_game_over_stats);
+            if (tvGameOverStats != null) {
+                boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
+
+                StringBuilder sb = new StringBuilder();
+                sb.append("🦟 ").append(isEn ? "Mosquitoes: " : "Mücken: ").append(runMosquitos).append("   |   ")
+                        .append("🐜 ").append(isEn ? "Ants: " : "Ameisen: ").append(runAnts).append("\n");
+                sb.append("💥 ").append(isEn ? "Giant Ants: " : "Großameisen: ").append(runGiantAnts).append("   |   ")
+                        .append("👑 ").append(isEn ? "Bosses: " : "Boss: ").append(runBosses);
+                if (runMutatedBosses > 0) {
+                    sb.append(" (🌟 ").append(runMutatedBosses).append(")");
+                }
+                sb.append("\n");
+                sb.append("⭐ ").append(isEn ? "Golden: " : "Gold: ").append(runGolden).append("   |   ")
+                        .append("⚡ ").append(isEn ? "Zigzag: " : "Zickzack: ").append(runZigzag).append("\n");
+                sb.append("🛡️ ").append(isEn ? "Armored: " : "Panzer: ").append(runPanzer).append("   |   ")
+                        .append("✨ ").append(isEn ? "Power-Ups: " : "Power-Ups: ").append(runPowerUps).append("\n");
+                sb.append("❓ ").append(isEn ? "Mystery: " : "Mystery: ").append(runMysteryPowerUps).append("   |   ")
+                        .append("❌ ").append(isEn ? "Debuffs: " : "Debuffs: ").append(runDebuffs).append("\n");
+                sb.append("🔥 ").append(isEn ? "Highest combo: " : "Höchster Combo: ").append(runHighestCombo);
+
+                tvGameOverStats.setText(sb.toString());
+            }
+
+            if (layoutGameOver != null) {
+                layoutGameOver.setVisibility(View.VISIBLE);
+            }
+            Button btnDebugContinue = findViewById(R.id.btn_debug_continue_game_over);
+            if (btnDebugContinue != null) {
+                btnDebugContinue.setVisibility(isDebugSandbox ? View.VISIBLE : View.GONE);
+            }
+        }
+    }
+
+    // Hilfsmethode für Game-Over-Debug-Menü Funktion
+    private void continueFromGameOver() {
+        if (layoutGameOver != null) {
+            layoutGameOver.setVisibility(View.GONE);
+        }
+
+        isGameOver = false;
+        isPaused = false;
+
+        if (hugDebugMusicPlayer != null) {
+            boolean showDebugHud = isDebugSandbox;
+            hugDebugMusicPlayer.setVisibility(showDebugHud ? View.VISIBLE : View.GONE);
+        }
+
+        // Zeit wieder auf 60 Sekunden & Zeitbalken/Alpha zurücksetzen
+        timeLimitInMs = 60000;
+        if (progressTime != null) {
+            progressTime.setMax(60000);
+            progressTime.setProgress(60000);
+            progressTime.setAlpha(1.0f); // Pulsieren stoppen & weißes Fade zurücksetzen
+        }
+
+        // Hintergrundmusik wieder starten, falls aktiviert
+        if (backgroundAmbiance != null && !backgroundAmbiance.isPlaying() && musicVolume > 0f) {
+            backgroundAmbiance.start();
+        }
+
+        // Zeit-Timer und Game Loop neu starten
+        if (!isTimeFrozen) {
+            startTimer();
+        }
+        Choreographer.getInstance().postFrameCallback(frameCallback);
+
+        showToast("🛠️ Spiel nach Game Over fortgesetzt!",
+                "🛠️ Game resumed after Game Over!");
+    }
+
+    private void restartGame() {
+        isPaused = false;
+        isGameOver = false;
+        if (layoutGameOver != null) {
+            layoutGameOver.setVisibility(View.GONE);
+        }
+        if (layoutPause != null) {
+            layoutPause.setVisibility(View.GONE);
+        }
+
+        // Goldene Mücke Sound beim Spielneustart zurücksetzen
+        if (goldenMueckeStreamId != 0 && soundPool != null) {
+            soundPool.stop(goldenMueckeStreamId);
+            goldenMueckeStreamId = 0;
+        }
+
+        // 1. Alte Loops stoppen: Choreografer, CountDownTimer, Handler-Callbacks
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+            countDownTimer = null;
+        }
+        Choreographer.getInstance().removeFrameCallback(frameCallback);
+        countdownHandler.removeCallbacksAndMessages(null);
+
+        if (activeCountdownOverlay != null && mainLayout != null) {
+            mainLayout.removeView(activeCountdownOverlay);
+            activeCountdownOverlay = null;
+        }
+
+        isCountdownActive = false;
+        isBlitzCountdownRunning = false;
+
+        // Spielfeld leeren und alte Insekten entfernen
+        if (gamePlayArea != null) gamePlayArea.removeAllViews();
+        activeMosquitos.clear();
+
+        // Power-Ups beim Neustart zurücksetzen
+        for (PowerUpData p : activePowerUps) {
+            if (p.view != null && gamePlayArea != null) {
+                gamePlayArea.removeView(p.view);
+            }
+        }
+        activePowerUps.clear();
+
+        // Licht beim Neustart einschalten
+        if (overlayDarkness != null) {
+            overlayDarkness.setVisibility(View.GONE);
+        }
+
+        // Alle Attribute exakt auf Level 1 zurücksetzen
+        currentScore = 0;
+        totalRunScore = 0;
+        updateScoreDisplay();
+
+        // Punkte-TextViews visuell sofort auf 0 zurücksetzen
+        if (tvScore != null) {
+            tvScore.setText(getString(R.string.hud_score, 0));
+        }
+
+        // Combo-Zähler, Timer und Anzeige komplett zurücksetzen
+        comboCount = 0;
+        if (tvComboCount != null) {
+            tvComboCount.setText("Combo: 0");
+        }
+        if (tvComboTime != null) {
+            tvComboTime.setText("0.0s");
+        }
+        if (progressComboTime != null) {
+            progressComboTime.setProgress(0); // Setzt den Combo-Zeitbalken komplett auf 0 zurück
+        }
+        View containerCombo = findViewById(R.id.container_combo_display);
+        if (containerCombo != null) {
+            containerCombo.setVisibility(View.VISIBLE);
+        }
+
+        scoreMultiplier = 1;
+        blitzMosquitoBonusPoints = 0;
+        blitzSpawnRateMultiplier = 1.0f;
+        blitzMaxMosquitosLimit = 15.0f;
+        currentLevelNum = 1;
+        targetScore = 10; // Startziel für Level 1 wieder bei 10
+        maxMosquitos = 3;
+
+        String difficulty = getIntent().getStringExtra("DIFFICULTY");
+        if ("Anfänger".equals(difficulty)) {
+            baseSpeed = 4.0f; // Langsam für Anfänger
+            targetScore = 8;
+            maxMosquitos = 3;
+        } else if ("Profi".equals(difficulty)) {
+            baseSpeed = 9.0f;
+            targetScore = 12;
+            maxMosquitos = 4;
+        } else {
+            baseSpeed = 6.0f;
+            targetScore = 10;
+            maxMosquitos = 3;
+        }
+
+        lastFrameTimeNanos = 0;
+        runTimeTicks = 0f;
+        timeLimitInMs = 60000;
+        spawnTimerTicks = 0f;
+        powerUpTimerTicks = 0f;
+        bossSpawnTimerTicks = 0f;
+        runMosquitos = 0;
+        runAnts = 0;
+        runGiantAnts = 0;
+        runBosses = 0;
+        runMutatedBosses = 0;
+        runGolden = 0;
+        runZigzag = 0;
+        runPanzer = 0;
+        runHighestCombo = 0;
+        runPowerUps = 0;
+        runMysteryPowerUps = 0;
+        runDebuffs = 0;
+        isGameOver = false;
+        isPaused = false;
+        isTimeFrozen = false;
+
+        // Beide Overlays (Game Over & Pause) ausblenden
+        if (layoutGameOver != null) {
+            layoutGameOver.setVisibility(View.GONE);
+        }
+        if (layoutPause != null) {
+            layoutPause.setVisibility(View.GONE);
+        }
+        isPaused = false;
+        lastFrameTimeNanos = 0;
+        if (gameModeMusicPlayer != null && !gameModeMusicPlayer.isPlaying() && musicVolume > 0f) {
+            gameModeMusicPlayer.start();
+        }
+        if (!isBlitzMode && backgroundAmbiance != null && !backgroundAmbiance.isPlaying() && musicVolume > 0f) {
+            backgroundAmbiance.start();
+        }
+
+        // 3. Level visuell vorbereiten & Gameplay mit Countdown neu starten
+        setupLevel();
+        if (isEndlessMode) {
+            waitForSoundAndStart(() -> startCountdownAndRun(() -> {
+                startEndlessGameplay();
+            }));
+        } else if (isBlitzMode) {
+            isBlitzCountdownRunning = true;
+            waitForSoundAndStart(() -> startCountdownAndRun(() -> {
+                isBlitzCountdownRunning = false;
+                startLevelGameplay();
+            }));
+        } else {
+            waitForSoundAndStart(() -> startCountdownAndRun(() -> {
+                startLevelGameplay();
+            }));
+        }
+    }
+
+    private void loadSettings() {
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        soundVolume = prefs.getInt("sound_volume", 100) / 100.0f;
+        musicVolume = prefs.getInt("music_volume", 100) / 100.0f;
+        targetFps = prefs.getInt("target_fps", 60);
+        comboVolumeFactor = prefs.getInt("vol_combos", 100) / 100.0f;
+    }
+
+    private void applyFpsSettings() {
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        int targetFps = prefs.getInt("target_fps", 60);
+        this.targetFps = targetFps; // Gecachten Wert sofort aktualisieren
+
+        // DisplayMode- & LayoutParams-Einstellungen konfigurieren
+        WindowManager.LayoutParams params = getWindow().getAttributes();
+        params.preferredRefreshRate = (float) targetFps;
+
+        // Sucht den exakten Hardware-DisplayMode (z. B. 120 Hz) für moderne Android-Versionen
+        Display display = getWindowManager().getDefaultDisplay();
+        if (display != null) {
+            Display.Mode[] supportedModes = display.getSupportedModes();
+                int bestModeId = 0;
+
+                // Exakter Treffer der Bildwiederholdrate (z.B. 120Hz)
+                for (Display.Mode mode : supportedModes) {
+                    if (Math.abs(mode.getRefreshRate() - targetFps) < 1.0f) {
+                        bestModeId = mode.getModeId();
+                        break;
+                    }
+                }
+
+                // Nächstgelegender Modus, falls exakter Treffer nicht existiert
+                if (bestModeId == 0) {
+                    float smallestDiff = Float.MAX_VALUE;
+                    for (Display.Mode mode : supportedModes) {
+                        float diff = Math.abs(mode.getRefreshRate() - targetFps);
+                        if (diff < smallestDiff) {
+                            smallestDiff = diff;
+                            bestModeId = mode.getModeId();
+                        }
+                    }
+                }
+
+                if (bestModeId != 0) {
+                    params.preferredDisplayModeId = bestModeId;
+                }
+        }
+        getWindow().setAttributes(params);
+    }
+
+    private void pauseGame() {
+        if (isGameOver || isPaused) {
+            return;
+        }
+        isPaused = true;
+
+        // Speichert den Endlos-Modus Spielstand beim Öffnen des Pause-Menüs
+        if (isEndlessMode) {
+            saveEndlessGame();
+        }
+
+        // Rahmeneffekt & Timer bei Pause ausblenden
+        if (effectBorderView != null) {
+            effectBorderView.animate().cancel();
+            effectBorderView.setVisibility(View.GONE);
+        }
+        if (borderHandler != null) {
+            borderHandler.removeCallbacksAndMessages(null);
+        }
+
+        // Musik & Hintergrundkulisse im Pause-Menü pausieren
+        if (gameModeMusicPlayer != null && gameModeMusicPlayer.isPlaying()) {
+            gameModeMusicPlayer.pause();
+        }
+        if (backgroundAmbiance != null && backgroundAmbiance.isPlaying()) {
+            backgroundAmbiance.pause();
+        }
+
+        // Auch alle aktiven Test-Musiken aus dem Debug-Menü im Pause-Menü pausieren
+        if (testMenuPlayer != null && testMenuPlayer.isPlaying()) {
+            testMenuPlayer.pause();
+        }
+        if (testNormalPlayer != null && testNormalPlayer.isPlaying()) {
+            testNormalPlayer.pause();
+        }
+        if (testBlitzPlayer != null && testBlitzPlayer.isPlaying()) {
+            testBlitzPlayer.pause();
+        }
+        if (testEndlessPlayer != null && testEndlessPlayer.isPlaying()) {
+            testEndlessPlayer.pause();
+        }
+
+        if (hugDebugMusicPlayer != null) {
+            hugDebugMusicPlayer.setVisibility(View.GONE);
+        }
+
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+        }
+
+        if (layoutPause != null) {
+            // Entwicklermodus-Status beim Öffnen des Pause-Menüs frisch prüfen
+            SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+            boolean isDevMode = settingsPrefs.getBoolean("dev_mode_enabled", false);
+            Button btnDebug = findViewById(R.id.btn_debug_menu);
+            if (btnDebug != null) {
+                btnDebug.setVisibility(isDevMode ? View.VISIBLE : View.GONE);
+            }
+
+            View containerCombo = findViewById(R.id.container_combo_display);
+            if (containerCombo != null) {
+                containerCombo.setVisibility(View.GONE);
+            }
+
+            layoutPause.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void resumeGame() {
+        if (isPaused) {
+            if (layoutPause != null) {
+                layoutPause.setVisibility(View.GONE);
+            }
+
+            View containerCombo = findViewById(R.id.container_combo_display);
+            if (containerCombo != null) {
+                containerCombo.setVisibility(View.VISIBLE);
+            }
+
+            Runnable resumeAction = () -> {
+                isPaused = false;
+                lastFrameTimeNanos = 0; // Setzt den Zeitzähler nach der Pause sauber zurück
+                if (gameModeMusicPlayer != null && !gameModeMusicPlayer.isPlaying() && musicVolume > 0f) {
+                    gameModeMusicPlayer.start();
+                }
+                if (!isBlitzMode && backgroundAmbiance != null && !backgroundAmbiance.isPlaying() && musicVolume > 0f) {
+                    backgroundAmbiance.start();
+                }
+
+                Choreographer.getInstance().removeFrameCallback(frameCallback);
+                Choreographer.getInstance().postFrameCallback(frameCallback);
+            };
+
+                // Wenn im Sandbox-Modus direkt fortsetzen ohne Countdown
+                if (isDebugSandbox) {
+                    resumeAction.run();
+                } else {
+                    startCountdownAndRun(resumeAction);
+                }
+
+                if (hugDebugMusicPlayer != null) {
+                    boolean showDebugHud = isDebugSandbox;
+                    hugDebugMusicPlayer.setVisibility(showDebugHud ? View.VISIBLE : View.GONE);
+                }
+
+                applyFpsSettings();
+                startTimer();
+
+                // Auch alle aktiven Test-Musiken aus dem Debug-Menü fortsetzen
+                if (testMenuPlayer != null && !testMenuPlayer.isPlaying() && musicVolume > 0f) {
+                    testMenuPlayer.start();
+                }
+                if (testNormalPlayer != null && !testNormalPlayer.isPlaying() && musicVolume > 0f) {
+                    testNormalPlayer.start();
+                }
+                if (testBlitzPlayer != null && !testBlitzPlayer.isPlaying() && musicVolume > 0f) {
+                    testBlitzPlayer.start();
+                }
+                if (testEndlessPlayer != null && !testEndlessPlayer.isPlaying() && musicVolume > 0f) {
+                    testEndlessPlayer.start();
+                }
+        };
+    }
+
+    private void spawnSpecificInsect(int insectType) {
+        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (gamePlayArea == null || isGameOver) {
+            return;
+        }
+
+        int validWidth = areaWidth > 120 ? areaWidth : 800;
+        int validHeight = areaHeight > 120 ? areaHeight : 1200;
+
+        ImageView insektView = new ImageView(this);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(100, 100);
+        insektView.setLayoutParams(params);
+
+        float startX = validWidth / 2f - 50f;
+        float startY = validHeight / 2f - 50f;
+        insektView.setX(startX);
+        insektView.setY(startY);
+
+        MueckeData data = new MueckeData();
+        data.view = insektView;
+        data.x = startX;
+        data.y = startY;
+
+        switch (insectType) {
+            case 1: // normale Mücke
+                insektView.setImageResource(R.drawable.muecke);
+                break;
+            case 2: // Ameise
+                data.isAnt = true;
+                insektView.setImageResource(R.drawable.ant);
+                break;
+            case 3: // Zickzack-Mücke
+                data.isZigZag = true;
+                data.hp = 1;
+                data.rotationSpeed = 8.0f;
+                insektView.setImageResource(R.drawable.zickzack_muecke);
+                GradientDrawable grayBorder = new GradientDrawable();
+                grayBorder.setColor(Color.TRANSPARENT);
+                grayBorder.setStroke(4, Color.GRAY);
+                grayBorder.setCornerRadius(12f);
+                insektView.setBackground(grayBorder);
+                insektView.setPadding(6, 6, 6, 6);
+                break;
+            case 4: // Panzer-Mücke
+                data.isPanzer = true;
+                data.hp = 2;
+                insektView.setImageResource(R.drawable.panzer_muecke);
+                break;
+            case 5: // Goldene Mücke Variante 1 (3 Punkte)
+                data.goldenVariant = 1;
+                insektView.setImageResource(R.drawable.goldene_muecke);
+
+                if (soundPool != null && soundVolume > 0f) {
+                    if (goldenMueckeStreamId != 0) {
+                        soundPool.stop(goldenMueckeStreamId);
+                    }
+                    goldenMueckeStreamId = soundPool.play(soundGoldenMuecke, soundVolume, soundVolume, 1, 0, 1.0f);
+                }
+                break;
+            case 6: // Goldene Mücke Variante 2 (5 Punkte)
+                data.goldenVariant = 2;
+                params.width = 140;
+                params.height = 140;
+                insektView.setLayoutParams(params);
+                insektView.setImageResource(R.drawable.goldene_muecke);
+
+                if (soundPool != null && soundVolume > 0f) {
+                    if (goldenMueckeStreamId != 0) {
+                        soundPool.stop(goldenMueckeStreamId);
+                    }
+                    goldenMueckeStreamId = soundPool.play(soundGoldenMuecke2, soundVolume, soundVolume, 1, 0, 1.0f);
+                }
+                break;
+            case 7: // Großameise (Debug)
+                data.isAnt = false;
+                data.isGiantAnt = true;
+                insektView.setImageResource(R.drawable.ant);
+                params.width = 160;
+                params.height = 160;
+                insektView.setLayoutParams(params);
+
+                GradientDrawable redGlow = new GradientDrawable();
+                redGlow.setColor(Color.parseColor("#44FF0000"));
+                redGlow.setStroke(6, Color.RED);
+                redGlow.setCornerRadius(80f);
+                insektView.setBackground(redGlow);
+                insektView.setPadding(8, 8, 8, 8);
+                Background3DHelper.applyGlowPulseAnimation(insektView);
+                break;
+        }
+
+        if (data.isAnt || data.isGiantAnt) {
+            data.angleOffset = 270f;
+        } else {
+            data.angleOffset = 90f;
+        }
+
+        float speed = baseSpeed;
+        if (data.goldenVariant > 0) {
+            speed *= 1.5f;
+        } else if (data.isZigZag) {
+            speed *= 1.3f;
+        }
+
+        float angle = random.nextFloat() * 2 * (float) Math.PI;
+        data.vx = (float) Math.cos(angle) * speed;
+        data.vy = (float) Math.sin(angle) * speed;
+
+        insektView.setOnClickListener(v -> {
+            if (isGameOver) {
+                return;
+            }
+            if (data.debugArrowView != null && gamePlayArea != null) {
+                gamePlayArea.removeView(data.debugArrowView);
+                data.debugArrowView = null;
+            }
+
+            activeMosquitos.remove(data);
+
+            animateCatchAndRemove(insektView, () -> {
+                if (data.isGiantAnt) {
+                    runGiantAnts++;
+                    incrementStat("total_giant_ants_caught");
+                    triggerImpactEffect();
+                    playSound(soundAnt, 0.65f); // Tiefes Monster-Geräusch
+                    handleAntHit(3, "💥 Großameise erwischt! -3 Punkte", "💥 Giant ant hit! -3 points");
+                } else if (data.isAnt) {
+                    onAntCaught();
+                } else if (data.isPanzer) {
+                    onPanzerMueckeCaught();
+                } else if (data.isZigZag) {
+                    onZigzagMueckeCaught();
+                } else if (data.goldenVariant > 0) {
+                    onGoldenMueckeCaught(data.goldenVariant);
+                } else {
+                    onMueckeCaught();
+                }
+            });
+        });
+
+        gamePlayArea.addView(insektView);
+        activeMosquitos.add(data);
+
+        // Beim Spawnen im Drag-Modus sofort anhalten
+        if (isManualDragDebugEnabled) {
+            data.vx = 0f;
+            data.vy = 0f;
+        }
+
+        attachManualDragListener(insektView, data);
+    }
+
+    private void spawnSpecificPowerUp(int type) {
+        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (gamePlayArea == null || isGameOver) return;
+
+        ImageView powerUpView = new ImageView(this);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110, 110);
+        powerUpView.setLayoutParams(params);
+
+        GradientDrawable glowBackground = new GradientDrawable();
+        glowBackground.setColor(Color.parseColor("#33FFFFFF"));
+        glowBackground.setStroke(6, Color.YELLOW);
+        glowBackground.setCornerRadius(50f);
+        powerUpView.setBackground(glowBackground);
+        powerUpView.setPadding(8, 8, 8, 8);
+
+        int validWidth = areaWidth > 120 ? areaWidth : 800;
+        int validHeight = areaHeight > 120 ? areaHeight : 1200;
+        int minTopMargin = 220;
+        int maxX = Math.max(1, validWidth - 140);
+        int maxY = Math.max(minTopMargin + 1, validHeight - 140);
+        float startX = random.nextInt(maxX);
+        float startY = minTopMargin + random.nextInt(Math.max(1, maxY - minTopMargin));
+
+        powerUpView.setX(startX);
+        powerUpView.setY(startY);
+
+        PowerUpData powerUp = new PowerUpData();
+        powerUp.view = powerUpView;
+        powerUp.x = startX;
+        powerUp.y = startY;
+        powerUp.type = type;
+
+        // Bild zuweisen je nach Typ
+        switch (type) {
+            case 1:
+                powerUpView.setImageResource(R.drawable.verlangsamung_powerup);
+                break;
+            case 2:
+                powerUpView.setImageResource(R.drawable.zeit_powerup);
+                break;
+            case 3:
+                powerUpView.setImageResource(R.drawable.punkte_powerup);
+                break;
+            case 4:
+                powerUpView.setImageResource(R.drawable.schock_debuff);
+                break;
+            case 5:
+                powerUpView.setImageResource(R.drawable.keine_punkte_debuff);
+                break;
+            case 6:
+                powerUpView.setImageResource(R.drawable.licht_aus_debuff);
+                break;
+
+            // Blitz-Power-Ups
+            case 7:
+                powerUpView.setImageResource(R.drawable.verschnellerung_blitz_powerup);
+                break;
+            case 8:
+                powerUpView.setImageResource(R.drawable.spawnrate_powerup);
+                break;
+            case 9:
+                powerUpView.setImageResource(R.drawable.spawnlimit_powerup);
+                break;
+            case 10:
+                powerUpView.setImageResource(R.drawable.mystery_powerup);
+                break;
+        }
+
+        powerUpView.setOnClickListener(v -> {
+            if (isGameOver) {
+                return;
+            }
+
+            // Gelben Entwickler-Pfeil beim Einsammeln löschen
+            if (powerUp.debugArrowView != null && gamePlayArea != null) {
+                gamePlayArea.removeView(powerUp.debugArrowView);
+                powerUp.debugArrowView = null;
+            }
+
+            activePowerUps.remove(powerUp);
+
+            if (powerUp.type == 10) {
+                runMysteryPowerUps++;
+                incrementStat("total_powerup_mystery");
+
+                int maxTypes = isBlitzMode ? 9 : 6;
+                int randomEffect = 1 + random.nextInt(maxTypes);
+
+                // Sound passend zum zufällig gezogenen Effekt abspielen
+                if (randomEffect >= 4 && randomEffect <= 6) {
+                    playSound(soundDebuff); // Schock, keine Punkte, Licht aus
+                } else {
+                    playSound(soundPowerUp); // Verlangsamung, Zeit, Doppel-Punkte
+                }
+
+                showToast("❓ Mystery-Power-Up! Zufallseffekt ausgelöst!");
+
+                animateCatchAndRemove(powerUpView, () -> {
+                    activatePowerUp(randomEffect);
+                });
+            } else {
+                // Regulärer Sound für Typ 1 bis 9
+                if (powerUp.type >= 4 && powerUp.type != 7) {
+                    playSound(soundDebuff);
+                } else {
+                    playSound(soundPowerUp);
+                }
+
+                animateCatchAndRemove(powerUpView, () -> {
+                    activatePowerUp(powerUp.type);
+                });
+            }
+        });
+
+        Background3DHelper.applyGlowPulseAnimation(powerUpView);
+        gamePlayArea.addView(powerUpView);
+        activePowerUps.add(powerUp);
+        attachManualDragListener(powerUpView, powerUp);
+
+        if (type == 10) {
+            playSound(soundMysteryPowerUp);
+        }
+    }
+
+    private void showDebugMenu() {
+        String[] originalOptions = getResources().getStringArray(R.array.debug_menu_options);
+
+        // Layout für Suchleiste und ListView
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(24, 16, 24, 16);
+
+        // Suchleiste (EditText)
+        EditText searchBar = new EditText(this);
+        searchBar.setHint(R.string.debug_search_hint);
+        searchBar.setInputType(InputType.TYPE_CLASS_TEXT);
+        searchBar.setPadding(16, 16, 16, 16);
+        container.addView(searchBar);
+
+        // ListView für Optionen
+        ListView listView = new ListView(this);
+        container.addView(listView);
+
+        // Hilfsklasse zum Speichern des Original-Indexes nach dem Filtern
+        class OptionItem {
+            String text;
+            int originalIndex;
+            OptionItem(String t, int i) { text = t; originalIndex = i; }
+            @Override public String toString() { return text; }
+        }
+
+        List<OptionItem> allItems = new ArrayList<>();
+        for (int i = 0; i < originalOptions.length; i++) {
+            allItems.add(new OptionItem(originalOptions[i], i));
+        }
+
+        ArrayAdapter<OptionItem> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>(allItems));
+        listView.setAdapter(adapter);
+
+        // Echtzeit-Suche via TextWatcher
+        searchBar.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String query = s.toString().toLowerCase(java.util.Locale.ROOT);
+                List<OptionItem> filtered = new ArrayList<>();
+                for (OptionItem item : allItems) {
+                    if (item.text.toLowerCase(java.util.Locale.ROOT).contains(query)) {
+                        filtered.add(item);
+                    }
+                }
+                adapter.clear();
+                adapter.addAll(filtered);
+                adapter.notifyDataSetChanged();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
+
+        AlertDialog debugDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.btn_debug_menu)
+                .setView(container)
+                .setNegativeButton(R.string.debug_dialog_close, null)
+                .create();
+
+        // Klick-Listener auf gefilterte Liste
+        listView.setOnItemClickListener((parent, view, position, id) -> {
+            OptionItem selectedItem = adapter.getItem(position);
+            if (selectedItem == null) return;
+            int originalIndex = selectedItem.originalIndex;
+
+            resumeGame();
+            switch (originalIndex) {
+                case 0: // Sandbox-Modus aktivieren
+                    isDebugSandbox = true;
+                    if (hugDebugMusicPlayer != null) {
+                        hugDebugMusicPlayer.setVisibility(View.VISIBLE);
+                    }
+                    isTimeFrozen = true;
+                    if (countDownTimer != null) {
+                        countDownTimer.cancel();
+                    }
+                    if (gameModeMusicPlayer != null) {
+                        gameModeMusicPlayer.stop();
+                        gameModeMusicPlayer.release();
+                        gameModeMusicPlayer = null;
+                    }
+                    if (backgroundAmbiance != null) {
+                        backgroundAmbiance.stop();
+                        backgroundAmbiance.release();
+                        backgroundAmbiance = null;
+                    }
+                    if (gamePlayArea != null) {
+                        gamePlayArea.removeAllViews();
+                    }
+                    activeMosquitos.clear();
+                    activePowerUps.clear();
+                    showToast("Debug: Feld geleert, Musik gestoppt & Auto-Spawn deaktiviert");
+                    break;
+                case 1: // Sandbox-Modus deaktivieren
+                    isDebugSandbox = false;
+                    if (hugDebugMusicPlayer != null) {
+                        hugDebugMusicPlayer.setVisibility(View.GONE);
+                    }
+                    showToast("Debug: Auto-Spawn aktiviert");
+                    break;
+                case 2: // Zeit einfrieren
+                    isTimeFrozen = true;
+                    if (countDownTimer != null) {
+                        countDownTimer.cancel();
+                    }
+                    showToast("Debug: Zeit eingefroren");
+                    break;
+                case 3: // Zeit weiterlaufen lassen
+                    isTimeFrozen = false;
+                    startTimer();
+                    showToast("Debug: Zeit weiterlaufen lassen");
+                    break;
+                case 4: // +10 Punkte
+                    currentScore += 10;
+                    updateScoreDisplay();
+                    if (currentScore >= targetScore) {
+                        triggerLevelUp();
+                    }
+                    showToast("Debug: +10 Punkte");
+                    break;
+                case 5: // +100 Punkte
+                    currentScore += 100;
+                    updateScoreDisplay();
+                    if (currentScore >= targetScore && !isBlitzMode) {
+                        triggerLevelUp();
+                    }
+                    showToast("Debug: +100 Punkte");
+                    break;
+                case 6:
+                    showSetScoreDialog();
+                    break;
+                case 7:
+                    currentScore = targetScore;
+                    triggerLevelUp();
+                    showToast("Debug: Level Up ausgelöst");
+                    break;
+                case 8:
+                    spawnSpecificInsect(1);
+                    showToast("Debug: Normale Mücke gespawnt");
+                    break;
+                case 9:
+                    spawnSpecificInsect(2);
+                    showToast("Debug: Ameise gespawnt");
+                    break;
+                case 10:
+                    spawnSpecificInsect(3);
+                    showToast("Debug: Zickzack-Mücke gespawnt");
+                    break;
+                case 11:
+                    spawnSpecificInsect(4);
+                    showToast("Debug: Panzer-Mücke gespawnt");
+                    break;
+                case 12:
+                    spawnSpecificInsect(5);
+                    showToast("Debug: Große Goldene Mücke gespawnt (Variante 1)");
+                    break;
+                case 13:
+                    spawnSpecificInsect(6);
+                    showToast("Debug: Große Goldene Mücke gespawnt (Variante 2)");
+                    break;
+                case 14:
+                    spawnBossMuecke();
+                    showToast("Debug: Boss gespawnt");
+                    break;
+                case 15:
+                    spawnMutatedBossQueen();
+                    showToast("Debug: Mutierte Königin gespawnt");
+                    break;
+                case 16:
+                    showSetLevelDialog();
+                    break;
+                case 17:
+                    spawnSpecificPowerUp(1);
+                    showToast("Debug: Verlangsamungs-PowerUp gespawnt");
+                    break;
+                case 18:
+                    spawnSpecificPowerUp(2);
+                    showToast("Debug: Zeit-PowerUp gespawnt");
+                    break;
+                case 19:
+                    spawnSpecificPowerUp(3);
+                    showToast("Debug: Punkte-Doppler-PowerUp gespawnt");
+                    break;
+                case 20:
+                    spawnSpecificPowerUp(4);
+                    showToast("Debug: Schock-Debuff gespawnt");
+                    break;
+                case 21:
+                    spawnSpecificPowerUp(5);
+                    showToast("Debug: Keine-Punkte-Debuff gespawnt");
+                    break;
+                case 22:
+                    spawnSpecificPowerUp(6);
+                    showToast("Debug: Licht-Aus-Debuff gespawnt");
+                    break;
+                case 23:
+                    spawnSpecificPowerUp(7);
+                    showToast("Debug: Blitz Verschnellerungs-Power-Up gespawnt");
+                    break;
+                case 24:
+                    spawnSpecificPowerUp(8);
+                    showToast("Debug: Blitz Spawnrate-Power-Up gespawnt");
+                    break;
+                case 25:
+                    spawnSpecificPowerUp(9);
+                    showToast("Debug: Blitz Spawnlimit-Power-Up gespawnt");
+                    break;
+                case 26:
+                    spawnSpecificPowerUp(10);
+                    showToast("Debug: Mystery-Power-Up gespawnt");
+                    break;
+                case 27:
+                    executeGameOver();
+                    showToast("Debug: Game Over erzwungen");
+                    break;
+                case 28:
+                    isHitboxDebugEnabled = !isHitboxDebugEnabled;
+                    showToast("Debug: Hitboxen & XYZ-Overlay " + (isHitboxDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"));
+                    break;
+                case 29:
+                    timeLimitInMs = Math.max(0, timeLimitInMs - 10000);
+                    if (countDownTimer != null) countDownTimer.cancel();
+                    if (progressTime != null) progressTime.setProgress((int) timeLimitInMs);
+                    if (!isTimeFrozen) startTimer();
+                    showToast("Debug: -10s abgezogen (" + (timeLimitInMs / 1000) + "s übrig)");
+                    if (timeLimitInMs <= 0) executeGameOver();
+                    break;
+                case 30:
+                    timeLimitInMs = Math.max(0, timeLimitInMs - 30000);
+                    if (countDownTimer != null) countDownTimer.cancel();
+                    if (progressTime != null) progressTime.setProgress((int) timeLimitInMs);
+                    if (!isTimeFrozen) startTimer();
+                    showToast("Debug: -30s abgezogen (" + (timeLimitInMs / 1000) + "s übrig)");
+                    if (timeLimitInMs <= 0) executeGameOver();
+                    break;
+                case 31:
+                    spawnSpecificInsect(7);
+                    showToast("Debug: Großameise gespawnt");
+                    break;
+                case 32:
+                    isManualDragDebugEnabled = !isManualDragDebugEnabled;
+                    if (isManualDragDebugEnabled) {
+                        for (MueckeData m : activeMosquitos) {
+                            m.vx = 0f; m.vy = 0f;
+                        }
+                    }
+                    showToast("Debug: Manuelles Verschieben & Stillstand " + (isManualDragDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"));
+                    break;
+                case 33:
+                    showSetTimeDialog();
+                    break;
+                case 34:
+                    toggleDebugMusic(R.raw.menu_music, "Menu Music");
+                    break;
+                case 35:
+                    toggleDebugMusic(R.raw.normal_mode_music, "Normal Mode Music");
+                    break;
+                case 36:
+                    toggleDebugMusic(R.raw.blitz_mode_music, "Blitz Mode Music");
+                    break;
+                case 37:
+                    toggleDebugMusic(R.raw.endless_mode_music, "Endless Mode Music");
+                    break;
+                case 38:
+                    stopAllDebugMusic();
+                    break;
+                case 39:
+                    isTouchPositionDebugEnabled = !isTouchPositionDebugEnabled;
+                    showToast("Debug: Touch- & Maus-Positionen " + (isTouchPositionDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"));
+                    break;
+                case 40:
+                    playDebugSound(soundPopMuecke);
+                    showToast("🔊 Sound: Mücken-Pop");
+                    break;
+                case 41:
+                    playDebugSound(soundAnt);
+                    showToast("🔊 Sound: Ameise");
+                    break;
+                case 42:
+                    playDebugSound(soundBossMuecke);
+                    showToast("🔊 Sound: Königin");
+                    break;
+                case 43:
+                    playDebugSound(soundBossMueckeMutated);
+                    showToast("🔊 Sound: Mutierte Königin");
+                    break;
+                case 44:
+                    playDebugSound(soundPowerUp);
+                    showToast("🔊 Sound: Power-Up");
+                    break;
+                case 45:
+                    playDebugSound(soundDebuff);
+                    showToast("🔊 Sound: Debuff");
+                    break;
+                case 46:
+                    playDebugSound(soundMysteryPowerUp);
+                    showToast("🔊 Sound: Mystery Power-Up");
+                    break;
+                case 47:
+                    playDebugSound(soundLevelUp);
+                    showToast("🔊 Sound: Level-Up");
+                    break;
+                case 48:
+                    playDebugSound(soundGameOver);
+                    showToast("🔊 Sound: Game Over");
+                    break;
+                case 49:
+                    playDebugSound(soundCameraShake);
+                    showToast("🔊 Sound: Kamera-Wackeln");
+                    break;
+                case 50:
+                    playDebugSound(soundAnt, 0.65f);
+                    showToast("🔊 Sound: Großameise (Monster)");
+                    break;
+                case 51: // Combo 1 Sound
+                    playDebugSound(soundCombo1);
+                    showToast("🔊 Sound: Combo 1");
+                    break;
+                case 52:
+                    playDebugSound(soundCombo2);
+                    showToast("🔊 Sound: Combo 2");
+                    break;
+                case 53:
+                    playDebugSound(soundCombo3);
+                    showToast("🔊 Sound: Combo 3");
+                    break;
+                case 54:
+                    playDebugSound(soundCombo4);
+                    showToast("🔊 Sound: Combo 4");
+                    break;
+                case 55:
+                    playDebugSound(soundCombo5);
+                    showToast("🔊 Sound: Combo 5");
+                    break;
+                case 56: // Combo Finished Sound
+                    playDebugSound(soundComboFinished);
+                    showToast("🔊 Sound: Combo Finished");
+                    break;
+                case 57: // +1 Ameisenhit
+                    currentLevelAntHits++;
+                    updateAntsCounterDisplay(); // Aktualisiert den TextView im HUD
+                    showToast("Debug: +1 Ameisenhit (" + currentLevelAntHits + ")", "Debug: +1 ant hit (" + currentLevelAntHits + ")");
+                    int maxAnts = Math.max(5, 22 - currentLevelNum);
+                    if (currentLevelAntHits >= maxAnts && !isBlitzMode) {
+                        executeGameOver();
+                    }
+                    break;
+                case 58: // +10 Ameisenhits
+                    currentLevelAntHits+= 10;
+                    updateAntsCounterDisplay(); // Aktualisiert den TextView im HUD
+                    showToast("Debug: +10 Ameisenhits (" + currentLevelAntHits + ")", "Debug: +10 ant hits (" + currentLevelAntHits + ")");
+                    int maxAnts10 = Math.max(5, 22 - currentLevelNum);
+                    if (currentLevelAntHits >= maxAnts10 && !isBlitzMode) {
+                        executeGameOver();
+                    }
+                    break;
+                case 59: // -1 Ameisenhit
+                    currentLevelAntHits = Math.max(0, currentLevelAntHits - 1);
+                    updateAntsCounterDisplay(); // Aktualisiert den TextView im HUD
+                    showToast("Debug: -1 Ameisenhit (" + currentLevelAntHits + ")", "Debug: -1 ant hit (" + currentLevelAntHits + ")");
+                    break;
+                case 60: // -10 Ameisenhits
+                    currentLevelAntHits = Math.max(0, currentLevelAntHits - 10);
+                    updateAntsCounterDisplay(); // Aktualisiert den TextView im HUD
+                    showToast("Debug: -10 Ameisenhits (" + currentLevelAntHits + ")", "Debug: -10 ant hits (" + currentLevelAntHits + ")");
+                    break;
+                case 61: // Ameisenhit manuell eintippen
+                    showSetAntHitsDialog();
+                    break;
+                case 62: // Countdown erzwingen
+                    if (isCountdownActive) {
+                        showToast("Countdown läuft bereits!", "Countdown already running!");
+                        break;
+                    }
+                    // Sandbox temporär erlauben oder Countdown erzwingen
+                    boolean wasSandbox = isDebugSandbox;
+                    isDebugSandbox = false; // Kurzzeitig auf normal schalten, damit der Countdown startet
+                    startCountdownAndRun(() -> {
+                        isDebugSandbox = wasSandbox; // Sandbox-Status wiederherstellen
+                    });
+                    break;
+            }
+        });
+
+        debugDialog.show();
+    }
+
+    private void showSetScoreDialog() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER); // Tastatur nur auf Zahlen stellen
+        input.setHint("Punkte eingeben");
+
+        new AlertDialog.Builder(this)
+                .setTitle("\uD83D\uDCAF Punktzahl manuell einstellen")
+                .setView(input)
+                .setPositiveButton("Übernehmen", (dialog, which) -> {
+                    String text = input.getText().toString().trim();
+                    if (!text.isEmpty()) {
+                        try {
+                            int newScore = Integer.parseInt(text);
+                            if (newScore >= 0) {
+                                currentScore = newScore;
+                                updateScoreDisplay();
+
+                                if (currentScore >= targetScore && !isBlitzMode) {
+                                    triggerLevelUp();
+                                }
+                                showToast("Punkte auf " + currentScore + " gesetzt", "Points set to " + currentScore);
+                            }
+                        } catch (NumberFormatException e) {
+                            showToast("Ungültige Punkteanzahl!", "Invalid points amount!");
+                        }
+                    }
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void showSetAntHitsDialog() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint("Ameisenhits eingeben");
+
+        new AlertDialog.Builder(this)
+                .setTitle("🐜 Ameisenhits manuell einstellen")
+                .setView(input)
+                .setPositiveButton("Übernehmen", (dialog, which) -> {
+                    String text = input.getText().toString().trim();
+                    if (!text.isEmpty()) {
+                        try {
+                            int hits = Integer.parseInt(text);
+                            if (hits >= 0) {
+                                currentLevelAntHits = hits;
+                                updateAntsCounterDisplay();
+                                showToast("Debug: Ameisenhits auf " + currentLevelAntHits + " gesetzt", "Debug: Ant hits set to " + currentLevelAntHits);
+                                int maxAnts = Math.max(5, 22 - currentLevelNum);
+                                if (currentLevelAntHits >= maxAnts && !isBlitzMode) {
+                                    executeGameOver();
+                                }
+                            }
+                        } catch (NumberFormatException e) {
+                            showToast("Ungültige Anzahl!", "Invalid amount!");
+                        }
+                    }
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void updateAntsCounterDisplay() {
+        if (tvAntsCounter != null) {
+            if (!isBlitzMode && !isEndlessMode) {
+                tvAntsCounter.setVisibility(View.VISIBLE);
+                int maxAnts = Math.max(5, 22 - currentLevelNum);
+                tvAntsCounter.setText("🐜 : " + Math.max(0, maxAnts - currentLevelAntHits));
+            } else {
+                tvAntsCounter.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private void updateComboHud() {
+        if (isGameOver) return;
+        if (tvComboCount != null && progressComboTime != null) {
+            if (comboCount > 0 && lastCatchTimeMs > 0) {
+                long elapsed = System.currentTimeMillis() - lastCatchTimeMs;
+                long remainingMs = Math.max(0, 5000 - elapsed);
+
+                if (remainingMs <= 0) {
+                    // Combo-Zeitfenster abgelaufen (5 Sekunden vorbei)
+                    if (comboCount >= 2) {
+                        playComboSound(soundComboFinished);
+                    }
+                    comboCount = 0;
+                    lastCatchTimeMs = 0;
+                    tvComboCount.setText("Combo: 0");
+                    progressComboTime.setProgress(0);
+
+                    if (tvComboTime != null) {
+                        tvComboTime.setText("0.0s");
+                    }
+                } else {
+                    tvComboCount.setText("Combo: " + comboCount);
+
+                    // Verbleibende Millisekunden in Sekunden umrechnen und setzen
+                    float seconds = remainingMs / 1000.0f;
+                    if (tvComboTime != null) {
+                        tvComboTime.setText(String.format(Locale.ROOT, "%.1fs", seconds));
+                    }
+
+                    progressComboTime.setProgress((int) remainingMs);
+                }
+            } else {
+                tvComboCount.setText("Combo: 0");
+                if (tvComboTime != null) {
+                    tvComboTime.setText("0.0s");
+                }
+                progressComboTime.setProgress(0);
+            }
+        }
+    }
+
+    // Entwickler-Dialog: Restzeit in Sekunden manuell eingeben
+    private void showSetTimeDialog() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint("Sekunden eingeben");
+
+        new AlertDialog.Builder(this)
+                .setTitle("⏱️ Restzeit manuell einstellen")
+                .setView(input)
+                .setPositiveButton("Übernehmen", (dialog, which) -> {
+                    String text = input.getText().toString().trim();
+                    if (!text.isEmpty()) {
+                        try {
+                            int seconds = Integer.parseInt(text);
+                            if (seconds >= 0) {
+                                timeLimitInMs = seconds * 1000L;
+
+                                // Laufenden Timer stoppen & frisch mit der neuen Zeit starten
+                                if (countDownTimer != null) {
+                                    countDownTimer.cancel();
+                                }
+                                if (progressTime != null) {
+                                    progressTime.setProgress((int) timeLimitInMs);
+                                }
+                                if (!isTimeFrozen) {
+                                    startTimer();
+                                }
+
+                                showToast("Debug: Restzeit auf " + seconds + " Sekunden gesetzt",
+                                        "Debug: Remaining time set to " + seconds + " seconds");
+
+                                if (timeLimitInMs <= 0) {
+                                    executeGameOver();
+                                }
+                            }
+                        } catch (NumberFormatException e) {
+                            showToast("Ungültige Sekundenanzahl!", "Invalid seconds amount!");
+                        }
+                    }
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void showSetLevelDialog() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER); // Tastatur nur auf Zahlen stellen
+        input.setHint("Level eingeben");
+
+        new AlertDialog.Builder(this)
+                .setTitle("🔢 Level manuell einstellen")
+                .setView(input)
+                .setPositiveButton("Übernehmen", (dialog, which) -> {
+                    String text = input.getText().toString().trim();
+                    if (!text.isEmpty()) {
+                        try {
+                            int newLevel = Integer.parseInt(text);
+                            if (newLevel > 0) {
+                                currentLevelNum = newLevel;
+                                targetScore = 10 + (newLevel - 1) * 10; // Passendes Ziel berechnen
+                                applyAtrributesForLevel(currentLevelNum); // Geschwindigkeit & Mückenanzahl für das neue Level berechnen
+                                setupLevel(); // Aktualisiert Titel & Hintergrund für das eingetippte Level
+                                showToast("Level manuell auf " + currentLevelNum + " gesetzt!",
+                                        "Level set manually to " + currentLevelNum + "!");
+                            }
+                        } catch (NumberFormatException e) {
+                            showToast("Ungültiges Level!", "Invalid level!");
+                        }
+                    }
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    // Fliegende Punkte-Zahl an der Klickstelle (+1, +5, -3)
+    private void showFloatingScorePopup(float x, float y, int points, boolean isPositive) {
+        if (gamePlayArea == null) {
+            return;
+        }
+
+        TextView tvPop = new TextView(this);
+        tvPop.setText((isPositive ? "+" : "-") + points);
+        tvPop.setTextColor(isPositive ? Color.parseColor("#4CAF50") : Color.parseColor("#F44336")); // Grün für Plus, Rot für Minus
+        tvPop.setTextSize(20f);
+        tvPop.setTypeface(null, Typeface.BOLD);
+        tvPop.setShadowLayer(2f, 1f, 2f, Color.BLACK);
+        tvPop.setClickable(false);
+        tvPop.setEnabled(false);
+
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tvPop.setLayoutParams(params);
+        tvPop.setX(x);
+        tvPop.setY(y);
+
+        gamePlayArea.addView(tvPop);
+
+        // Animation: Nach oben schweben, größer werden und verblassen
+        tvPop.animate()
+                .translationYBy(-90f)
+                .scaleX(1.3f)
+                .scaleY(1.3f)
+                .alpha(0.0f)
+                .setDuration(700)
+                .withEndAction(() -> {
+                    if (gamePlayArea != null) {
+                        gamePlayArea.removeView(tvPop);
+                    }
+                })
+                .start();
+    }
+
+    // Leuchtendes Combo-Popup (ab 3er-Serie)
+    private void showComboPopup(float x, float y, int combo) {
+        if (gamePlayArea == null) {
+            return;
+        }
+        TextView tvCombo = new TextView(this);
+        tvCombo.setText("\uD83D\uDD25 COMBO x" + combo + "!");
+        tvCombo.setTextColor(Color.parseColor("#FF9800")); // Leuchtendes Orange/Gold
+        tvCombo.setTextSize(22f);
+        tvCombo.setTypeface(null, Typeface.BOLD);
+        tvCombo.setShadowLayer(3f, 2f, 2f, Color.BLACK);
+        tvCombo.setClickable(false);
+        tvCombo.setEnabled(false);
+
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.WRAP_CONTENT, ConstraintLayout.LayoutParams.WRAP_CONTENT);
+        tvCombo.setLayoutParams(params);
+        tvCombo.setX(x - 30f);
+        tvCombo.setY(y - 40f);
+
+        gamePlayArea.addView(tvCombo);
+
+        tvCombo.animate()
+                .translationYBy(-110f)
+                .scaleX(1.4f)
+                .scaleY(1.4f)
+                .alpha(0.0f)
+                .setDuration(900)
+                .withEndAction(() -> {
+                    if (gamePlayArea != null) {
+                        gamePlayArea.removeView(tvCombo);
+                    }
+                })
+                .start();
+    }
+
+    private void applyAtrributesForLevel(int targetLevel) {
+        String difficulty = getIntent().getStringExtra("DIFFICULTY");
+        boolean isEasy = "Anfänger".equals(difficulty);
+        boolean isProfi = "Profi".equals(difficulty);
+
+        // Basis-Startwerte für Level 1 festlegen
+        if (isEasy) {
+            baseSpeed = 4.0f;
+            maxMosquitos = 3;
+        } else if (isProfi) {
+            baseSpeed = 9.0f;
+            maxMosquitos = 4;
+        } else {
+            baseSpeed = 6.0f;
+            maxMosquitos = 3;
+        }
+
+        // Geschwindigkeit & Mückenanzahl für das Ziel-Level hochrechnen
+        int effectiveLevel = Math.min(targetLevel, 5);
+        for (int i = 1; i < effectiveLevel; i++) {
+            int inc = isEasy ? 1 : (isProfi ? 2 : 1);
+            maxMosquitos += inc;
+            float speedFactor = 1.02f;
+            baseSpeed *= speedFactor;
+        }
+    }
+
+
+    private void showToast(String message) {
+        if (currentToast != null) {
+            currentToast.cancel(); // Bricht den vorhanden Toast ab
+        }
+        currentToast = Toast.makeText(this, message, Toast.LENGTH_SHORT);
+        currentToast.show();
+    }
+
+    private void showToast(String deMessage, String enMessage) {
+        boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
+        showToast(isEn ? enMessage : deMessage);
+    }
+
+    // Erlaubt das freie Verschieben per Maus/Finger mit instantaner 360-Grad-Drehung von Körper & Pfeil
+    @SuppressLint("ClickableViewAccessibility")
+    private void attachManualDragListener(View targetView, Object entityData) {
+        if (targetView == null) return;
+
+        targetView.setOnTouchListener(new View.OnTouchListener() {
+            private float lastRawX, lastRawY;
+            private float downRawX, downRawY;
+            private long downTimeMs;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (!isManualDragDebugEnabled) {
+                    return false; // Im normalen Modus normalen Klick zulassen
+                }
+
+                switch (event.getAction()) {
+                    case MotionEvent.ACTION_DOWN:
+                        if (v.getParent() != null) {
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
+                        }
+                        downTimeMs = System.currentTimeMillis();
+                        downRawX = event.getRawX();
+                        downRawY = event.getRawY();
+                        lastRawX = event.getRawX();
+                        lastRawY = event.getRawY();
+                        return true;
+
+                    case MotionEvent.ACTION_MOVE:
+                        float deltaX = event.getRawX() - lastRawX;
+                        float deltaY = event.getRawY() - lastRawY;
+
+                        lastRawX = event.getRawX();
+                        lastRawY = event.getRawY();
+
+                        float newX = v.getX() + deltaX;
+                        float newY = v.getY() + deltaY;
+
+                        // Spielfeldgrenzen einhalten
+                        if (gamePlayArea != null && gamePlayArea.getWidth() > 0) {
+                            int vw = v.getWidth() > 0 ? v.getWidth() : 100;
+                            int vh = v.getHeight() > 0 ? v.getHeight() : 100;
+                            newX = Math.max(0, Math.min(newX, gamePlayArea.getWidth() - vw));
+                            newY = Math.max(0, Math.min(newY, gamePlayArea.getHeight() - vh));
+                        }
+
+                        v.setX(newX);
+                        v.setY(newY);
+
+                        if (entityData instanceof MueckeData) {
+                            MueckeData m = (MueckeData) entityData;
+                            m.x = newX;
+                            m.y = newY;
+                            m.ageTicks = 0; // Kein Despawn beim Verschieben
+
+                            // Reagiert bei feinen Mausbewegungen (> 0.1f) in alle 360 Grad
+                            if (Math.abs(deltaX) > 0.1f || Math.abs(deltaY) > 0.1f) {
+                                float moveAngle = (float) Math.toDegrees(Math.atan2(deltaY, deltaX));
+
+                                // 1. Insekten-Körper in Maus-Zugrichtung drehen
+                                float spriteAngle = moveAngle + m.angleOffset;
+
+                                if (v.getWidth() > 0) {
+                                    v.setPivotX(v.getWidth() / 2f);
+                                    v.setPivotY(v.getHeight() / 2f);
+                                }
+
+                                m.rotation = spriteAngle;
+                                v.setRotation(m.rotation);
+
+                                // 2. Entwickler-Pfeil (➔) synchron in Maus-Zugrichtung drehen & positionieren
+                                if (m.debugArrowView != null) {
+                                    float mueckeW = v.getWidth() > 0 ? v.getWidth() : 100f;
+                                    m.debugArrowView.setX(newX + mueckeW + 4f);
+                                    m.debugArrowView.setY(newY);
+                                    m.debugArrowView.setRotation(moveAngle);
+                                }
+                            }
+                            m.vx = 0f;
+                            m.vy = 0f;
+                        } else if (entityData instanceof PowerUpData) {
+                            PowerUpData p = (PowerUpData) entityData;
+                            p.x = newX;
+                            p.y = newY;
+                            p.ageTicks = 0;
+
+                            if (p.debugArrowView != null) {
+                                float pw = v.getWidth() > 0 ? v.getWidth() : 110f;
+                                p.debugArrowView.setX(newX + pw + 4f);
+                                p.debugArrowView.setY(newY);
+                            }
+                        }
+                        return true;
+
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (entityData instanceof MueckeData) {
+                            MueckeData m = (MueckeData) entityData;
+                            m.vx = 0f;
+                            m.vy = 0f;
+                        }
+
+                        // Kurzer Klick -> Tier/Power-Up fangen
+                        float totalDragDist = (float) Math.hypot(event.getRawX() - downRawX, event.getRawY() - downRawY);
+                        long pressDuration = System.currentTimeMillis() - downTimeMs;
+
+                        if (totalDragDist < 12f && pressDuration < 300) {
+                            v.performClick();
+                        }
+                        return true;
+                }
+                return false;
+            }
+        });
+    }
+
+    private void playSound(int soundId) {
+        if (soundId == soundPopMuecke) {
+            float randomPitch = 0.95f + random.nextFloat() * 0.10f; // Mikro-Pitching ±5%
+            playSound(soundId, randomPitch);
+        } else {
+            playSound(soundId, 1.0f);
+        }
+    }
+
+    private void playComboSound(int soundId) {
+        if (soundPool != null && soundVolume > 0f && comboVolumeFactor > 0f) {
+            float vol = soundVolume * comboVolumeFactor;
+            soundPool.play(soundId, vol, vol, 1, 0, 1.0f);
+        }
+    }
+
+    private void playDebugSound(int soundId) {
+        playDebugSound(soundId, 1.0f);
+    }
+
+    private void playDebugSound(int soundId, float rate) {
+        if (soundPool != null && soundVolume > 0f) {
+            if (lastDebugSoundStreamId != 0) {
+                soundPool.stop(lastDebugSoundStreamId);
+            }
+            float vol = soundVolume;
+            if (soundId == soundLevelUp) {
+                vol = Math.min(1.0f, soundVolume * 1.5f);
+            }
+            lastDebugSoundStreamId = soundPool.play(soundId, vol, vol, 1, 0, rate);
+        }
+    }
+
+    private void playSound(int soundId, float rate) {
+        if (soundPool != null && soundVolume > 0f) {
+            float vol = soundVolume;
+            // Lautstärkeanpassung speziell für den Level-Up Sound
+            if (soundId == soundLevelUp) {
+                vol = Math.min(1.0f, soundVolume * 1.5f); // Maximal 1.0f
+            }
+
+            soundPool.play(soundId, vol, vol, 1, 0, rate);
+        }
+    }
+
+    // Ändert zwischen der Spielmusik im Debug-Modus hin und her
+    private void switchDebugTrack(int trackIndex) {
+        stopAllDebugMusic();
+        if (gameModeMusicPlayer != null) {
+            gameModeMusicPlayer.stop();
+            gameModeMusicPlayer.release();
+            gameModeMusicPlayer = null;
+        }
+
+        int resId;
+        String trackName;
+
+        switch (trackIndex) {
+            case 1:
+                resId = R.raw.blitz_mode_music;
+                trackName = "⚡ Blitz-Musik";
+                break;
+            case 2:
+                resId = R.raw.endless_mode_music;
+                trackName = "♾️ Endlos-Musik";
+                break;
+            case 3:
+                resId = R.raw.menu_music;
+                trackName = "📜 Menü-Musik";
+                break;
+            case 0:
+            default:
+                resId = R.raw.normal_mode_music;
+                trackName = "🎵 Normal-Musik";
+                break;
+        }
+
+        try {
+            gameModeMusicPlayer = MediaPlayer.create(this, resId);
+            if (gameModeMusicPlayer != null) {
+                // Looping-Zustand übernehmen
+                gameModeMusicPlayer.setLooping(isDebugMusicLoopEnabled);
+                gameModeMusicPlayer.setVolume(musicVolume, musicVolume);
+                gameModeMusicPlayer.start();
+
+                // Wenn Loop aus ist und das Lied zu Ende läuft = Auf Play zurücksetzen & stehen bleiben
+                gameModeMusicPlayer.setOnCompletionListener(mp -> {
+                    if (!isDebugMusicLoopEnabled) {
+                        if (btnDebugMusicPlayPause != null) {
+                            btnDebugMusicPlayPause.setImageResource(android.R.drawable.ic_media_play);
+                            btnDebugMusicPlayPause.setColorFilter(Color.parseColor("#333333"));
+                        }
+                    }
+                });
+
+                if (tvDebugMusicName != null) {
+                    tvDebugMusicName.setText(trackName);
+                }
+                if (btnDebugMusicPlayPause != null) {
+                    btnDebugMusicPlayPause.setImageResource(android.R.drawable.ic_media_pause);
+                    btnDebugMusicPlayPause.setColorFilter(Color.parseColor("#333333"));
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void startBackgroundAmbiance() {
+        if (musicVolume <= 0f) {
+            return;
+        }
+
+        // Modusspezifische Musik laden und abspielen
+        if (gameModeMusicPlayer == null) {
+            int musicResId;
+            if (isBlitzMode) {
+                musicResId = R.raw.blitz_mode_music;
+            } else if (isEndlessMode || currentLevelNum > 5) {
+                musicResId = R.raw.endless_mode_music;
+            } else {
+                musicResId = R.raw.normal_mode_music;
+            }
+
+            try {
+                gameModeMusicPlayer = MediaPlayer.create(this, musicResId);
+                if (gameModeMusicPlayer != null) {
+                    gameModeMusicPlayer.setLooping(isDebugMusicLoopEnabled); // Nutzt das Loop-Flag
+                    gameModeMusicPlayer.setVolume(musicVolume, musicVolume);
+
+                    gameModeMusicPlayer.setOnCompletionListener(mp -> {
+                        if (!isDebugMusicLoopEnabled) {
+                            if (btnDebugMusicPlayPause != null) {
+                                btnDebugMusicPlayPause.setImageResource(android.R.drawable.ic_media_play);
+                                btnDebugMusicPlayPause.setColorFilter(Color.parseColor("#333333"));
+                            }
+                        }
+                    });
+
+                    gameModeMusicPlayer.start();
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        } else if (!gameModeMusicPlayer.isPlaying()) {
+            gameModeMusicPlayer.start();
+        }
+
+        // Hintergrundkulisse nur im Normal- und Endlos-Modus abspielen
+        if (!isBlitzMode) {
+            if (backgroundAmbiance == null) {
+                backgroundAmbiance = MediaPlayer.create(this, R.raw.background);
+                if (backgroundAmbiance != null) {
+                    backgroundAmbiance.setLooping(true);
+                    backgroundAmbiance.setVolume(musicVolume, musicVolume);
+                    backgroundAmbiance.start();
+                }
+            } else if (!backgroundAmbiance.isPlaying()) {
+                backgroundAmbiance.start();
+            }
+        }
+    }
+
+    private void toggleDebugMusic(int resId, String musicName) {
+        // Prüfen, ob das angeklickte Stück bereits läuft
+        boolean wasPlaying = false;
+        if (resId == R.raw.menu_music && testMenuPlayer != null && testMenuPlayer.isPlaying()) {
+            wasPlaying = true;
+        }
+        if (resId == R.raw.normal_mode_music && testNormalPlayer != null && testNormalPlayer.isPlaying()) {
+            wasPlaying = true;
+        }
+        if (resId == R.raw.blitz_mode_music && testBlitzPlayer != null && testBlitzPlayer.isPlaying()) {
+            wasPlaying = true;
+        }
+        if (resId == R.raw.endless_mode_music && testEndlessPlayer != null && testEndlessPlayer.isPlaying()) {
+            wasPlaying = true;
+        }
+
+        // Verhindert gleichzeitiges Abspielen
+        stopAllDebugMusic();
+
+        // Wenn es noch nicht lief, jetzt für das gewählte Stück starten
+        if (!wasPlaying) {
+            MediaPlayer player = null;
+            if (resId == R.raw.menu_music) {
+                if (testMenuPlayer == null) {
+                    testMenuPlayer = MediaPlayer.create(this, resId);
+                }
+                player = testMenuPlayer;
+            } else if (resId == R.raw.normal_mode_music) {
+                if (testNormalPlayer == null) {
+                    testNormalPlayer = MediaPlayer.create(this, resId);
+                }
+                player = testNormalPlayer;
+            } else if (resId == R.raw.blitz_mode_music) {
+                if (testBlitzPlayer == null) {
+                    testBlitzPlayer = MediaPlayer.create(this, resId);
+                }
+                player = testBlitzPlayer;
+            } else if (resId == R.raw.endless_mode_music) {
+                if (testEndlessPlayer == null) {
+                    testEndlessPlayer = MediaPlayer.create(this, resId);
+                }
+                player = testEndlessPlayer;
+            }
+
+            if (player != null) {
+                player.setLooping(true);
+                player.setVolume(musicVolume, musicVolume);
+                player.start();
+                showToast("\uD83C\uDFB5 Test Audio: " + musicName + " läuft");
+            }
+        }
+    }
+
+    private void stopAllDebugMusic() {
+        if (testMenuPlayer != null) {
+            testMenuPlayer.stop();
+            testMenuPlayer.release();
+            testMenuPlayer = null;
+        }
+        if (testNormalPlayer != null) {
+            testNormalPlayer.stop();
+            testNormalPlayer.release();
+            testNormalPlayer = null;
+        }
+        if (testBlitzPlayer != null) {
+            testBlitzPlayer.stop();
+            testBlitzPlayer.release();
+            testBlitzPlayer = null;
+        }
+        if (testEndlessPlayer != null) {
+            testEndlessPlayer.stop();
+            testEndlessPlayer.release();
+            testEndlessPlayer = null;
+        }
+        showToast("⏹\uFE0F Alle Test-Musikstücke gestoppt");
+    }
+
+    private void incrementStat(String key) {
+        SharedPreferences prefs = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
+        int current = prefs.getInt(key, 0) + 1;
+        prefs.edit().putInt(key, current).apply();
+
+        boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
+
+        // eins zu eins Live-Erfolgsprüfungen (1 bis 100.000) analog zu AchievementsActivity.java
+        switch (key) {
+            case "total_mosquitos_caught":
+                checkAndNotifyAchievement(key, 1, isEn ? "First Sting 🦟" : "Erster Stich 🦟", isEn ? "Catch your first mosquito" : "Fange deine erste Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Getting Better 🦟" : "Es wird schon besser 🦟", isEn ? "Catch 5 mosquitoes in total" : "Fange insgesamt 5 Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Sting Resistant 🦟" : "Stechresistent 🦟", isEn ? "Catch 10 mosquitoes in total" : "Fange insgesamt 10 Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Mosquito Swarm 🦟" : "Mückenschwarm 🦟", isEn ? "Catch 50 mosquitoes in total" : "Fange insgesamt 50 Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Exterminator I 🥇" : "Kammerjäger I 🥇", isEn ? "Catch 100 mosquitoes in total" : "Fange insgesamt 100 Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Exterminator II 🥇" : "Kammerjäger II 🥇", isEn ? "Catch 500 mosquitoes in total" : "Fange insgesamt 500 Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Mosquito Eradicator I 💥" : "Mücken-Vernichter I 💥", isEn ? "Catch 1,000 mosquitoes in total" : "Fange insgesamt 1.000 Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Mosquito Eradicator II 💥" : "Mücken-Vernichter II 💥", isEn ? "Catch 5,000 mosquitoes in total" : "Fange insgesamt 5.000 Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Mosquito Titan 👑" : "Mücken-Titan 👑", isEn ? "Catch 10,000 mosquitoes in total" : "Fange insgesamt 10.000 Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Mosquito God I ⚡" : "Mücken-Gott I ⚡", isEn ? "Catch 50,000 mosquitoes in total" : "Fange insgesamt 50.000 Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Mosquito God II ⚡" : "Mücken-Gott II ⚡", isEn ? "Catch 100,000 mosquitoes in total" : "Fange insgesamt 100.000 Mücken");
+                break;
+
+            case "total_zigzag_caught":
+                checkAndNotifyAchievement(key, 1, isEn ? "Zigzag Terror I ⚡" : "Zickzack-Schreck I ⚡", isEn ? "Catch 1 zigzag mosquito" : "Fange eine Zickzack-Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Zigzag Terror II ⚡" : "Zickzack-Schreck II ⚡", isEn ? "Catch 5 zigzag mosquitoes" : "Fange 5 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Zigzag Terror III ⚡" : "Zickzack-Schreck III ⚡", isEn ? "Catch 10 zigzag mosquitoes" : "Fange 10 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Zigzag Hunter I ⚡" : "Zickzack-Jäger I ⚡", isEn ? "Catch 50 zigzag mosquitoes" : "Fange 50 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Zigzag Hunter II ⚡" : "Zickzack-Jäger II ⚡", isEn ? "Catch 100 zigzag mosquitoes" : "Fange 100 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Zigzag Master I ⚡" : "Zickzack-Meister I ⚡", isEn ? "Catch 500 zigzag mosquitoes" : "Fange 500 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Zigzag Master II ⚡" : "Zickzack-Meister II ⚡", isEn ? "Catch 1,000 zigzag mosquitoes" : "Fange 1.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Zigzag Conqueror ⚡" : "Zickzack-Bezwinger ⚡", isEn ? "Catch 5,000 zigzag mosquitoes" : "Fange 5.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Zigzag Titan ⚡" : "Zickzack-Titan ⚡", isEn ? "Catch 10,000 zigzag mosquitoes" : "Fange 10.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Zigzag God I ⚡" : "Zickzack-Gott I ⚡", isEn ? "Catch 50,000 zigzag mosquitoes" : "Fange 50.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Zigzag God II ⚡" : "Zickzack-Gott II ⚡", isEn ? "Catch 100,000 zigzag mosquitoes" : "Fange 100.000 Zickzack-Mücken");
+                break;
+
+            case "total_panzer_caught":
+                checkAndNotifyAchievement(key, 1, isEn ? "Armor Breaker I 🛡️" : "Panzer-Knacker I 🛡️", isEn ? "Catch 1 armored mosquito" : "Fange ein Panzer-Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Armor Breaker II 🛡️" : "Panzer-Knacker II 🛡️", isEn ? "Catch 5 armored mosquitoes" : "Fange 5 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Armor Breaker III 🛡️" : "Panzer-Knacker III 🛡️", isEn ? "Catch 10 armored mosquitoes" : "Fange 10 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Armor Hunter I 🛡️" : "Panzer-Jäger I 🛡️", isEn ? "Catch 50 armored mosquitoes" : "Fange 50 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Armor Hunter II 🛡️" : "Panzer-Jäger II 🛡️", isEn ? "Catch 100 armored mosquitoes" : "Fange 100 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Armor Master I 🛡️" : "Panzer-Meister I 🛡️", isEn ? "Catch 500 armored mosquitoes" : "Fange 500 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Armor Master II 🛡️" : "Panzer-Meister II 🛡️", isEn ? "Catch 1,000 armored mosquitoes" : "Fange 1.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Armor Destroyer 🛡️" : "Panzer-Zerstörer 🛡️", isEn ? "Catch 5,000 armored mosquitoes" : "Fange 5.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Armor Titan 🛡️" : "Panzer-Titan 🛡️", isEn ? "Catch 10,000 armored mosquitoes" : "Fange 10.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Armor God I 🛡️" : "Panzer-Gott I 🛡️", isEn ? "Catch 50,000 armored mosquitoes" : "Fange 50.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Armor God II 🛡️" : "Panzer-Gott II 🛡️", isEn ? "Catch 100,000 armored mosquitoes" : "Fange 100.000 Panzer-Mücken");
+                break;
+
+            case "total_bosses_defeated":
+                checkAndNotifyAchievement(key, 1, isEn ? "Queen Slayer I 👑" : "Königinnenmörder I 👑", isEn ? "Defeat 1 boss queen" : "Besiege 1 Boss-Königin");
+                checkAndNotifyAchievement(key, 5, isEn ? "Queen Slayer II 👑" : "Königinnenmörder II 👑", isEn ? "Defeat 5 boss queens" : "Besiege 5 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 10, isEn ? "Queen Slayer III 👑" : "Königinnenmörder III 👑", isEn ? "Defeat 10 boss queens" : "Besiege 10 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 50, isEn ? "Monarch Downfall 👑" : "Monrach-Sturz 👑", isEn ? "Defeat 50 boss queens" : "Besiege 50 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 100, isEn ? "Kingdom Nightmare 🏰" : "Königreichs-Albtraum 🏰", isEn ? "Defeat 100 boss queens" : "Besiege 100 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 500, isEn ? "Empress Conqueror 🔱" : "Kaiserinnen-Bezwinger 🔱", isEn ? "Defeat 500 boss queens" : "Besiege 500 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Throne Destroyer 💥" : "Thron-Zerstörer 💥", isEn ? "Defeat 1,000 boss queens" : "Besiege 1.000 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Ruler Conqueror 🔱" : "Herrscher-Bezwinger 🔱", isEn ? "Defeat 5,000 boss queens" : "Besiege 5.000 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Queen God I 🌌" : "Königinnen-Gott I 🌌", isEn ? "Defeat 10,000 boss queens" : "Besiege 10.000 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Queen God II 🌌" : "Königinnen-Gott II 🌌", isEn ? "Defeat 50,000 boss queens" : "Besiege 50.000 Boss-Königinnen");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Queen Legend 🌟" : "Königinnen-Legende 🌟", isEn ? "Defeat 100,000 boss queens" : "Besiege 100.000 Boss-Königinnen");
+                break;
+
+            case "total_mutated_bosses_defeated":
+                checkAndNotifyAchievement(key, 1, isEn ? "Mutant Slayer I 🌟" : "Mutierten-Schreck I 🌟", isEn ? "Defeat 1 mutated queen" : "Besiege 1 mutierte Königin");
+                checkAndNotifyAchievement(key, 5, isEn ? "Mutant Slayer II 🌟" : "Mutierten-Schreck II 🌟", isEn ? "Defeat 5 mutated queens" : "Besiege 5 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 10, isEn ? "Mutant Slayer III 🌟" : "Mutierten-Schreck III 🌟", isEn ? "Defeat 10 mutated queens" : "Besiege 10 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 50, isEn ? "Mutation Tamer 🌟" : "Mutationen-Bändiger 🌟", isEn ? "Defeat 50 mutated queens" : "Besiege 50 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 100, isEn ? "Mutation Master 🌟" : "Mutations-Meister 🌟", isEn ? "Defeat 100 mutated queens" : "Besiege 100 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 500, isEn ? "Mutation Exterminator 🌟" : "Mutations-Exterminator 🌟", isEn ? "Defeat 500 mutated queens" : "Besiege 500 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Mutation Terror 🌟" : "Mutations-Schreck 🌟", isEn ? "Defeat 1,000 mutated queens" : "Besiege 1.000 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Mutation Eradicator 🌟" : "Mutations-Vernichter 🌟", isEn ? "Defeat 5,000 mutated queens" : "Besiege 5.000 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Mutation Conqueror 🌟" : "Mutations-Bezwinger 🌟", isEn ? "Defeat 10,000 mutated queens" : "Besiege 10.000 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Mutation Giant 🌟" : "Mutations-Gigant 🌟", isEn ? "Defeat 50,000 mutated queens" : "Besiege 50.000 mutierte Königinnen");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Mutation Legend 🌟" : "Mutations-Legende 🌟", isEn ? "Defeat 100,000 mutated queens" : "Besiege 100.000 mutierte Königinnen");
+                break;
+
+            case "total_golden_caught":
+                checkAndNotifyAchievement(key, 7, isEn ? "Lucky One I ⭐" : "Glückspilz I ⭐", isEn ? "Catch 7 golden mosquitoes" : "Fange 7 goldene Mücken");
+                checkAndNotifyAchievement(key, 77, isEn ? "Lucky One II ⭐" : "Glückspilz II ⭐", isEn ? "Catch 77 golden mosquitoes" : "Fange 77 goldene Mücken");
+                checkAndNotifyAchievement(key, 777, isEn ? "Gold Digger 🌟" : "Goldsucher 🌟", isEn ? "Catch 777 golden mosquitoes" : "Fange 777 goldene Mücken");
+                checkAndNotifyAchievement(key, 7777, isEn ? "Gold Rush 💰" : "Goldrausch 💰", isEn ? "Catch 7,777 golden mosquitoes" : "Fange 7.777 goldene Mücken");
+                checkAndNotifyAchievement(key, 77777, isEn ? "Midas Touch 👑" : "Midas-Hand 👑", isEn ? "Catch 77,777 golden mosquitoes" : "Fange 77.777 goldene Mücken");
+                break;
+
+            case "total_ants_caught":
+                checkAndNotifyAchievement(key, 1, isEn ? "Ant Terror I 🐜" : "Ameisen-Schreck I 🐜", isEn ? "Hit 1 ant" : "Erwische eine Ameise");
+                checkAndNotifyAchievement(key, 5, isEn ? "Ant Terror II 🐜" : "Ameisen-Schreck II 🐜", isEn ? "Hit 5 ants" : "Erwische 5 Ameisen");
+                checkAndNotifyAchievement(key, 10, isEn ? "Ant Terror III 🐜" : "Ameisen-Schreck III 🐜", isEn ? "Hit 10 ants" : "Erwische 10 Ameisen");
+                checkAndNotifyAchievement(key, 50, isEn ? "Ant Tamer I 🐜" : "Ameisenbändiger I 🐜", isEn ? "Hit 50 ants" : "Erwische 50 Ameisen");
+                checkAndNotifyAchievement(key, 100, isEn ? "Ant Tamer II 🐜" : "Ameisenbändiger II 🐜", isEn ? "Hit 100 ants" : "Erwische 100 Ameisen");
+                checkAndNotifyAchievement(key, 500, isEn ? "Formicarium Terror I 🐜" : "Formicarium-Schreck I 🐜", isEn ? "Hit 500 ants" : "Erwische 500 Ameisen");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Formicarium Terror II 🐜" : "Formicarium-Schreck II 🐜", isEn ? "Hit 1,000 ants" : "Erwische 1.000 Ameisen");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Ant Destroyer 🐜" : "Ameisen-Zerstörer 🐜", isEn ? "Hit 5,000 ants" : "Erwische 5.000 Ameisen");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Ant Titan 🐜" : "Ameisen-Titan 🐜", isEn ? "Hit 10,000 ants" : "Erwische 10.000 Ameisen");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Ant God I 🐜" : "Ameisen-Gott I 🐜", isEn ? "Hit 50,000 ants" : "Erwische 50.000 Ameisen");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Ant God II 🐜" : "Ameisen-Gott II 🐜", isEn ? "Hit 100,000 ants" : "Erwische 100.000 Ameisen");
+                break;
+
+            case "total_giant_ants_caught":
+                checkAndNotifyAchievement(key, 1, isEn ? "Giant Ant First Contact 💥" : "Großameisen-Erstkontakt 💥", isEn ? "Hit 1 giant ant" : "Erwische deine 1. Großameise");
+                checkAndNotifyAchievement(key, 5, isEn ? "Giant Ant Hunter I 💥" : "Großameisen-Jäger I 💥", isEn ? "Hit 5 giant ants" : "Erwische 5 Großameisen");
+                checkAndNotifyAchievement(key, 10, isEn ? "Giant Ant Hunter II 💥" : "Großameisen-Jäger II 💥", isEn ? "Hit 10 giant ants" : "Erwische 10 Großameisen");
+                checkAndNotifyAchievement(key, 50, isEn ? "Giant Ant Tamer 💥" : "Großameisen-Bändiger 💥", isEn ? "Hit 50 giant ants" : "Erwische 50 Großameisen");
+                checkAndNotifyAchievement(key, 100, isEn ? "Giant Ant Master 💥" : "Großameisen-Meister 💥", isEn ? "Hit 100 giant ants" : "Erwische 100 Großameisen");
+                checkAndNotifyAchievement(key, 500, isEn ? "Giant Ant Exterminator 💥" : "Großameisen-Exterminator 💥", isEn ? "Hit 500 giant ants" : "Erwische 500 Großameisen");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Giant Ant Terror 💥" : "Großameisen-Schreck 💥", isEn ? "Hit 1,000 giant ants" : "Erwische 1.000 Großameisen");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Giant Ant Eradicator 💥" : "Großameisen-Vernichter 💥", isEn ? "Hit 5,000 giant ants" : "Erwische 5.000 Großameisen");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Giant Ant Conqueror 💥" : "Großameisen-Bezwinger 💥", isEn ? "Hit 10,000 giant ants" : "Erwische 10.000 Großameisen");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Giant Ant Giant 💥" : "Großameisen-Gigant 💥", isEn ? "Hit 50,000 giant ants" : "Erwische 50.000 Großameisen");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Giant Ant Legend 💥" : "Großameisen-Legende 💥", isEn ? "Hit 100,000 giant ants" : "Erwische 100.000 Großameisen");
+                break;
+
+            case "total_games_played":
+                checkAndNotifyAchievement(key, 1, isEn ? "First Round 🎮" : "Erste Runde 🎮", isEn ? "Play your first round" : "Spiele deine erste Runde");
+                checkAndNotifyAchievement(key, 5, isEn ? "Warmed Up 🎮" : "Warmgespielt 🎮", isEn ? "Play 5 rounds" : "Spiele 5 Runden");
+                checkAndNotifyAchievement(key, 10, isEn ? "Regular I 🎮" : "Stammgast I 🎮", isEn ? "Play 10 rounds" : "Spiele 10 Runden");
+                checkAndNotifyAchievement(key, 50, isEn ? "Regular II 🎮" : "Stammgast II 🎮", isEn ? "Play 50 rounds" : "Spiele 50 Runden");
+                checkAndNotifyAchievement(key, 100, isEn ? "Regular III 🎮" : "Stammgast III 🎮", isEn ? "Play 100 rounds" : "Spiele 100 Runden");
+                checkAndNotifyAchievement(key, 500, isEn ? "Frequent Player I 🎮" : "Dauerspieler I 🎮", isEn ? "Play 500 rounds" : "Spiele 500 Runden");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Frequent Player II 🎮" : "Dauerspieler II 🎮", isEn ? "Play 1,000 rounds" : "Spiele 1.000 Runden");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Addicted 🎮" : "Suchtgefahr 🎮", isEn ? "Play 5,000 rounds" : "Spiele 5.000 Runden");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Veteran Status 🎮" : "Veteran-Status 🎮", isEn ? "Play 10,000 rounds" : "Spiele 10.000 Runden");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Game Legend I 🎮" : "Spiele-Legende I 🎮", isEn ? "Play 50,000 rounds" : "Spiele 50.000 Runden");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Game Legend II 🎮" : "Spiele-Legende II 🎮", isEn ? "Play 100,000 rounds" : "Spiele 100.000 Runden");
+                break;
+
+            case "total_playtime_seconds":
+                checkAndNotifyAchievement(key, 3600, isEn ? "Endurance Runner ⏱️" : "Ausdauer-Läufer ⏱️", isEn ? "Reach 1 hour playtime" : "Erreiche 1 Stunde Spielzeit");
+                checkAndNotifyAchievement(key, 43200, isEn ? "Night Shift 🌙" : "Nachtschicht 🌙", isEn ? "Reach 12 hours playtime" : "Erreiche 12 Stunden Spielzeit");
+                checkAndNotifyAchievement(key, 86400, isEn ? "Day's Work ☀️" : "Tageswerk ☀️", isEn ? "Reach 1 day playtime" : "Erreiche 1 Tag Spielzeit");
+                checkAndNotifyAchievement(key, 604800, isEn ? "Weekly Hero 📅" : "Wochen-Hero 📅", isEn ? "Reach 7 days playtime" : "Erreiche 7 Tage Spielzeit");
+                checkAndNotifyAchievement(key, 2678400, isEn ? "Monthly Master 🗓️" : "Monats-Meister 🗓️", isEn ? "Reach 1 month playtime" : "Erreiche 1 Monat Spielzeit");
+                checkAndNotifyAchievement(key, 31536000, isEn ? "Yearly Legend 🏆" : "Jahres-Legende 🏆", isEn ? "Reach 1 year playtime" : "Erreiche 1 Jahr Spielzeit");
+                break;
+
+            case "total_powerup_slow":
+                checkAndNotifyAchievement(key, 1, isEn ? "Icicle I ❄️" : "Eiszapfen I ❄️", isEn ? "Collect 1 slow power-up" : "Sammle ein Verlangsamung-Power-Up");
+                checkAndNotifyAchievement(key, 5, isEn ? "Icicle II ❄️" : "Eiszapfen II ❄️", isEn ? "Collect 5 slow power-ups" : "Sammle 5 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 10, isEn ? "Icicle III ❄️" : "Eiszapfen III ❄️", isEn ? "Collect 10 slow power-ups" : "Sammle 10 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 50, isEn ? "Frost Master I ❄️" : "Frost-Meister I ❄️", isEn ? "Collect 50 slow power-ups" : "Sammle 50 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 100, isEn ? "Frost Master II ❄️" : "Frost-Meister II ❄️", isEn ? "Collect 100 slow power-ups" : "Sammle 100 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 500, isEn ? "Ice Age King I ❄️" : "Eiszeit-König I ❄️", isEn ? "Collect 500 slow power-ups" : "Sammle 500 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Ice Age King II ❄️" : "Eiszeit-König II ❄️", isEn ? "Collect 1,000 slow power-ups" : "Sammle 1.000 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Glacier God ❄️" : "Gletscher-Gott ❄️", isEn ? "Collect 5,000 slow power-ups" : "Sammle 5.000 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Absolute Zero I ❄️" : "Absoluter Nullpunkt I ❄️", isEn ? "Collect 10,000 slow power-ups" : "Sammle 10.000 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Absolute Zero II ❄️" : "Absoluter Nullpunkt II ❄️", isEn ? "Collect 50,000 slow power-ups" : "Sammle 50.000 Verlangsamung-Power-Ups");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Frost Legend ❄️" : "Frost-Legende ❄️", isEn ? "Collect 100,000 slow power-ups" : "Sammle 100.000 Verlangsamung-Power-Ups");
+                break;
+
+            case "total_powerup_time":
+                checkAndNotifyAchievement(key, 1, isEn ? "Time Gain I ⏱️" : "Zeitgewinn I ⏱️", isEn ? "Collect 1 time bonus power-up" : "Sammle ein Zeit-Bonus-Power-Up");
+                checkAndNotifyAchievement(key, 5, isEn ? "Time Gain II ⏱️" : "Zeitgewinn II ⏱️", isEn ? "Collect 5 time bonus power-ups" : "Sammle 5 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 10, isEn ? "Time Gain III ⏱️" : "Zeitgewinn III ⏱️", isEn ? "Collect 10 time bonus power-ups" : "Sammle 10 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 50, isEn ? "Clockmaker I ⏱️" : "Uhrmacher I ⏱️", isEn ? "Collect 50 time bonus power-ups" : "Sammle 50 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 100, isEn ? "Clockmaker II ⏱️" : "Uhrmacher II ⏱️", isEn ? "Collect 100 time bonus power-ups" : "Sammle 100 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 500, isEn ? "Time Guardian I ⏱️" : "Zeitwächter I ⏱️", isEn ? "Collect 500 time bonus power-ups" : "Sammle 500 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Time Guardian II ⏱️" : "Zeitwächter II ⏱️", isEn ? "Collect 1,000 time bonus power-ups" : "Sammle 1.000 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Chronos Conqueror ⏱️" : "Chronos-Bezwinger ⏱️", isEn ? "Collect 5,000 time bonus power-ups" : "Sammle 5.000 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Ruler of Time ⏱️" : "Zeit-Herrscher ⏱️", isEn ? "Collect 10,000 time bonus power-ups" : "Sammle 10.000 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Eternity I ⏱️" : "Ewigkeit I ⏱️", isEn ? "Collect 50,000 time bonus power-ups" : "Sammle 50.000 Zeit-Bonus-Power-Ups");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Eternity II ⏱️" : "Ewigkeit II ⏱️", isEn ? "Collect 100,000 time bonus power-ups" : "Sammle 100.000 Zeit-Bonus-Power-Ups");
+                break;
+
+            case "total_powerup_double_score":
+                checkAndNotifyAchievement(key, 1, isEn ? "Double Win I ⭐" : "Doppelter Gewinn I ⭐", isEn ? "Collect 1 score doubler power-up" : "Sammle ein Punkte-Doppler-Power-Up");
+                checkAndNotifyAchievement(key, 5, isEn ? "Double Win II ⭐" : "Doppelter Gewinn II ⭐", isEn ? "Collect 5 score doubler power-ups" : "Sammle 5 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 10, isEn ? "Double Win III ⭐" : "Doppelter Gewinn III ⭐", isEn ? "Collect 10 score doubler power-ups" : "Sammle 10 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 50, isEn ? "Point Collector I ⭐" : "Punkte-Sammler I ⭐", isEn ? "Collect 50 score doubler power-ups" : "Sammle 50 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 100, isEn ? "Point Collector II ⭐" : "Punkte-Sammler II ⭐", isEn ? "Collect 100 score doubler power-ups" : "Sammle 100 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 500, isEn ? "Point Tycoon I ⭐" : "Punkte-Magnat I ⭐", isEn ? "Collect 500 score doubler power-ups" : "Sammle 500 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Point Tycoon II ⭐" : "Punkte-Magnat II ⭐", isEn ? "Collect 1,000 score doubler power-ups" : "Sammle 1.000 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Point Millionaire ⭐" : "Punkte-Millionär ⭐", isEn ? "Collect 5,000 score doubler power-ups" : "Sammle 5.000 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Point Titan ⭐" : "Punkte-Titan ⭐", isEn ? "Collect 10,000 score doubler power-ups" : "Sammle 10.000 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Point God I ⭐" : "Punkte-Gott I ⭐", isEn ? "Collect 50,000 score doubler power-ups" : "Sammle 50.000 Punkte-Doppler-Power-Ups");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Point God II ⭐" : "Punkte-Gott II ⭐", isEn ? "Collect 100,000 score doubler power-ups" : "Sammle 100.000 Punkte-Doppler-Power-Ups");
+                break;
+
+            case "total_powerup_mystery":
+                checkAndNotifyAchievement(key, 1, isEn ? "Mystery Bag I ❓" : "Wundertüte I ❓", isEn ? "Collect 1 mystery power-up" : "Sammle ein Mystery-Power-Up");
+                checkAndNotifyAchievement(key, 5, isEn ? "Mystery Bag II ❓" : "Wundertüte II ❓", isEn ? "Collect 5 mystery power-ups" : "Sammle 5 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 10, isEn ? "Mystery Bag III ❓" : "Wundertüte III ❓", isEn ? "Collect 10 mystery power-ups" : "Sammle 10 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 50, isEn ? "Wonder Finder I ❓" : "Wunder-Finder I ❓", isEn ? "Collect 50 mystery power-ups" : "Sammle 50 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 100, isEn ? "Wonder Finder II ❓" : "Wunder-Finder II ❓", isEn ? "Collect 100 mystery power-ups" : "Sammle 100 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 500, isEn ? "Mystery Master I ❓" : "Mystery-Meister I ❓", isEn ? "Collect 500 mystery power-ups" : "Sammle 500 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Mystery Master II ❓" : "Mystery-Meister II ❓", isEn ? "Collect 1,000 mystery power-ups" : "Sammle 1.000 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Wonder Conqueror ❓" : "Wunder-Bezwinger ❓", isEn ? "Collect 5,000 mystery power-ups" : "Sammle 5.000 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Mystery Titan ❓" : "Mystery-Titan ❓", isEn ? "Collect 10,000 mystery power-ups" : "Sammle 10.000 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Mystery God ❓" : "Mystery-Gott ❓", isEn ? "Collect 50,000 mystery power-ups" : "Sammle 50.000 Mystery-Power-Ups");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Mystery Legend ❓" : "Mystery-Legende ❓", isEn ? "Collect 100,000 mystery power-ups" : "Sammle 100.000 Mystery-Power-Ups");
+                break;
+
+            case "total_debuff_shock":
+                checkAndNotifyAchievement(key, 1, isEn ? "Electrified I ⚡" : "Unter Strom I ⚡", isEn ? "Survive 1 shock debuff" : "Überlebe einen Schock-Debuff");
+                checkAndNotifyAchievement(key, 5, isEn ? "Electrified II ⚡" : "Unter Strom II ⚡", isEn ? "Survive 5 shock debuffs" : "Überlebe 5 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 10, isEn ? "Electrified III ⚡" : "Unter Strom III ⚡", isEn ? "Survive 10 shock debuffs" : "Überlebe 10 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 50, isEn ? "Lightning Rod I ⚡" : "Blitzableiter I ⚡", isEn ? "Survive 50 shock debuffs" : "Überlebe 50 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 100, isEn ? "Lightning Rod II ⚡" : "Blitzableiter II ⚡", isEn ? "Survive 100 shock debuffs" : "Überlebe 100 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 500, isEn ? "High Voltage I ⚡" : "Hochspannung I ⚡", isEn ? "Survive 500 shock debuffs" : "Überlebe 500 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 1000, isEn ? "High Voltage II ⚡" : "Hochspannung II ⚡", isEn ? "Survive 1,000 shock debuffs" : "Überlebe 1.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Electro Master ⚡" : "Elektro-Meister ⚡", isEn ? "Survive 5,000 shock debuffs" : "Überlebe 5.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Storm Conqueror ⚡" : "Sturm-Bezwinger ⚡", isEn ? "Survive 10,000 shock debuffs" : "Überlebe 10.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Thor Survivor I ⚡" : "Thor-Überlebender I ⚡", isEn ? "Survive 50,000 shock debuffs" : "Überlebe 50.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Thor Survivor II ⚡" : "Thor-Überlebender II ⚡", isEn ? "Survive 100,000 shock debuffs" : "Überlebe 100.000 Schock-Debuffs");
+                break;
+
+            case "total_debuff_no_score":
+                checkAndNotifyAchievement(key, 1, isEn ? "Zero Round I ❌" : "Nullrunde I ❌", isEn ? "Suffer 1 no-score debuff" : "Erleide ein Keine-Punkte-Debuff");
+                checkAndNotifyAchievement(key, 5, isEn ? "Zero Round II ❌" : "Nullrunde II ❌", isEn ? "Suffer 5 no-score debuffs" : "Erleide 5 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 10, isEn ? "Zero Round III ❌" : "Nullrunde III ❌", isEn ? "Suffer 10 no-score debuffs" : "Erleide 10 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 50, isEn ? "Unlucky One I ❌" : "Pechvogel I ❌", isEn ? "Suffer 50 no-score debuffs" : "Erleide 50 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 100, isEn ? "Unlucky One II ❌" : "Pechvogel II ❌", isEn ? "Suffer 100 no-score debuffs" : "Erleide 100 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 500, isEn ? "Stoic I ❌" : "Stoiker I ❌", isEn ? "Suffer 500 no-score debuffs" : "Erleide 500 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Stoic II ❌" : "Stoiker II ❌", isEn ? "Suffer 1,000 no-score debuffs" : "Erleide 1.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Unimpressed ❌" : "Unbeeindruckt ❌", isEn ? "Suffer 5,000 no-score debuffs" : "Erleide 5.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Iron Will ❌" : "Eiserner Wille ❌", isEn ? "Suffer 10,000 no-score debuffs" : "Erleide 10.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Bad Luck Legend I ❌" : "Pech-Legende I ❌", isEn ? "Suffer 50,000 no-score debuffs" : "Erleide 50.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Bad Luck Legend II ❌" : "Pech-Legende II ❌", isEn ? "Suffer 100,000 no-score debuffs" : "Erleide 100.000 Keine-Punkte-Debuffs");
+                break;
+
+            case "total_debuff_darkness":
+                checkAndNotifyAchievement(key, 1, isEn ? "In the Dark I 🌑" : "Im Dunkeln I 🌑", isEn ? "Suffer 1 lights-out debuff" : "Erleide ein Licht-Aus-Debuff");
+                checkAndNotifyAchievement(key, 5, isEn ? "In the Dark II 🌑" : "Im Dunkeln II 🌑", isEn ? "Suffer 5 lights-out debuffs" : "Erleide 5 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 10, isEn ? "In the Dark III 🌑" : "Im Dunkeln III 🌑", isEn ? "Suffer 10 lights-out debuffs" : "Erleide 10 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 50, isEn ? "Night Watchman I 🌑" : "Nachtwächter I 🌑", isEn ? "Suffer 50 lights-out debuffs" : "Erleide 50 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 100, isEn ? "Night Watchman II 🌑" : "Nachtwächter II 🌑", isEn ? "Suffer 100 lights-out debuffs" : "Erleide 100 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 500, isEn ? "Shadow Runner I 🌑" : "Schattenläufer I 🌑", isEn ? "Suffer 500 lights-out debuffs" : "Erleide 500 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Shadow Runner II 🌑" : "Schattenläufer II 🌑", isEn ? "Suffer 1,000 lights-out debuffs" : "Erleide 1.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Darkness Master 🌑" : "Finsternis-Meister 🌑", isEn ? "Suffer 5,000 lights-out debuffs" : "Erleide 5.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Night King 🌑" : "Nacht-König 🌑", isEn ? "Suffer 10,000 lights-out debuffs" : "Erleide 10.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Darkness God I 🌑" : "Finsternis-Gott I 🌑", isEn ? "Suffer 50,000 lights-out debuffs" : "Erleide 50.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Darkness God II 🌑" : "Finsternis-Gott II 🌑", isEn ? "Suffer 100,000 lights-out debuffs" : "Erleide 100.000 Licht-Aus-Debuffs");
+                break;
+
+            case "total_normal_points":
+                checkAndNotifyAchievement(key, 1, isEn ? "Normal Points I 🏆" : "Normal-Punkte I 🏆", isEn ? "Collect 1 point in total in Normal Mode" : "Sammle insgesamt einen Punkt im Normal-Modus");
+                checkAndNotifyAchievement(key, 5, isEn ? "Normal Points II 🏆" : "Normal-Punkte II 🏆", isEn ? "Collect 5 points in total in Normal Mode" : "Sammle insgesamt 5 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 10, isEn ? "Normal Points III 🏆" : "Normal-Punkte III 🏆", isEn ? "Collect 10 points in total in Normal Mode" : "Sammle insgesamt 10 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 50, isEn ? "Normal Points IV 🏆" : "Normal-Punkte IV 🏆", isEn ? "Collect 50 points in total in Normal Mode" : "Sammle insgesamt 50 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 100, isEn ? "Normal Collector I 🏆" : "Normal-Sammler I 🏆", isEn ? "Collect 100 points in total in Normal Mode" : "Sammle insgesamt 100 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 500, isEn ? "Normal Collector II 🏆" : "Normal-Sammler II 🏆", isEn ? "Collect 500 points in total in Normal Mode" : "Sammle insgesamt 500 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Normal Treasurer I 🏆" : "Normal-Schatzmeister I 🏆", isEn ? "Collect 1,000 points in total in Normal Mode" : "Sammle insgesamt 1.000 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Normal Treasurer II 🏆" : "Normal-Schatzmeister II 🏆", isEn ? "Collect 5,000 points in total in Normal Mode" : "Sammle insgesamt 5.000 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Normal Mogul I 🏆" : "Normal-Mogul I 🏆", isEn ? "Collect 10,000 points in total in Normal Mode" : "Sammle insgesamt 10.000 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Normal Mogul II 🏆" : "Normal-Mogul II 🏆", isEn ? "Collect 50,000 points in total in Normal Mode" : "Sammle insgesamt 50.000 Punkte im Normal-Modus");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Normal Legend 🏆" : "Normal-Legende 🏆", isEn ? "Collect 100,000 points in total in Normal Mode" : "Sammle insgesamt 100.000 Punkte im Normal-Modus");
+                break;
+
+            case "total_blitz_points":
+                checkAndNotifyAchievement(key, 1, isEn ? "Blitz Points I ⚡" : "Blitz-Punkte I ⚡", isEn ? "Collect 1 point in total in Blitz Mode" : "Sammle insgesamt einen Punkt im Blitz-Modus");
+                checkAndNotifyAchievement(key, 5, isEn ? "Blitz Points II ⚡" : "Blitz-Punkte II ⚡", isEn ? "Collect 5 points in total in Blitz Mode" : "Sammle insgesamt 5 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 10, isEn ? "Blitz Points III ⚡" : "Blitz-Punkte III ⚡", isEn ? "Collect 10 points in total in Blitz Mode" : "Sammle insgesamt 10 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 50, isEn ? "Blitz Points IV ⚡" : "Blitz-Punkte IV ⚡", isEn ? "Collect 50 points in total in Blitz Mode" : "Sammle insgesamt 50 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 100, isEn ? "Blitz Collector I ⚡" : "Blitz-Sammler I ⚡", isEn ? "Collect 100 points in total in Blitz Mode" : "Sammle insgesamt 100 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 500, isEn ? "Blitz Collector II ⚡" : "Blitz-Sammler II ⚡", isEn ? "Collect 500 points in total in Blitz Mode" : "Sammle insgesamt 500 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Blitz Treasurer I ⚡" : "Blitz-Schatzmeister I ⚡", isEn ? "Collect 1,000 points in total in Blitz Mode" : "Sammle insgesamt 1.000 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Blitz Treasurer II ⚡" : "Blitz-Schatzmeister II ⚡", isEn ? "Collect 5,000 points in total in Blitz Mode" : "Sammle insgesamt 5.000 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Blitz Mogul I ⚡" : "Blitz-Mogul I ⚡", isEn ? "Collect 10,000 points in total in Blitz Mode" : "Sammle insgesamt 10.000 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Blitz Mogul II ⚡" : "Blitz-Mogul II ⚡", isEn ? "Collect 50,000 points in total in Blitz Mode" : "Sammle insgesamt 50.000 Punkte im Blitz-Modus");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Blitz Legend ⚡" : "Blitz-Legende ⚡", isEn ? "Collect 100,000 points in total in Blitz Mode" : "Sammle insgesamt 100.000 Punkte im Blitz-Modus");
+                break;
+
+            case "total_endless_points":
+                checkAndNotifyAchievement(key, 1, isEn ? "Endless Points I 🏰" : "Endlos-Punkte I 🏰", isEn ? "Collect 1 point in total in Endless Mode" : "Sammle insgesamt einen Punkt im Endlos-Modus");
+                checkAndNotifyAchievement(key, 5, isEn ? "Endless Points II 🏰" : "Endlos-Punkte II 🏰", isEn ? "Collect 5 points in total in Endless Mode" : "Sammle insgesamt 5 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 10, isEn ? "Endless Points III 🏰" : "Endlos-Punkte III 🏰", isEn ? "Collect 10 points in total in Endless Mode" : "Sammle insgesamt 10 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 50, isEn ? "Endless Points IV 🏰" : "Endlos-Punkte IV 🏰", isEn ? "Collect 50 points in total in Endless Mode" : "Sammle insgesamt 50 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 100, isEn ? "Endless Collector I 🏰" : "Endlos-Sammler I 🏰", isEn ? "Collect 100 points in total in Endless Mode" : "Sammle insgesamt 100 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 500, isEn ? "Endless Collector II 🏰" : "Endlos-Sammler II 🏰", isEn ? "Collect 500 points in total in Endless Mode" : "Sammle insgesamt 500 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Endless Treasurer I 🏰" : "Endlos-Schatzmeister I 🏰", isEn ? "Collect 1,000 points in total in Endless Mode" : "Sammle insgesamt 1.000 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Endless Treasurer II 🏰" : "Endlos-Schatzmeister II 🏰", isEn ? "Collect 5,000 points in total in Endless Mode" : "Sammle insgesamt 5.000 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Endless Mogul I 🏰" : "Endlos-Mogul I 🏰", isEn ? "Collect 10,000 points in total in Endless Mode" : "Sammle insgesamt 10.000 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Endless Mogul II 🏰" : "Endlos-Mogul II 🏰", isEn ? "Collect 50,000 points in total in Endless Mode" : "Sammle insgesamt 50.000 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Endless Legend 🏰" : "Endlos-Legende 🏰", isEn ? "Collect 100,000 points in total in Endless Mode" : "Sammle insgesamt 100.000 Punkte im Endlos-Modus");
+                break;
+        }
+    }
+
+    private void checkAndNotifyAchievement(String statKey, int milestone, String title, String desc) {
+        SharedPreferences prefs = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
+        int currentVal = prefs.getInt(statKey, 0);
+
+        String notifiedKey = "ach_notified_" + statKey + "_" + milestone;
+        boolean alreadyNotified = prefs.getBoolean(notifiedKey, false);
+
+        if (currentVal >= milestone && !alreadyNotified) {
+            prefs.edit().putBoolean(notifiedKey, true).apply();
+            showAchievementPopup(title, desc);
+        }
+    }
+
+    private void saveEndlessGame() {
+        if (!isEndlessMode) {
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences("EndlessSavePrefs", MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putInt("endless_saved_level", currentLevelNum);
+        editor.putInt("endless_saved_score", currentScore);
+        editor.putInt("endless_saved_target", targetScore);
+        editor.putInt("endless_saved_total", totalRunScore);
+        editor.apply();
+
+        // Automatisches Backup im Hintergrund ausführen
+        AutoBackupManager.performAutoBackup(this);
+    }
+
+    // Startet oder setzt des Endlos-Gameplay fort
+    private void startEndlessGameplay() {
+        isEndlessMode = true;
+        baseSpeed = 6.0f;
+        maxMosquitos = 4;
+
+        setupLevel();
+
+        // Timer und Zeitbalken im Endlos-Modus ausblenden
+        if (progressTime != null) {
+            progressTime.setVisibility(View.GONE);
+        }
+        if (tvTimeDisplay != null) {
+            tvTimeDisplay.setVisibility(View.GONE);
+        }
+
+        // Fortschrittsbalken im Endlos-Modus wegen des dicken Rahmens nach oben versetzen
+        if (progressLevel != null) {
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) progressLevel.getLayoutParams();
+            params.bottomMargin = (int) (24 * getResources().getDisplayMetrics().density); // 24dp Abstand zum unteren Rand
+            progressLevel.setLayoutParams(params);
+        }
+
+        // Spielfeld bereinigen und Mücken starten
+        // (areaWidth/areaHeight sind bereits im gamePlayArea.post()-Block in onCreate gesetzt)
+        if (gamePlayArea != null) {
+            gamePlayArea.removeAllViews();
+        }
+        activeMosquitos.clear();
+        activePowerUps.clear();
+
+        for (int i = 0; i < maxMosquitos; i++) {
+            spawnMuecke();
+        }
+
+        lastFrameTimeNanos = 0;
+        fpsCounter = 0;
+
+        Choreographer.getInstance().removeFrameCallback(frameCallback);
+        Choreographer.getInstance().postFrameCallback(frameCallback);
+
+        startTimer(); // Greift im Endlos-Modus und hält den Timer sicher an
+    }
+
+    private void saveNormalGame() {
+        if (isBlitzMode || isEndlessMode) {
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences("NormalSavePrefs", MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putInt("normal_saved_level", currentLevelNum);
+        editor.putInt("normal_saved_score", currentScore);
+        editor.putInt("normal_saved_target", targetScore);
+        editor.putInt("normal_saved_total", totalRunScore);
+        editor.putInt("normal_saved_ants", currentLevelAntHits);
+
+        // Schwierigkeitsgrad abspeichern
+        String currentDiff = getIntent().getStringExtra("DIFFICULTY");
+        if (currentDiff != null) {
+            editor.putString("normal_saved_difficulty", currentDiff);
+        }
+        editor.apply();
+
+        // Automatisches Backup im Hintergrund ausführen
+        AutoBackupManager.performAutoBackup(this);
+    }
+
+    private void saveTop10Highscore(String scoreKey, int newScore) {
+        if (newScore <= 0) {
+            return;
+        }
+
+        // Highscores dauerhaft speichern (Top-10-Liste)
+        SharedPreferences prefs = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
+        String listKey = scoreKey + "_list";
+
+        List<Integer> highscores = new ArrayList<>();
+        String savedString = prefs.getString(listKey, "");
+
+        // 1. Gespeicherte Top-10-Liste einlesen
+        if (!savedString.isEmpty()) {
+            String[] parts = savedString.split(",");
+            for (String part : parts) {
+                try {
+                    highscores.add(Integer.parseInt(part.trim()));
+                } catch (NumberFormatException ignored) {}
+            }
+        } else {
+            // Migration: Falls noch keine Liste existiert, alten Einzel-Highscore übernehmen (z. B. 50 Pkt.)
+            int oldSingleScore = prefs.getInt(scoreKey, 0);
+            if (oldSingleScore > 0) {
+                highscores.add(oldSingleScore);
+            }
+        }
+
+        // 2. Neuen Score hinzufügen, absteigend sortieren & auf maximal 10 Einträge kürzen
+        highscores.add(newScore);
+        Collections.sort(highscores, Collections.reverseOrder());
+
+        if (highscores.size() > 10) {
+            highscores = highscores.subList(0, 10);
+        }
+
+        // 3. Liste als kommagetrennten String zusammensetzen
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < highscores.size(); i++) {
+            sb.append(highscores.get(i));
+            if (i < highscores.size() - 1) {
+                sb.append(",");
+            }
+        }
+
+        // 4. In SharedPreferences speichern (inklusive Update des alten Keys für Abwärtskompatibilität)
+        prefs.edit()
+                .putString(listKey, sb.toString())
+                .putInt(scoreKey, highscores.get(0)) // Platz 1 bleibt auch im alten Key erhalten
+                .apply();
+
+        // Automatisches Backup im Hintergrund ausführen
+        AutoBackupManager.performAutoBackup(this);
+    }
+
+    private int getSafeInt(SharedPreferences prefs, String key, int defaultValue) {
+        try {
+            return prefs.getInt(key, defaultValue);
+        } catch (ClassCastException e) {
+            try {
+                return (int) prefs.getFloat(key, defaultValue);
+            } catch (Exception ex) {
+                return defaultValue;
+            }
+        }
+    }
+
+    private void updateTimeAndLevelStats() {
+        if (currentRunTimeSeconds <= 0) {
+            return;
+        }
+
+        SharedPreferences prefs = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
+
+        // Gesamte Spielzeit aufaddieren
+        int totalTime = getSafeInt(prefs, "total_playtime_seconds", 0);
+        editor.putInt("total_playtime_seconds", totalTime + (int) currentRunTimeSeconds);
+
+        // Längste Spielzeit einer einzelnen Runde prüfen
+        int maxTime = getSafeInt(prefs, "max_playtime_seconds", 0);
+        if (currentRunTimeSeconds > maxTime) {
+            editor.putInt("max_playtime_seconds", (int) currentRunTimeSeconds);
+        }
+
+        // Höchste erreichte Runde prüfen
+        int maxLevel = getSafeInt(prefs, "highest_level_reached", 1);
+        if (currentLevelNum > maxLevel) {
+            editor.putInt("highest_level_reached", currentLevelNum);
+        }
+
+        editor.apply(); // Alle Änderungen werden gemeinsam gespeichert
+
+        // Zähler zurücksetzen
+        currentRunTimeSeconds = 0;
+        runTimeTicks = 0;
+    }
+
+    // Formatiert Millisekunden in das Format M:SS
+    private String formatTimeMs(int millis) {
+        int totalSeconds = millis / 1000;
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
+        return String.format(Locale.getDefault(), "%d:%02d", minutes, seconds);
+    }
+
+    private void animateCatchAndRemove(View view, Runnable onComplete) {
+        if (view == null) {
+            if (onComplete != null) {
+                onComplete.run();
+            }
+            return;
+        }
+
+        // weitere Klicks auf dieselbe Mücke sperren
+        view.setEnabled(false);
+        view.setOnClickListener(null);
+        view.setOnTouchListener(null);
+
+        // Fade-Out + Verkleinerung + 360° Drehung in 220 Millisekunden
+        view.animate()
+                .alpha(0.0f) // Ausfaden
+                .scaleX(0.1f) // auf 10% verkleinern
+                .scaleY(0.1f)
+                .rotationBy(360f) // Um 360 Grad drehen
+                .setDuration(220) // 220 Millisekunden
+                .withEndAction(() -> {
+                    if (gamePlayArea != null) {
+                        gamePlayArea.removeView(view); // Nach der Animationsprozess vom Spielfeld löschen
+                    }
+                    if (onComplete != null) {
+                        onComplete.run(); // Punkte & Logik ausführen
+                    }
+                })
+                .start();
+    }
+
+    // Sanfte Smooth-Fill-Up Animation für den grünen Level-Fortschrittsbalken
+    private void animateProgressLevel(int startProgress, int targetProgress) {
+        if (progressLevel == null) {
+            return;
+        }
+
+        ValueAnimator animator = ValueAnimator.ofInt(startProgress, targetProgress);
+        animator.setDuration(350); // 0,35 Sekunden flüssige Auffüllung
+        animator.setInterpolator(new DecelerateInterpolator());
+        animator.addUpdateListener(animation -> {
+            int val = (int) animation.getAnimatedValue();
+            if (progressLevel != null) {
+                progressLevel.setProgress(val);
+            }
+
+            // Prozentzahl live während der Animation mitzählen lassen (0% bis 100%)
+            if (tvProgressPercentage != null && targetScore > 0) {
+                int percent = (int) Math.min(100, (val * 100L) / targetScore);
+                tvProgressPercentage.setText(percent + "%");
+            }
+
+        });
+        animator.start();
+    }
+
+    // Hilfsmethode zum sanften Blenden zwischen Farben (Rot & Weiß)
+    private int blendColors(int color1, int color2, float ratio) {
+        final float inverseRatio = 1f - ratio;
+        float r = (Color.red(color1) * inverseRatio) + (Color.red(color2) * ratio);
+        float g = (Color.green(color1) * inverseRatio) + (Color.green(color2) * ratio);
+        float b = (Color.blue(color1) * inverseRatio) + (Color.blue(color2) * ratio);
+        return Color.rgb((int) r, (int) g, (int) b);
+    }
+
+    private void animateScoreZoom() {
+        if (tvScore == null) {
+            return;
+        }
+        // Bisherige Animation abbrechen und Reset auf Normalgröße
+        tvScore.animate().cancel();
+        tvScore.setScaleX(1.0f);
+        tvScore.setScaleY(1.0f);
+
+        // Ankerpunkt nach links verschieben (20%), damit der Text nach rechts vergrößert wird und nicht links abgeschnitten wird
+        tvScore.setPivotX(tvScore.getWidth() * 0.2f);
+
+        // Phase 1: In 0,25 Sekunden auf 135% vergrößern (Zoom-In)
+        tvScore.animate()
+                .scaleX(1.35f)
+                .scaleY(1.35f)
+                .setDuration(250)
+                .withEndAction(() -> {
+                    // Phase 2: In 250ms wieder auf Normalgröße zurückschrumpfen (Zoom-Out)
+                    if (tvScore != null) {
+                        tvScore.animate()
+                                .scaleX(1.0f)
+                                .scaleY(1.0f)
+                                .setDuration(250)
+                                .start();
+                    }
+                })
+                .start();
+    }
+
+    // Hilfs-/Universalmethode für den Button-Klick-Zoom-/Skalierungseffekt
+    @SuppressLint("ClickableViewAccessibility")
+    private void applyButtonPressEffect(View button) {
+        if (button == null) {
+            return;
+        }
+        button.setOnTouchListener((v, event) -> {
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    // Beim Drücken leicht verkleinern (93%)
+                    v.animate()
+                            .scaleX(0.93f)
+                            .scaleY(0.93f)
+                            .setDuration(100)
+                            .start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    // Beim Loslassen zurück auf Originalgröße (100%)
+                    v.animate()
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .setDuration(150)
+                            .start();
+                    break;
+            }
+            return false; // Hier ein false, damit setOnClickListender() weiterhin auslöst
+        });
+    }
+
+    private void updateScoreDisplay() {
+        if (tvScore != null) {
+            tvScore.setText(getString(R.string.hud_score, currentScore));
+            animateScoreZoom();
+        }
+        if (tvTotalScore != null) {
+            tvTotalScore.setText(getString(R.string.hud_total, totalRunScore));
+        }
+        if (tvProgressPercentage != null && targetScore > 0) {
+            int percent = (int) Math.min(100, (currentScore * 100L) / targetScore);
+            tvProgressPercentage.setText(percent + "%");
+        }
+
+        if (progressLevel != null) {
+            // Smooth-Fill-Up Animation statt hartem Sprung
+            animateProgressLevel(progressLevel.getProgress(), currentScore);
+        }
+    }
+
+    // Goldene Fade-In / Fade-Out Animation für den Fortschrittsbalken ab 75%
+    private void updateProgressLevelGoldenPulse() {
+        if (progressLevel == null ||targetScore <= 0) {
+            return;
+        }
+        int percent = (int) Math.min(100, (currentScore * 100L) / targetScore);
+        if (percent >= 75) {
+            // Relativer Forschritt von 75% (0.0) bis 100% (1.0)
+            float progressRatio = (percent - 75f) / 25f;
+            progressRatio = Math.max(0.0f, Math.min(1.0f, progressRatio));
+
+            // Zyklusdauer wird schneller: von 1,2 Sekunden (bei 75%) runter auf 250ms (bei 100%)
+            double cycleTimeMs = 1200.0 - (progressRatio * 950.0);
+
+            // Sinus-Welle für flüssigen Fade-In / Fade-Out Zyklus
+            float t = (float) Math.abs(Math.sin((System.currentTimeMillis() * 2.0 * Math.PI) / cycleTimeMs));
+
+            // Sanftes Blenden zwischen Grün (#4CAF50) und Gold (#FFD700)
+            int goldColor = blendColors(Color.parseColor("#4CAF50"), Color.parseColor("#FFD700"), t);
+            progressLevel.setProgressTintList(ColorStateList.valueOf(goldColor));
+
+            // Sanftes Ein- und Ausfaden der Transparenz (50% bis 100%)
+            progressLevel.setAlpha(0.5f + 0.5f * t);
+        } else {
+            // Unter 75%: Normales Grün und volle Deckkraft
+            progressLevel.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#4CAF50")));
+            progressLevel.setAlpha(1.0f);
+        }
+    }
+
+    // Bildschirm-Wackeln (Screen Shake für 250ms)
+    private void triggerScreenShake() {
+        if (mainLayout == null) {
+            return;
+        }
+        playSound(soundCameraShake);
+
+        mainLayout.animate().cancel();
+        mainLayout.setTranslationX(0f);
+        mainLayout.setTranslationY(0f);
+
+        // Schnelles Wackeln über translationX
+        ObjectAnimator shakeX = ObjectAnimator.ofFloat(mainLayout, "translationX", 0f, 18f, -18f, 12f, -12f, 6f, -6f, 0f);
+        shakeX.setDuration(250);
+        shakeX.start();
+    }
+
+    // Kurz-Vibration (Haptik)
+    private void triggerVibration(long durationMs) {
+        try {
+            SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+            boolean isVibrationEnabled = settingsPrefs.getBoolean("vibration_enabled", true);
+            if (!isVibrationEnabled) {
+                return; // Vibration ist in den Einstellungen deaktiviert
+            }
+
+            Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (vibrator != null && vibrator.hasVibrator()) {
+                int strengthPercent = settingsPrefs.getInt("vibration_strength", 50);
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    // Amplitude zwischen 1 und 255 berechnen
+                    int amplitude = Math.max(1, Math.min(255, (int) (255 * (strengthPercent / 100.0f))));
+                    vibrator.vibrate(VibrationEffect.createOneShot(durationMs, amplitude));
+                } else {
+                    long adjustedDuration = Math.max(1, (long) (durationMs * (strengthPercent / 100.0f)));
+                    vibrator.vibrate(durationMs);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Kombinierter Impact-Effekt (Wackeln + Vibration)
+    private void triggerImpactEffect() {
+        triggerScreenShake();
+        triggerVibration(100);
+    }
+
+    private void addScore(int points) {
+        addScore(points, gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f);
+    }
+
+    private void addScore(int points, float touchX, float touchY) {
+        long now = System.currentTimeMillis();
+        if (now - lastCatchTimeMs <= 5000) { // 5 Sekunden großzügiges Zeitfenster für Combos
+            comboCount++;
+
+            if (comboCount > runHighestCombo) {
+                runHighestCombo = comboCount;
+            }
+
+            // Passenden Combo-Sound abspielen (Stufe 1 bis 5+)
+            int comboSound = soundCombo1;
+            if (comboCount == 2) {
+                comboSound = soundCombo2;
+            } else if (comboCount == 3) {
+                comboSound = soundCombo3;
+            } else if (comboCount == 4) {
+                comboSound = soundCombo4;
+            } else if (comboCount >= 5) {
+                comboSound = soundCombo5;
+            }
+            playComboSound(comboSound);
+
+            if (comboCount >= 2) {
+                // Exklusiv im Blitz-Modus unendliche Skalierung, sonst auf max +5 gedeckelt
+                int comboBonus = isBlitzMode ? comboCount : Math.min(5, comboCount);
+                points += comboBonus;
+                showComboPopup(touchX, touchY, comboCount);
+            }
+        } else {
+            // Wenn zu lange gewartet wurde, vorherige Combo war beendet
+            if (comboCount > 1) {
+                playComboSound(soundComboFinished);
+            }
+            comboCount = 1;
+        }
+        lastCatchTimeMs = now;
+
+        points *= scoreMultiplier; // Multipliziert sowohl Basispunkte als auch Combo-Bonus mit dem Punkte-Doppler
+
+        currentScore += points;
+        totalRunScore += points;
+        updateScoreDisplay();
+
+        showFloatingScorePopup(touchX, touchY, points, true);
+    }
+
+    private void subScore(int points) {
+        subScore(points, gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f);
+    }
+
+    private void subScore(int points, float touchX, float touchY) {
+        comboCount = 0; // Combo durch Ameise/Großameise unterbrochen
+        lastCatchTimeMs = 0;
+
+        currentScore = Math.max(0, currentScore - points);
+        totalRunScore = Math.max(0, totalRunScore - points);
+        updateScoreDisplay();
+
+        showFloatingScorePopup(touchX, touchY, points, false);
+    }
+
+    private void showProceduralInkSplash(float centerX, float centerY, int tintColor) {
+        if (mainLayout == null) {
+            return;
+        }
+
+        View splashView = new View(this) {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final List<float[]> blobs = new ArrayList<>();
+            private final List<float[]> droplets = new ArrayList<>();
+
+            {
+                paint.setColor(tintColor);
+                paint.setStyle(Paint.Style.FILL);
+
+                // Zufällige Blobs im Zentrum für eine unregelmäßige Fleckenform
+                int blobCount = 5 + random.nextInt(4);
+                for (int i = 0; i < blobCount; i++) {
+                    float bx = 80f + (random.nextFloat() - 0.5f) * 40f;
+                    float by = 80f + (random.nextFloat() - 0.5f) * 40f;
+                    float br = 15f + random.nextInt(18);
+                    blobs.add(new float[]{bx, by, br});
+                }
+
+                // Kleine Satelliten-Tröpfchen (Spritzer im Kreis)
+                int dropCount = 10 + random.nextInt(8);
+                for (int i = 0; i < dropCount; i++) {
+                    double angle = random.nextDouble() * 2 * Math.PI;
+                    float dist = 30f + random.nextInt(50);
+                    float dx = (float) (Math.cos(angle) * dist);
+                    float dy = (float) (Math.sin(angle) * dist);
+                    float dr = 2f + random.nextInt(5);
+                    droplets.add(new float[]{dx, dy, dr});
+                }
+            }
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+
+                // Zentraler Hauptklecks
+                paint.setAlpha(230);
+                canvas.drawCircle(80f, 80f, 22f, paint);
+
+                // Unregelmäßige Blobs zeichnen
+                for (float[] blob : blobs) {
+                    canvas.drawCircle(blob[0], blob[1], blob[2], paint);
+                }
+
+                // Spritzer-Tröpfchen zeichnen
+                for (float[] drop : droplets) {
+                    canvas.drawCircle(drop[0], drop[1], drop[2], paint);
+                }
+            }
+        };
+
+        int size = 160; // 160x160px Canvas-Fläche für den Splatter
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(size, size);
+        splashView.setLayoutParams(params);
+
+        // Positionieren des Splatters in der Mitte
+        splashView.setPivotX(size / 2f);
+        splashView.setPivotY(size / 2f);
+
+        splashView.setX(centerX - size / 2f);
+        splashView.setY(centerY - size / 2f);
+        splashView.setAlpha(1.0f);
+        splashView.setScaleX(0.2f);
+        splashView.setScaleY(0.2f);
+        splashView.setRotation(random.nextInt(360)); // Zufällige Drehung bei jedem Klick
+        splashView.setClickable(false);
+        splashView.setEnabled(false);
+
+        mainLayout.addView(splashView);
+
+        // Animation: Aufpoppen, leicht nachschwingen und weich verblassen
+        splashView.animate()
+                .scaleX(1.25f)
+                .scaleY(1.25f)
+                .alpha(0.0f)
+                .setDuration(500) // 500 Millisekunden
+                .withEndAction(() -> {
+                    if (mainLayout != null) {
+                        mainLayout.removeView(splashView);
+                    }
+                })
+                .start();
+    }
+
+    private void showAchievementPopup(String achievementTitle, String description) {
+        if (mainLayout == null ||isGameOver) {
+            return;
+        }
+
+        LinearLayout banner = new LinearLayout(this);
+        banner.setOrientation(LinearLayout.VERTICAL);
+        banner.setPadding(32,24,32,24);
+
+        // Stillvoller goldener Hintergrund mit abgerundeten Ecken
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#FFF8E1")); // Helles Gold
+        bg.setStroke(4, Color.parseColor("#FFD700")); // Goldener Rahmen
+        bg.setCornerRadius(16f);
+        banner.setBackground(bg);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(R.string.achievement_unlocked);
+        tvTitle.setTextColor(Color.parseColor("#F57F17")); // Dunkles Gold/Orange
+        tvTitle.setTextSize(16f);
+        tvTitle.setTypeface(null, Typeface.BOLD);
+
+        TextView tvDesc = new TextView(this);
+        tvDesc.setText(achievementTitle + "\n" + description);
+        tvDesc.setTextColor(Color.DKGRAY);
+        tvDesc.setTextSize(14f);
+
+        banner.addView(tvTitle);
+        banner.addView(tvDesc);
+
+        // Oben am Bildschirmrand zentriert platzieren
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topToTop = ConstraintLayout.LayoutParams.PARENT_ID;
+        params.startToStart = ConstraintLayout.LayoutParams.PARENT_ID;
+        params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID;
+        params.setMargins(0,48,0,0);
+        banner.setLayoutParams(params);
+        banner.setElevation(25f);
+
+        banner.setTranslationY(-350f); // Startet oberhalb des Bildschirms
+        mainLayout.addView(banner);
+
+        // Fanfaren-Sound abspielen
+        playSound(soundLevelUp);
+
+        // Animation: Von oben nach unten einfliegen (Slide Down)
+        banner.animate()
+                .translationY(0f)
+                .setDuration(400)
+                .withEndAction(() -> {
+                    // Nach 3 Sekunden automatisch wieder nach oben verschwinden (Slide Up)
+                    banner.animate()
+                            .translationY(-350f)
+                            .setDuration(400)
+                            .setStartDelay(3000)
+                            .withEndAction(() -> {
+                                if (mainLayout != null) {
+                                    mainLayout.removeView(banner);
+                            }
+                }).start();
+    }).start();
+    }
+
+    // Zeigt einen Bestätigungsdialog beim Verlessen des laufenden Spiels. Pausiert automatisch das Spiel (Timer & Spielschleife), ohne Dialog direkt ins Hauptmenü zurückkehren
+    private void showExitConfirmationDialog() {
+        // Falls das Spiel bereits vorbei ist (Game Over), ohne Dialog ins Hauptmenü zurückkehren
+        if (isGameOver) {
+            returnToMainMenu();
+            return;
+        }
+
+        // Spiellogik pausieren (hält Timer, Musik & Choreografer-Loop an)
+        if (!isPaused) {
+            pauseGame();
+        }
+
+        // Sprache ermitteln (Deutsch vs. Englisch)
+        boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
+
+        String title = isEn ? "Leave Game?" : "Spiel verlassen?";
+        String message;
+
+        if (isBlitzMode) {
+            message = isEn ? "Your current Blitz run will be lost!" : "Dein aktueller Blitz-Lauf geht dabei verloren!";
+        } else {
+            message = isEn ? "Your current progress will be saved automatically." : "Dein aktueller Spielstand wird automatisch gespeichert.";
+        }
+
+        String positiveBtn = isEn ? "Leave" : "Verlassen";
+        String negativeBtn = isEn ? "Resume" : "Weiterspielen";
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setCancelable(false)
+                .setPositiveButton(positiveBtn, (dialog, which) -> {
+                    returnToMainMenu();
+                })
+                .setNegativeButton(negativeBtn, (dialog, which) -> {
+                    // Dialog wird geschlossen. Das Spiel bleibt im Pause-Menü, sodass der Spieler selbst entscheidet, wann er weiterklickt
+                    dialog.dismiss();
+                })
+                .show();
+    }
+
+    // Hilfsmethode im Startbildschirm zurückzukehren und den Spielstand sauber zu sichern
+    private void returnToMainMenu() {
+        if (isEndlessMode) {
+            saveEndlessGame();
+        } else if (!isBlitzMode) {
+            saveNormalGame(); // Speichert auch den Normal-Modus ab
+        }
+        Intent intent = new Intent(GameActivity.this, MainActivity.class);
+        // schließt alle Zwischen-Aktivitäten (Modus-Auswahl & Schwierigkeitsgrad)
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
+        finish();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Menü-Musik stoppen, falls man aus den Einstellungen zurückkommt
+        MenuMusicManager.stopMusic();
+        loadSettings(); // Aktualisierte Lautstärken & Einstellungen laden
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+
+        // 1. Spiel automatisch in den Pause-Zustand versetzen
+        if (!isGameOver && !isPaused) {
+            pauseGame();
+        }
+
+        // 2. Ingame-Musikstücke pausieren
+        if (gameModeMusicPlayer != null && gameModeMusicPlayer.isPlaying()) {
+            gameModeMusicPlayer.pause();
+        }
+        if (backgroundAmbiance != null && backgroundAmbiance.isPlaying()) {
+            backgroundAmbiance.pause();
+        }
+
+        // 3. Laufende SoundPool-Loops (z. B. Sound der goldenen Mücke) stoppen
+        if (goldenMueckeStreamId != 0 && soundPool != null) {
+            soundPool.stop(goldenMueckeStreamId);
+            goldenMueckeStreamId = 0;
+        }
+
+        // 4. Speicherstände sichern
+        if (!isGameOver) {
+            if (isEndlessMode) {
+                saveEndlessGame(); // Sichert den Endlos-Modus Speicherstand
+            } else if (!isBlitzMode) {
+                saveNormalGame(); // Sichert den Normal-Modus Speicherstand
+            }
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            // Stellt sicher, dass nach Fokusverlust (z.B. nach Wischen oder Dialogen) der Vollbildmodus aktiv bleibt
+            UIHelper.enableImmersiveMode(this);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        updateTimeAndLevelStats();
+        super.onDestroy();
+
+        // Test-Musikstücke freigeben
+        if (testMenuPlayer != null) {
+            testMenuPlayer.release();
+            testMenuPlayer = null;
+        }
+        if (testNormalPlayer != null) {
+            testNormalPlayer.release();
+            testNormalPlayer = null;
+        }
+        if (testBlitzPlayer != null) {
+            testBlitzPlayer.release();
+            testBlitzPlayer = null;
+        }
+        if (testEndlessPlayer != null) {
+            testEndlessPlayer.release();
+            testEndlessPlayer = null;
+        }
+
+        // Bestehende Player freigeben
+        if (preferenceChangeListener != null) {
+            SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+            prefs.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener);
+        }
+
+        // Zeitleisten-Handler stoppen und Speicher freigeben
+        if (musicSeekHandler != null && musicSeekRunnable != null) {
+            musicSeekHandler.removeCallbacks(musicSeekRunnable);
+        }
+
+        Choreographer.getInstance().removeFrameCallback(frameCallback);
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+        }
+        if (soundPool != null) {
+            soundPool.release();
+            soundPool = null;
+        }
+
+        // MediaPlayer-Speicher freigeben
+        if (backgroundAmbiance != null) {
+            if (backgroundAmbiance.isPlaying()) {
+                backgroundAmbiance.stop();
+            }
+            backgroundAmbiance.release();
+            backgroundAmbiance = null;
+        }
+    }
+
+    private static class HitboxDebugOverlayView extends View {
+        private final List<MueckeData> mosquitos;
+        private final List<PowerUpData> powerUps;
+        private final Paint redPaint = new Paint();
+        private final Paint yellowPaint = new Paint();
+
+        public HitboxDebugOverlayView(Context context, List<MueckeData> mosquitos, List<PowerUpData> powerUps) {
+            super(context);
+            this.mosquitos = mosquitos;
+            this.powerUps = powerUps;
+            redPaint.setColor(Color.RED);
+            redPaint.setStyle(Paint.Style.STROKE);
+            redPaint.setStrokeWidth(3f);
+
+            yellowPaint.setColor(Color.YELLOW);
+            yellowPaint.setStyle(Paint.Style.STROKE);
+            yellowPaint.setStrokeWidth(3f);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (mosquitos != null) {
+                for (int i = 0; i < mosquitos.size(); i++) {
+                    MueckeData m = mosquitos.get(i);
+                    if (m != null && m.view != null && m.view.getVisibility() == View.VISIBLE && m.view.getAlpha() > 0.05f) {
+                        float x = m.view.getX() - 14f;
+                        float y = m.view.getY() - 14f;
+                        float w = (m.view.getWidth() > 0 ? m.view.getWidth() : 100f) + 28f;
+                        float h = (m.view.getHeight() > 0 ? m.view.getHeight() : 100f) + 28f;
+                        canvas.drawRect(x, y, x + w, y + h, redPaint);
+                    }
+                }
+            }
+            if (powerUps != null) {
+                for (int i = 0; i < powerUps.size(); i++) {
+                    PowerUpData p = powerUps.get(i);
+                    if (p != null && p.view != null && p.view.getVisibility() == View.VISIBLE && p.view.getAlpha() > 0.05f) {
+                        float x = p.view.getX() - 14f;
+                        float y = p.view.getY() - 14f;
+                        float w = (p.view.getWidth() > 0 ? p.view.getWidth() : 110f) + 28f;
+                        float h = (p.view.getHeight() > 0 ? p.view.getHeight() : 110f) + 28f;
+                        canvas.drawRect(x, y, x + w, y + h, yellowPaint);
+                    }
+                }
+            }
+        }
+    }
+}

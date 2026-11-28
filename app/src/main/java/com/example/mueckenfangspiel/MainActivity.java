@@ -1,0 +1,357 @@
+package com.example.mueckenfangspiel;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.media.MediaPlayer;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.graphics.Insets;
+import androidx.core.os.LocaleListCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import java.util.Locale;
+import java.util.Random;
+
+public class MainActivity extends AppCompatActivity {
+
+    private MediaPlayer menuMusic;
+
+    // Entwickler-Modus-Variabel-Deklarationen
+    private int devClickCount = 0;
+    private long lastDevClickTime = 0;
+    private Toast currentToast;
+
+    private void showToast(String message) {
+        if (currentToast != null) {
+            currentToast.cancel();
+        }
+        currentToast = Toast.makeText(this, message, Toast.LENGTH_SHORT);
+        currentToast.show();
+    }
+
+    private void showToast(String deMessage, String enMessage) {
+        boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
+        showToast(isEn ? enMessage : deMessage);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        // Dark-Mode app-weit ausschalten
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_main);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+
+        if (AutoBackupManager.restoreAutoBackupIfExists(this)) {
+            // Optional: Toast oder Dialog zeigen, dass der Spielstand wiederhergestellt wurde
+            showToast("Spielstand aus Backup wiederhergestellt", "Save game restored from backup");
+        }
+
+        // Mückenlogo im Hauptmenü
+        ImageView imgMuecke = findViewById(R.id.imageMuecke);
+        if (imgMuecke != null) {
+            imgMuecke.setOnClickListener(v -> {
+                // Array mit den 4 Buzz-Sound-Ressourcen
+                int[] buzzSounds = {R.raw.buzz1, R.raw.buzz2, R.raw.buzz3, R.raw.buzz4};
+
+                // Zufälligen Sound auswählen
+                int randomSound = buzzSounds[new Random().nextInt(buzzSounds.length)];
+
+                // Sound abspielen
+                MediaPlayer buzzPlayer = MediaPlayer.create(MainActivity.this, randomSound);
+                buzzPlayer.setOnCompletionListener(mp -> {
+                    mp.release();
+                });
+                buzzPlayer.start();
+
+                // Toast mit "BUZZ!" anzeigen
+                showToast("BUZZ!");
+            });
+        }
+        Background3DHelper.startLogoFloatingAnimation(imgMuecke);
+
+        // Dynamische Versionsnummer aus BuildConfig anzeigen
+        TextView txtVersion = findViewById(R.id.text_version);
+        if (txtVersion != null) {
+            txtVersion.setText(BuildConfig.VERSION_NAME);
+            txtVersion.setOnClickListener(v -> {
+                long now = System.currentTimeMillis();
+                if (now - lastDevClickTime > 2000) {
+                    devClickCount = 0; // Zähler bei mehr als 2 Sekunden Pause zurücksetzen
+                }
+                lastDevClickTime = now;
+                devClickCount++;
+
+                SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+                boolean isDevEnabled = prefs.getBoolean("dev_mode_enabled", false);
+
+                int remaining = 5 - devClickCount;
+
+                if (isDevEnabled) {
+                    if (remaining > 0) {
+                        showToast("Entwickler-Modus aktiv. Noch " + remaining + " Klicks zum Deaktivieren",
+                                "Developer mode active. " + remaining + " clicks left to disable");
+                    } else {
+                        prefs.edit().putBoolean("dev_mode_enabled", false).apply();
+                        showToast("🔒 Entwickler-Modus deaktiviert", "🔒 Developer mode disabled");
+                        devClickCount = 0;
+                        recreate(); // Menü aktualisieren
+                    }
+                } else {
+                    if (remaining > 0) {
+                        showToast("Du bist noch " + remaining + "-mal vom Entwickler-Modus entfernt",
+                                "You are " + remaining + " clicks away from developer mode");
+                    } else {
+                        prefs.edit().putBoolean("dev_mode_enabled", true).apply();
+                        showToast("🎉 Entwickler-Modus freigeschaltet", "🎉 Developer mode unlocked");
+                        devClickCount = 0;
+                        recreate(); // Menü aktualisieren
+                    }
+                }
+            });
+        }
+
+
+        // Aktualisiert den Hintergrundeffekt basierend auf den Einstellungen
+        updateBackgroundEffect();
+
+        // "Spiel starten" Button
+        Button btnStart = findViewById(R.id.button);
+        btnStart.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, ModeSelectionActivity.class);
+            startActivity(intent);
+        });
+
+        // "Highscores" Button
+        Button btnHighscore = findViewById(R.id.button2);
+        btnHighscore.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, HighscoreActivity.class);
+            startActivity(intent);
+                });
+
+        // "Spiel beenden" Button
+        Button btnExit = findViewById(R.id.button3);
+        if (btnExit != null) {
+            btnExit.setOnClickListener(v -> {
+                MenuMusicManager.stopMusic(); // Musik stoppen
+                finishAffinity(); // Anwendung beenden
+                System.exit(0); // Anwendung beenden
+            });
+        }
+
+        // "Einstellungen" Button
+        Button btnSettings = findViewById(R.id.button4);
+        btnSettings.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, SettingsActivity.class);
+            startActivity(intent);
+        });
+
+
+        // "Sprache / Language" Button
+        Button btnLanguage = findViewById(R.id.btn_language);
+        if (btnLanguage != null) {
+            btnLanguage.setOnClickListener(v -> {
+                String[] languages = {"Deutsch 🇩🇪", "English 🇺🇸"};
+
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(R.string.lang_dialog_title)
+                        .setItems(languages, (dialog, which) -> AppCompatDelegate.setApplicationLocales(
+                                LocaleListCompat.forLanguageTags(which == 0 ? "de" : "en")
+                        ))
+                        .show();
+            });
+        }
+
+        // "Statistik" Button
+        Button btnStats = findViewById(R.id.button7);
+        if (btnStats != null) {
+            btnStats.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, StatsActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        // "Erfolge" Button
+        Button btnAchievements = findViewById(R.id.button_achievements);
+        if (btnAchievements != null) {
+            btnAchievements.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, AchievementsActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        // "Insekten-Lexikon" Button
+        Button btnLexicon = findViewById(R.id.button_lexicon);
+        if (btnLexicon != null) {
+            btnLexicon.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, LexiconActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        // "Tutorial" Button
+        Button btnTutorial = findViewById(R.id.button_tutorial);
+        if (btnTutorial != null) {
+            btnTutorial.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, TutorialActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        // "Changelog" Button
+        Button btnChangelog = findViewById(R.id.btn_changelog);
+        if (btnChangelog != null) {
+            btnChangelog.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, ChangelogsActivity.class);
+                startActivity(intent);
+            });
+        }
+        UIHelper.setupGlobalButtonAnimations(this);
+
+        // Easter-Egg
+        View easterEggTrigger = findViewById(R.id.easter_egg_top_right);
+        if (easterEggTrigger != null) {
+            easterEggTrigger.setOnClickListener(v -> showEasterEggDialog());
+        }
+    }
+
+    private void updateBackgroundEffect() {
+        View bgRed = findViewById(R.id.bg_red);
+        View bgCyan = findViewById(R.id.bg_cyan);
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        boolean backgroundEffectEnabled = prefs.getBoolean("background_effect_enabled", true);
+
+        if (backgroundEffectEnabled) {
+            Background3DHelper.startPrismChromaticAberration(bgRed, bgCyan);
+        } else {
+            if (bgRed != null) {
+                Background3DHelper.stopSwayAnimation(bgRed);
+            }
+            if (bgCyan != null) {
+                Background3DHelper.stopSwayAnimation(bgCyan);
+            }
+        }
+    }
+
+    private void showEasterEggDialog() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(48,32,48,16);
+        layout.setGravity(Gravity.CENTER);
+
+        TextView tvQuestion = new TextView(this);
+        tvQuestion.setText("❓");
+        tvQuestion.setTextSize(36f);
+        layout.addView(tvQuestion);
+
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        // Absichtlich kein setHint()
+        layout.addView(input);
+
+        new AlertDialog.Builder(this)
+                .setView(layout)
+                .setPositiveButton(getString(R.string.easter_egg_submit), (dialog, which) -> {
+                    String answer = input.getText().toString().trim().toLowerCase(Locale.ROOT);
+                    if ("bug".equals(answer)) {
+                        showBuggedEasterEggAnimation();
+                    }
+                })
+                .setNegativeButton(getString(R.string.easter_egg_cancel), null)
+                .show();
+    }
+
+    private void showBuggedEasterEggAnimation() {
+        LinearLayout contentLayout = new LinearLayout(this);
+        contentLayout.setOrientation(LinearLayout.VERTICAL);
+        contentLayout.setGravity(Gravity.CENTER);
+        contentLayout.setPadding(64, 48, 64, 48);
+
+        ImageView imgBug = new ImageView(this);
+        imgBug.setImageResource(R.drawable.mueckeicon);
+        LinearLayout.LayoutParams imgParams = new LinearLayout.LayoutParams(250, 250);
+        imgBug.setLayoutParams(imgParams);
+        contentLayout.addView(imgBug);
+
+        TextView tvMessage = new TextView(this);
+        tvMessage.setText(getString(R.string.easter_egg_message));
+        tvMessage.setTextColor(Color.BLACK);
+        tvMessage.setTextSize(22f);
+        tvMessage.setTypeface(null, Typeface.BOLD);
+        tvMessage.setGravity(Gravity.CENTER);
+        tvMessage.setPadding(0, 32, 0, 0);
+        contentLayout.addView(tvMessage);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(contentLayout)
+                .setCancelable(false)
+                .create();
+
+        dialog.show();
+
+        contentLayout.setScaleX(0f);
+        contentLayout.setScaleY(0f);
+        contentLayout.animate()
+                .scaleX(1.0f)
+                .scaleY(1.0f)
+                .setDuration(500)
+                .withEndAction(() -> {
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        dialog.dismiss();
+                    }, 2500);
+                })
+                .start();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Musik starten/fortsetzen, wenn das Hauptmenü sichtbar ist
+        MenuMusicManager.startMusic(this);
+        updateBackgroundEffect();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Musik stoppen/pausieren, wenn das Hauptmenü nicht sichtbar ist
+        MenuMusicManager.pauseMusic();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Speicher sauber freigeben
+        if (menuMusic != null) {
+            if (menuMusic.isPlaying()) {
+                menuMusic.stop();
+            }
+            menuMusic.release();
+            menuMusic = null;
+        }
+    }
+}

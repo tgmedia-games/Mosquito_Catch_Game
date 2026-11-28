@@ -1,0 +1,7 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Auch im values-night Ordner fest auf Light-Mode verweisen -->
+    <style name="Base.Theme.Mueckenfangspiel" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:textColorPrimary">#333333</item>
+        <item name="android:textColorSecondary">#555555</item>
+    </style>
+</resources>

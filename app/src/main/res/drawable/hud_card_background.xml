@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#80FFFFFF" /> <!-- KORREKTUR: #80FFFFFF für 50% Transparenz! -->
+    <stroke
+        android:width="1.5dp"
+        android:color="#BDBDBD" /> <!-- Elegante grau-weiße Umrandung -->
+    <corners android:radius="12dp" /> <!-- Moderne abgerundete Ecken -->
+</shape>

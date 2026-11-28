@@ -1,0 +1,223 @@
+<resources>
+    <string name="app_name">Mosquito Catch Game</string>
+    <string name="menu_title">Mosquito Catch Game</string>
+
+    <string name="btn_start">Start Game</string>
+    <string name="btn_highscores">Highscores</string>
+    <string name="btn_achievements">Achievements</string>
+    <string name="btn_stats">Statistics</string>
+    <string name="btn_settings">Settings</string>
+    <string name="btn_lexicon">Insect Lexicon</string>
+    <string name="btn_tutorial">Tutorial</string>
+    <string name="btn_exit">Exit Game</string>
+    <string name="btn_changelog">📜 Changelogs</string>
+
+    <string name="settings_title">⚙️ Settings</string>
+    <string name="settings_sound_vol">Sound Volume</string>
+    <string name="settings_advanced_audio">🔊 Advanced Audio Settings</string>
+    <string name="settings_music_vol">Music Volume</string>
+    <string name="settings_bg_ambiance">Enable Background Ambiance</string>
+    <string name="settings_vibration">Enable Vibration</string>
+    <string name="settings_bg_effect">Enable Background Effect</string>
+    <string name="settings_fps">Framerate (FPS):</string>
+    <string name="settings_save">Save &amp; Return</string>
+
+    <string name="btn_language">Language</string>
+    <string name="lang_dialog_title">Select Language</string>
+
+    <string name="lexicon_title">📖 Insect Lexicon</string>
+    <string name="lexicon_insects_header">🦟 Insects &amp; Enemies</string>
+    <string name="lexicon_insects_desc">🦟 Normal Mosquito:\nThe standard mosquito. Flies around peacefully and awards 1 point when caught.\n\n⚡ Zigzag Mosquito:\nDodges quick finger taps in a zigzag pattern. Requires good timing!\n\n🛡️ Armor Mosquito:\nProtected by a hard shell. Requires 2 hits to be caught.\n\n⭐ Golden Mosquito:\nRare mosquito! Awards lots of bonus points and never times out.\n\n🐜 Ant:\nCrawls along the edge of the board. CAUTION: Tapping it loses points!\n\n💥 Giant Ant:\nA huge, aggressive ant. Steals even more points if touched.\n\n👑 Boss Queen:\nAppears in boss levels. Has 10 hit points and pulses ominously.\n\n🌟 Mutated Boss Queen:\nExtremely strong boss variant with extra health and high speed.</string>
+    <string name="lexicon_powerups_header">✨ Power-Ups</string>
+    <string name="lexicon_powerups_desc">❄️ Slow (Frost):\nSignificantly slows down all active insects on the field for 5 seconds.\n\n⏱️ Time Bonus:\nInstantly grants +10 seconds of extra game time (in Normal &amp; Blitz mode).\n\n⭐ Score Doubler:\nDoubles all points earned per hit for 5 seconds.\n\n❓ Mystery Power-Up:\nGrants a random surprise effect.</string>
+    <string name="lexicon_debuffs_header">❌ Debuffs</string>
+    <string name="lexicon_debuffs_desc">⚡ Shock Debuff:\nElectrifies the game field and briefly shakes the camera.\n\n❌ No-Score Debuff:\nTemporarily blocks earning points when catching mosquitoes.\n\n🌑 Darkness Debuff:\nEnvelopes the board in darkness with only a small flashlight beam.</string>
+
+    <string name="tutorial_title">🎓 Tutorial &amp; Guide</string>
+    <string name="tutorial_modes_header">🎮 Game Modes</string>
+    <string name="tutorial_modes_desc">🏆 Normal Mode:\nClassic mode without a time limit! Reach the level goal to advance to the next level. Be careful of catching not too many ants!\n\n⚡ Blitz Mode:\nAction-packed and fast! Higher mosquito density and rapid pace test your reflexes to the max.\n\n♾️ Endless Mode:\nNo time limit! Play indefinitely, chase your highscore, and test your endurance.</string>
+    <string name="tutorial_mechanics_header">⚡ Game Mechanics &amp; Tips</string>
+    <string name="tutorial_mechanics_desc">👆 Tap Mosquitoes:\nTap flying mosquitoes to score points before they disappear from the screen.\n\n🔥 Build Combos:\nCatch multiple mosquitoes in quick succession to build a combo multiplier and score massive bonus points!\n\n🚫 Avoid Ants:\nDo NOT touch ants or giant ants along the edges, as they deduct hard-earned points.\n\n⭐ Use Power-Ups:\nCollect floating icons to gain the ultimate advantage against the insects.</string>
+
+    <string name="btn_back">Back to Menu</string>
+
+    <string name="achievements_title">🏆 Achievements &amp; Trophies</string>
+    <string name="achievements_summary">🏆 Unlocked: %1$d / %2$d (%3$d%%)</string>
+    <string name="btn_back_menu">Back to Main Menu</string>
+
+    <string name="stats_title">📊 All-Time Statistics</string>
+
+    <string name="hud_score">Score: %d</string>
+    <string name="hud_total">Total: %d</string>
+    <string name="hud_level">Level: %d</string>
+    <string name="hud_target">Target: %d</string>
+
+    <string name="pause_title">PAUSE</string>
+    <string name="btn_resume">Resume Game</string>
+    <string name="btn_restart">Restart</string>
+    <string name="btn_pause_menu">Return to Main Menu</string>
+    <string name="btn_debug_menu">🛠️ Developer Debug Menu</string>
+
+    <string name="game_over_title">GAME OVER</string>
+    <string name="game_over_score">Score Reached: %d</string>
+    <string name="btn_play_again">Play Again</string>
+    <string name="btn_debug_continue">🛠️ Continue (Debug)</string>
+    <string name="difficulty_title">Difficulty</string>
+    <string name="difficulty_start">Let\'s go!</string>
+    <string name="mode_selection_title">🎮 Choose Game Mode</string>
+    <string name="mode_selection_prompt">Choose your game mode:</string>
+    <string name="mode_selection_continue">Continue / Start</string>
+    <string name="endless_title">♾️ Endless Mode</string>
+    <string name="endless_loading">Loading saved game...</string>
+    <string name="endless_resume">Resume</string>
+    <string name="endless_new">Start New</string>
+    <string name="highscore_mode_normal">Normal</string>
+    <string name="highscore_mode_endless">Endless</string>
+    <string name="highscore_mode_blitz">Blitz</string>
+    <string name="highscore_title_normal">🏆 Normal Mode Highscores</string>
+    <string name="highscore_title_endless">🏆 Endless Mode Highscores</string>
+    <string name="highscore_title_blitz">⚡ Blitz Mode Highscores</string>
+    <string name="highscore_rank">Rank</string>
+    <string name="highscore_mode">Mode</string>
+    <string name="highscore_score">Score</string>
+    <string name="highscore_empty">No entries yet</string>
+    <string name="highscore_points">%1$d pts.</string>
+    <string name="advanced_audio_title">🔊 Advanced Audio Settings</string>
+    <string name="advanced_audio_animals">🦟 Animal &amp; Mosquito Sounds: %1$d%%</string>
+    <string name="advanced_audio_powerups">✨ Power-Up &amp; Debuff Sounds: %1$d%%</string>
+    <string name="advanced_audio_effects">💥 Pop &amp; Effect Sounds: %1$d%%</string>
+    <string name="advanced_audio_combos">🔥 Combo Sounds: %1$d%%</string>
+    <string name="settings_sound_volume_value">Sound Volume: %1$d%%</string>
+    <string name="settings_music_volume_value">Music Volume: %1$d%%</string>
+    <string name="settings_vibration_strength_value">Vibration Strength: %1$d%%</string>
+    <string name="easter_egg_submit">Submit</string>
+    <string name="easter_egg_cancel">Cancel</string>
+    <string name="easter_egg_message">You\'ve been bugged, haha!</string>
+
+    <!-- Game Mode Selection dropdown items -->
+    <string-array name="mode_options">
+        <item>🎯 Normal Mode</item>
+        <item>⚡ Blitz Mode</item>
+        <item>♾️ Endless Mode</item>
+    </string-array>
+
+    <!-- Difficulty dropdown items -->
+    <string-array name="difficulty_options">
+        <item>Beginner</item>
+        <item>Advanced</item>
+        <item>Pro</item>
+    </string-array>
+
+    <!-- Debug Menu options -->
+    <string-array name="debug_menu_options">
+        <item>🧪 Clear field &amp; stop auto-spawn (Sandbox Mode)</item>
+        <item>▶️ Restart auto-spawn</item>
+        <item>❄️ Freeze time</item>
+        <item>🔥 Resume time</item>
+        <item>➕ Add +10 points</item>
+        <item>💯 Add +100 points</item>
+        <item>✏️ Manually enter points</item>
+        <item>🏆 Instant level up</item>
+        <item>🦟 Spawn normal mosquito</item>
+        <item>🐜 Spawn ant</item>
+        <item>⚡ Spawn zigzag mosquito</item>
+        <item>🛡️ Spawn armored mosquito</item>
+        <item>⭐ Spawn golden mosquito (Variant 1)</item>
+        <item>🌟 Spawn large golden mosquito (Variant 2)</item>
+        <item>👑 Spawn standard queen</item>
+        <item>🌟 Spawn mutated queen</item>
+        <item>🔢 Manually enter level</item>
+        <item>❄️ Spawn slow power-up</item>
+        <item>⏱️ Spawn time power-up (+10s)</item>
+        <item>⭐ Spawn double score power-up</item>
+        <item>⚡ Spawn shock debuff</item>
+        <item>❌ Spawn no-score debuff</item>
+        <item>🌑 Spawn lights-out debuff</item>
+        <item>⚡ Blitz: Speed boost (+10% speed &amp; bonus points)</item>
+        <item>⏩ Blitz: Spawn rate boost (+10% spawn rate)</item>
+        <item>🔢 Blitz: Spawn limit boost (+mosquito limit)</item>
+        <item>❓ Spawn mystery power-up</item>
+        <item>💀 Force Game Over</item>
+        <item>🎯 Hitboxes &amp; XYZ coordinates (On/Off)</item>
+        <item>⏱️ Deduct -10 seconds</item>
+        <item>⏱️ Deduct -30 seconds</item>
+        <item>🐜 Spawn giant ant</item>
+        <item>✋ Move &amp; hold objects freely (On/Off)</item>
+        <item>⏱️ Manually enter time</item>
+        <item>🎵 Test: Menu Music (Play/Pause)</item>
+        <item>🎵 Test: Normal Mode Music (Play/Pause)</item>
+        <item>🎵 Test: Blitz Mode Music (Play/Pause)</item>
+        <item>🎵 Test: Endless Mode Music (Play/Pause)</item>
+        <item>⏹️ Stop all test music</item>
+        <item>👆 Mouse &amp; touch positions (On/Off)</item>
+        <item>🔊 Test: Mosquito pop sound</item>
+        <item>🔊 Test: Ant sound</item>
+        <item>🔊 Test: Standard queen sound</item>
+        <item>🔊 Test: Mutated queen sound</item>
+        <item>🔊 Test: Power-up sound</item>
+        <item>🔊 Test: Debuff sound</item>
+        <item>🔊 Test: Mystery power-up sound</item>
+        <item>🔊 Test: Level-up sound</item>
+        <item>🔊 Test: Game-over sound</item>
+        <item>🔊 Test: Camera shake sound</item>
+        <item>🔊 Test: Giant ant sound (Monster)</item>
+        <item>🔊 Test: Combo 1 sound</item>
+        <item>🔊 Test: Combo 2 sound</item>
+        <item>🔊 Test: Combo 3 sound</item>
+        <item>🔊 Test: Combo 4 sound</item>
+        <item>🔊 Test: Combo 5 sound</item>
+        <item>🔊 Test: Combo Finished sound</item>
+        <item>🐜 Add +1 ant hit</item>
+        <item>🐜 Add +10 ant hits</item>
+        <item>🐜 Deduct -1 ant hit</item>
+        <item>🐜 Deduct -10 ant hits</item>
+        <item>🐜 Manually enter ant hits</item>
+        <item>⏳ Force Countdown</item>
+    </string-array>
+
+    <string name="debug_search_hint">🔍 Search option (e.g. mosquito, time, sound)...</string>
+    <string name="debug_dialog_close">Close</string>
+    <string name="countdown_go">GO!</string>
+    <string name="achievement_unlocked">🏆 Achievement Unlocked!</string>
+
+    <string name="endless_dialog_title">🏆 Congratulations! Level 5 completed!</string>
+    <string name="endless_dialog_msg">You completed all regular levels! Would you like to enter Endless Mode or quit the game?</string>
+
+    <string name="endless_save_found">Last save: Level %1$d, Score: %2$d\n\nDo you want to resume or start new?</string>
+    <string name="endless_save_none">No saved game found. A new game will be started.</string>
+    <string name="endless_start">Start</string>
+
+    <string name="normal_title">🎯 Normal Mode</string>
+    <string name="normal_loading">Loading saved game...</string>
+    <string name="normal_resume">Resume</string>
+    <string name="normal_new">Start New</string>
+    <string name="normal_start">Start</string>
+    <string name="normal_save_found">Last save: Level %1$d, Score: %2$d\n\nDo you want to resume or start a new game?</string>
+    <string name="normal_save_none">No saved game found. A new game will be started.</string>
+
+    <!-- Stat items -->
+    <string name="stat_mosquitos">🐝 Caught Mosquitoes: %d</string>
+    <string name="stat_zigzag">⚡ Zigzag Mosquitoes: %d</string>
+    <string name="stat_panzer">🛡️ Armored Mosquitoes: %d</string>
+    <string name="stat_golden">⭐ Golden Mosquitoes: %d</string>
+    <string name="stat_highest_combo">🔥 Highest combo count: %1$d</string>
+    <string name="stat_ants">🐜 Ants Caught: %d</string>
+    <string name="stat_giant_ants">💥 Giant Ants Caught: %d</string>
+    <string name="stat_bosses">👽 Queens Defeated: %d</string>
+    <string name="stat_mutated_bosses">🌟 Mutated Queens Defeated: %d</string>
+    <string name="stat_games">🎮 Rounds Played: %d</string>
+    <string name="stat_slow">❄️ Slowdowns: %d</string>
+    <string name="stat_time">⏱️ Time Bonuses: %d</string>
+    <string name="stat_double_score">⭐ Score Doublers: %d</string>
+    <string name="stat_shock">⚡ Shock Debuffs: %d</string>
+    <string name="stat_no_score">❌ No-Score Debuffs: %d</string>
+    <string name="stat_darkness">🌑 Lights-Out Debuffs: %d</string>
+    <string name="stat_mystery">❓ Mystery Power-Ups: %d</string>
+    <string name="stat_total_time">⏳ Total Playtime: %s</string>
+    <string name="stat_max_time">⏱️ Longest Playtime: %s</string>
+    <string name="stat_highest_level">🏆 Highest Round: Level %d</string>
+    <string name="stat_time_hours_mins_secs">%1$d hrs %2$d min %3$d sec</string>
+    <string name="stat_time_mins_secs">%1$d min %2$d sec</string>
+    <string name="settings_export_backup">Export Save Game (Backup)</string>
+    <string name="settings_import_backup">Import Save Game (Restore)</string>
+</resources>

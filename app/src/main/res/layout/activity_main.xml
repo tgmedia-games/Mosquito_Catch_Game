@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".MainActivity">
+
+    <!-- 3D Chromatische Aberration Hintergründe -->
+    <ImageView
+        android:id="@+id/bg_cyan"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Hintergrund Blau"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mueckenstarthintergrund"
+        app:tint="#4000FFFF"
+        app:tintMode="screen" />
+
+    <ImageView
+        android:id="@+id/bg_red"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="4dp"
+        android:contentDescription="Hintergrund Rot"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mueckenstarthintergrund"
+        app:tint="#40FF0000"
+        app:tintMode="screen" />
+
+    <!-- Titel -->
+    <TextView
+        android:id="@+id/textView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/menu_title"
+        android:textColor="#333333"
+        android:textSize="32sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btn_changelog" />
+
+    <!-- Mücken-Icon -->
+    <ImageView
+        android:id="@+id/imageMuecke"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:layout_marginTop="24dp"
+        android:contentDescription="Mücke Icon"
+        android:src="@drawable/mueckeicon"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/textView" />
+
+    <!-- ScrollView um alle Menü-Buttons (damit auf kleineren Bildschirmen nichts verloren geht) -->
+    <ScrollView
+        android:id="@+id/scroll_menu"
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="24dp"
+
+        android:background="@drawable/menu_card_background"
+        android:padding="16dp"
+        android:clipToPadding="false"
+
+        android:scrollbars="none"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/imageMuecke">
+
+        <!-- Zentrierter Button-Container mit leicht transparentem grauen Feld -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <Button
+                android:id="@+id/button"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/btn_start"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/button2"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/btn_highscores"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/button_achievements"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/btn_achievements"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/button_lexicon"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/btn_lexicon"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/button_tutorial"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/btn_tutorial"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/button7"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/btn_stats"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/button4"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/btn_settings"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/btn_language"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="@string/btn_language"
+                android:textSize="20sp" />
+
+            <Button
+                android:id="@+id/button3"
+                android:layout_width="240dp"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_exit"
+                android:textSize="20sp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Versionsanzeige oben links (schwarz) -->
+    <TextView
+        android:id="@+id/text_version"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:text="v1.0.4_b1"
+        android:textColor="#000000"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <Button
+        android:id="@+id/btn_changelog"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:backgroundTint="#757575"
+        android:paddingHorizontal="10dp"
+        android:text="@string/btn_changelog"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/text_version" />
+
+    <!-- Organische animierte Rahmenlinie -->
+    <com.example.mueckenfangspiel.AnimatedBorderView
+        android:id="@+id/animated_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="20dp" />
+
+    <!-- Unsichtbarer Klickbereich oben rechts fürs Easter Egg -->
+    <View
+        android:id="@+id/easter_egg_top_right"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
