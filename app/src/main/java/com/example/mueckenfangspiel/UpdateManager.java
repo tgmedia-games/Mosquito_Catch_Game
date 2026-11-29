@@ -113,21 +113,37 @@ public class UpdateManager {
             String latestClean = latestVersion.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^v", "");
             String currentClean = currentVersion.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^v", "");
 
-            String[] latestParts = latestClean.split("-")[0].split("\\.");
-            String[] currentParts = currentClean.split("-")[0].split("\\.");
+            // In Hauptversion ("1.0.7") und Build-Suffix ("b2") aufteilen
+            String[] latestSplit = latestClean.split("-", 2);
+            String[] currentSplit = currentClean.split("-", 2);
 
+            String[] latestParts = latestSplit[0].split("\\.");
+            String[] currentParts = currentSplit[0].split("\\.");
+
+            // 1. Hauptversion vergleichen (1.0.7 vs 1.0.8)
             int maxLength = Math.max(latestParts.length, currentParts.length);
             for (int i = 0; i < maxLength; i++) {
-                int latestNum = i < latestParts.length ? Integer.parseInt(latestParts[i].replaceAll("[^0-9]", "")) : 0;
-                int currentNum = i < currentParts.length ? Integer.parseInt(currentParts[i].replaceAll("[^0-9]", "")) : 0;
+                int latestNum = i < latestParts.length ? parseNumber(latestParts[i]) : 0;
+                int currentNum = i < currentParts.length ? parseNumber(currentParts[i]) : 0;
 
                 if (latestNum > currentNum) return true;
                 if (latestNum < currentNum) return false;
             }
-            return false;
+
+            // 2. Hauptversion gleich = Build-Suffix vergleichen (b1 vs b2)
+            //    kein Suffix zählt als 0, also: v1.0.7 < v1.0.7-b1 < v1.0.7-b2
+            int latestBuild = latestSplit.length > 1 ? parseNumber(latestSplit[1]) : 0;
+            int currentBuild = currentSplit.length > 1 ? parseNumber(currentSplit[1]) : 0;
+
+            return latestBuild > currentBuild;
         } catch (Exception e) {
-            return latestVersion.compareTo(currentVersion) > 0;
+            return false;
         }
+    }
+
+    private static int parseNumber(String s) {
+        String digits = s.replaceAll("[^0-9]", "");
+        return digits.isEmpty() ? 0 : Integer.parseInt(digits);
     }
 
     private static void showUpdateDialog(Activity activity, String version, String notes, String apkUrl) {
