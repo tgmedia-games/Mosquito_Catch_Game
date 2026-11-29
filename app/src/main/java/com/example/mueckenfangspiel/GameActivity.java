@@ -9,7 +9,10 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
@@ -30,6 +33,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -163,6 +167,9 @@ public class GameActivity extends AppCompatActivity {
     private TextView tvComboCount;
     private TextView tvComboTime;
     private ProgressBar progressComboTime;
+    private ValueAnimator rainbowAnimator = null;
+    private float currentRainbowTranslate = 0f;
+    private final Matrix shaderMatrix = new Matrix();
 
     // Runden-Statistik Variablen
     private int runMosquitos = 0;
@@ -3561,6 +3568,59 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    private void startRainbowAnimation() {
+        if (rainbowAnimator != null && rainbowAnimator.isRunning()) {
+            return;
+        }
+        if (tvComboCount == null) {
+            return;
+        }
+        tvComboCount.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+        float gradientWidth = 400f;
+        rainbowAnimator = ValueAnimator.ofFloat(0f, gradientWidth);
+        rainbowAnimator.setDuration(2000);
+        rainbowAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        rainbowAnimator.setRepeatMode(ValueAnimator.RESTART);
+        rainbowAnimator.setInterpolator(new LinearInterpolator());
+        rainbowAnimator.addUpdateListener(animation -> {
+            float translate = (float) animation.getAnimatedValue();
+            currentRainbowTranslate = translate;
+            if (tvComboCount != null) {
+                int textWidth = tvComboCount.getWidth();
+                if (textWidth <= 0) {
+                    textWidth = 300; // Fallback
+                }
+                int[] colors = {
+                    Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN,
+                    Color.BLUE, Color.MAGENTA, Color.RED
+                };
+                LinearGradient shader = new LinearGradient(
+                    0, 0, gradientWidth, 0,
+                    colors, null,
+                    Shader.TileMode.REPEAT
+                );
+                shaderMatrix.setTranslate(translate, 0);
+                shader.setLocalMatrix(shaderMatrix);
+                tvComboCount.getPaint().setShader(shader);
+                tvComboCount.invalidate();
+            }
+        });
+        rainbowAnimator.start();
+    }
+
+    private void stopRainbowAnimation() {
+        if (rainbowAnimator != null) {
+            rainbowAnimator.cancel();
+            rainbowAnimator = null;
+        }
+        if (tvComboCount != null) {
+            tvComboCount.getPaint().setShader(null);
+            tvComboCount.setTextColor(Color.parseColor("#FF9800")); // Zurück zu Standard-Orange
+            tvComboCount.invalidate();
+        }
+    }
+
     private void showDebugMenu() {
         String[] originalOptions = getResources().getStringArray(R.array.debug_menu_options);
 
@@ -4029,6 +4089,9 @@ public class GameActivity extends AppCompatActivity {
 
     private void updateComboHud() {
         if (isGameOver) return;
+        if (comboCount < 10) {
+            stopRainbowAnimation();
+        }
         if (tvComboCount != null && progressComboTime != null) {
             if (comboCount > 0 && lastCatchTimeMs > 0) {
                 long elapsed = System.currentTimeMillis() - lastCatchTimeMs;
@@ -4041,6 +4104,7 @@ public class GameActivity extends AppCompatActivity {
                     }
                     comboCount = 0;
                     lastCatchTimeMs = 0;
+                    stopRainbowAnimation();
                     tvComboCount.setText("Combo: 0");
                     progressComboTime.setProgress(0);
 
@@ -4059,6 +4123,7 @@ public class GameActivity extends AppCompatActivity {
                     progressComboTime.setProgress((int) remainingMs);
                 }
             } else {
+                stopRainbowAnimation();
                 tvComboCount.setText("Combo: 0");
                 if (tvComboTime != null) {
                     tvComboTime.setText("0.0s");
@@ -4186,32 +4251,74 @@ public class GameActivity extends AppCompatActivity {
         }
         TextView tvCombo = new TextView(this);
         tvCombo.setText("\uD83D\uDD25 COMBO x" + combo + "!");
-        tvCombo.setTextColor(Color.parseColor("#FF9800")); // Leuchtendes Orange/Gold
         tvCombo.setTextSize(22f);
         tvCombo.setTypeface(null, Typeface.BOLD);
         tvCombo.setShadowLayer(3f, 2f, 2f, Color.BLACK);
         tvCombo.setClickable(false);
         tvCombo.setEnabled(false);
 
-        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.WRAP_CONTENT, ConstraintLayout.LayoutParams.WRAP_CONTENT);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
+                ConstraintLayout.LayoutParams.WRAP_CONTENT, 
+                ConstraintLayout.LayoutParams.WRAP_CONTENT
+        );
         tvCombo.setLayoutParams(params);
         tvCombo.setX(x - 30f);
         tvCombo.setY(y - 40f);
 
         gamePlayArea.addView(tvCombo);
 
-        tvCombo.animate()
-                .translationYBy(-110f)
-                .scaleX(1.4f)
-                .scaleY(1.4f)
-                .alpha(0.0f)
-                .setDuration(900)
-                .withEndAction(() -> {
-                    if (gamePlayArea != null) {
-                        gamePlayArea.removeView(tvCombo);
-                    }
-                })
-                .start();
+        if (combo >= 10) {
+            tvCombo.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            float gradientWidth = 400f;
+            int[] colors = {
+                Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN,
+                Color.BLUE, Color.MAGENTA, Color.RED
+            };
+            LinearGradient shader = new LinearGradient(
+                0, 0, gradientWidth, 0,
+                colors, null,
+                Shader.TileMode.REPEAT
+            );
+            tvCombo.getPaint().setShader(shader);
+
+            tvCombo.animate()
+                    .translationYBy(-110f)
+                    .scaleX(1.4f)
+                    .scaleY(1.4f)
+                    .alpha(0.0f)
+                    .setDuration(900)
+                    .setUpdateListener(animation -> {
+                        long now = android.os.SystemClock.uptimeMillis();
+                        float translate = (now % 2000) * (400f / 2000f);
+                        Matrix popupMatrix = new Matrix();
+                        popupMatrix.setTranslate(translate, 0);
+                        shader.setLocalMatrix(popupMatrix);
+                        tvCombo.getPaint().setShader(shader);
+                        tvCombo.invalidate();
+                    })
+                    .withEndAction(() -> {
+                        if (gamePlayArea != null) {
+                            gamePlayArea.removeView(tvCombo);
+                        }
+                    })
+                    .start();
+        } else {
+            tvCombo.getPaint().setShader(null);
+            tvCombo.setTextColor(Color.parseColor("#FF9800")); // Standard-Orange
+
+            tvCombo.animate()
+                    .translationYBy(-110f)
+                    .scaleX(1.4f)
+                    .scaleY(1.4f)
+                    .alpha(0.0f)
+                    .setDuration(900)
+                    .withEndAction(() -> {
+                        if (gamePlayArea != null) {
+                            gamePlayArea.removeView(tvCombo);
+                        }
+                    })
+                    .start();
+        }
     }
 
     private void applyAtrributesForLevel(int targetLevel) {
@@ -5334,6 +5441,9 @@ public class GameActivity extends AppCompatActivity {
                 runHighestCombo = comboCount;
             }
 
+            // Combo-Meilenstein-Blitz bei 10x, 20x, usw. auslösen
+            triggerComboMilestoneFlash(comboCount);
+
             // Passenden Combo-Sound abspielen (Stufe 1 bis 5+)
             int comboSound = soundCombo1;
             if (comboCount == 2) {
@@ -5636,6 +5746,21 @@ public class GameActivity extends AppCompatActivity {
                                 .start();
                     })
                     .start();
+        }
+    }
+
+    private void triggerComboMilestoneFlash(int combo) {
+        if (combo > 0 && combo % 10 == 0) {
+            // Haptisches Feedback (respektiert die Einstellungen des Spielers)
+            triggerVibration(60); // knackiger Impuls
+        }
+
+        if (combo >= 10) {
+            if (rainbowAnimator == null || !rainbowAnimator.isRunning()) {
+                startRainbowAnimation();
+            }
+        } else {
+            stopRainbowAnimation();
         }
     }
 

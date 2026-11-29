@@ -1,3 +1,8 @@
+📌 v1.0.8-b1
+-----------------------------------------
+• 🌈 RGB Combo-Meilenstein-Welle: Ab einer 10x-Combo leuchten sowohl die HUD-Combo-Anzeige als auch der schwebende Combo-Text in einer flüssigen, animierten Regenbogen-Welle (inkl. haptischem Vibrations-Impuls bei 10x, 20x etc.).
+• ⚡ Power-Ups exklusiv im Blitz-Modus: Power-Ups spawnen ab sofort ausschließlich im Blitz-Modus für maximale Action (im Normal- und Endlos-Modus erscheinen keine Power-Ups mehr).
+
 📌 v1.0.7-b2
 -----------------------------------------
 • ♾️ Endlos-Modus Direktstart & Schutz: Der Endlos-Modus startet nun ohne Zwischenmenü direkt in die Runde und sein Spielstand bleibt bei einem Game Over dauerhaft geschützt (kein Löschen des Fortschritts).

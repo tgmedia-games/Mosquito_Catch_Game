@@ -1,3 +1,8 @@
+📌 v1.0.8-b1
+-----------------------------------------
+• 🌈 RGB Combo Milestone Wave: Starting from a 10x combo, both the HUD combo display and floating combo text glow in a smooth, animated rainbow wave (incl. haptic vibration pulse at 10x, 20x, etc.).
+• ⚡ Power-Ups Exclusive to Blitz Mode: Power-ups now spawn exclusively in Blitz mode for maximum action (power-ups no longer appear in Normal and Endless mode).
+
 📌 v1.0.7-b2
 -----------------------------------------
 • ♾️ Endless Mode Direct Start & Protection: Endless mode now launches directly into gameplay without an intermediate menu, and its save state is permanently protected upon Game Over (progress is not wiped).
