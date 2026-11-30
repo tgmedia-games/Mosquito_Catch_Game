@@ -1454,6 +1454,15 @@ public class GameActivity extends AppCompatActivity {
                 data.isGiantAnt = false;
                 insektView.setImageResource(R.drawable.goldene_muecke);
 
+                // Goldener Pulsier-Glow-Effekt
+                GradientDrawable goldGlow = new GradientDrawable();
+                goldGlow.setColor(Color.parseColor("#AA8B6508"));
+                goldGlow.setStroke(6, Color.parseColor("#FFD700"));
+                goldGlow.setCornerRadius(80f);
+                insektView.setBackground(goldGlow);
+                insektView.setPadding(8, 8, 8, 8);
+                Background3DHelper.applyGlowPulseAnimation(insektView);
+
                 if (soundPool != null && soundVolume > 0f) {
                     if (goldenMueckeStreamId != 0) soundPool.stop(goldenMueckeStreamId);
                     goldenMueckeStreamId = soundPool.play(soundGoldenMuecke2, soundVolume, soundVolume, 1, 0, 1.0f);
@@ -1470,6 +1479,15 @@ public class GameActivity extends AppCompatActivity {
                 data.isAnt = false;
                 data.isGiantAnt = false;
                 insektView.setImageResource(R.drawable.goldene_muecke);
+
+                // Goldener Pulsier-Glow-Effekt
+                GradientDrawable goldGlow = new GradientDrawable();
+                goldGlow.setColor(Color.parseColor("#AA8B6508"));
+                goldGlow.setStroke(6, Color.parseColor("#FFD700"));
+                goldGlow.setCornerRadius(80f);
+                insektView.setBackground(goldGlow);
+                insektView.setPadding(8, 8, 8, 8);
+                Background3DHelper.applyGlowPulseAnimation(insektView);
 
                 // Stream-ID beim Starten des Sounds speichern
                 if (soundPool != null && soundVolume > 0f) {
@@ -3344,6 +3362,15 @@ public class GameActivity extends AppCompatActivity {
                 data.goldenVariant = 1;
                 insektView.setImageResource(R.drawable.goldene_muecke);
 
+                // Goldener Pulsier-Glow-Effekt
+                GradientDrawable goldGlow = new GradientDrawable();
+                goldGlow.setColor(Color.parseColor("#AA8B6508"));
+                goldGlow.setStroke(6, Color.parseColor("#FFD700"));
+                goldGlow.setCornerRadius(80f);
+                insektView.setBackground(goldGlow);
+                insektView.setPadding(8, 8, 8, 8);
+                Background3DHelper.applyGlowPulseAnimation(insektView);
+
                 if (soundPool != null && soundVolume > 0f) {
                     if (goldenMueckeStreamId != 0) {
                         soundPool.stop(goldenMueckeStreamId);
@@ -3357,6 +3384,15 @@ public class GameActivity extends AppCompatActivity {
                 params.height = 140;
                 insektView.setLayoutParams(params);
                 insektView.setImageResource(R.drawable.goldene_muecke);
+
+                // Goldener Pulsier-Glow-Effekt
+                goldGlow = new GradientDrawable();
+                goldGlow.setColor(Color.parseColor("#AA8B6508"));
+                goldGlow.setStroke(6, Color.parseColor("#FFD700"));
+                goldGlow.setCornerRadius(80f);
+                insektView.setBackground(goldGlow);
+                insektView.setPadding(8, 8, 8, 8);
+                Background3DHelper.applyGlowPulseAnimation(insektView);
 
                 if (soundPool != null && soundVolume > 0f) {
                     if (goldenMueckeStreamId != 0) {
@@ -3877,16 +3913,16 @@ public class GameActivity extends AppCompatActivity {
                     showSetTimeDialog();
                     break;
                 case 34:
-                    toggleDebugMusic(R.raw.menu_music, "Menu Music");
+                    toggleDebugMusic(R.raw.menu_music, UIHelper.isEnglish(this) ? "Menu Music" : "Menü-Musik");
                     break;
                 case 35:
-                    toggleDebugMusic(R.raw.normal_mode_music, "Normal Mode Music");
+                    toggleDebugMusic(R.raw.normal_mode_music, UIHelper.isEnglish(this) ? "Normal Mode Music" : "Normal-Modus-Musik");
                     break;
                 case 36:
-                    toggleDebugMusic(R.raw.blitz_mode_music, "Blitz Mode Music");
+                    toggleDebugMusic(R.raw.blitz_mode_music, UIHelper.isEnglish(this) ? "Blitz Mode Music" : "Blitz-Modus-Musik");
                     break;
                 case 37:
-                    toggleDebugMusic(R.raw.endless_mode_music, "Endless Mode Music");
+                    toggleDebugMusic(R.raw.endless_mode_music, UIHelper.isEnglish(this) ? "Endless Mode Music" : "Endlos-Modus-Musik");
                     break;
                 case 38:
                     stopAllDebugMusic();
@@ -4534,23 +4570,24 @@ public class GameActivity extends AppCompatActivity {
         int resId;
         String trackName;
 
+        boolean isEn = UIHelper.isEnglish(this);
         switch (trackIndex) {
             case 1:
                 resId = R.raw.blitz_mode_music;
-                trackName = "⚡ Blitz-Musik";
+                trackName = isEn ? "⚡ Blitz Music" : "⚡ Blitz-Musik";
                 break;
             case 2:
                 resId = R.raw.endless_mode_music;
-                trackName = "♾️ Endlos-Musik";
+                trackName = isEn ? "♾️ Endless Music" : "♾️ Endlos-Musik";
                 break;
             case 3:
                 resId = R.raw.menu_music;
-                trackName = "📜 Menü-Musik";
+                trackName = isEn ? "📜 Menu Music" : "📜 Menü-Musik";
                 break;
             case 0:
             default:
                 resId = R.raw.normal_mode_music;
-                trackName = "🎵 Normal-Musik";
+                trackName = isEn ? "🎵 Normal Music" : "🎵 Normal-Musik";
                 break;
         }
 
@@ -5766,11 +5803,15 @@ public class GameActivity extends AppCompatActivity {
 
     // Hilfsmethode im Startbildschirm zurückzukehren und den Spielstand sauber zu sichern
     private void returnToMainMenu() {
-        if (isEndlessMode) {
-            saveEndlessGame();
-        } else if (!isBlitzMode) {
-            saveNormalGame(); // Speichert auch den Normal-Modus ab
+        // Spielstand nur speichern, wenn das Spiel nicht im Game-Over-Zustand ist
+        if (!isGameOver) {
+            if (isEndlessMode) {
+                saveEndlessGame();
+            } else if (!isBlitzMode) {
+                saveNormalGame(); // Speichert auch den Normal-Modus ab
+            }
         }
+
         Intent intent = new Intent(GameActivity.this, MainActivity.class);
         // schließt alle Zwischen-Aktivitäten (Modus-Auswahl & Schwierigkeitsgrad)
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);

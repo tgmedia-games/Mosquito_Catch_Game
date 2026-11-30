@@ -1,3 +1,8 @@
+📌 v1.0.9-b1
+-----------------------------------------
+• ⭐ Goldene Mücken mit Glow-Effekt: Goldene Mücken erhalten nun ebenfalls eine pulsierende goldene Umrandung (analog zu den Großameisen) mit edlem dunklen Gold im inneren Kreis.
+• 🐛 Normal-Modus Game-Over-Fix: Nach einer Niederlage (Game Over) im Normal-Modus wird der Spielstand nun beim Zurückkehren ins Hauptmenü sauber gelöscht (kein unerwünschtes Fortsetzen verlorener Partien mehr).
+
 📌 v1.0.8-b1
 -----------------------------------------
 • 🌈 RGB Combo-Meilenstein-Welle: Ab einer 10x-Combo leuchten sowohl die HUD-Combo-Anzeige als auch der schwebende Combo-Text in einer flüssigen, animierten Regenbogen-Welle (inkl. haptischem Vibrations-Impuls bei 10x, 20x etc.).

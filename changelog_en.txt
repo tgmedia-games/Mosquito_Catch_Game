@@ -1,3 +1,9 @@
+📌 v1.0.9-b1
+-----------------------------------------
+• ⭐ Golden Mosquitoes Glow Effect: Golden mosquitoes now also feature a pulsing golden border (analogous to giant ants) with a rich dark gold inner fill.
+• 🐛 Normal Mode Game Over Fix: After a loss (Game Over) in Normal mode, the save state is now correctly cleared when returning to the main menu (no unwanted resumption of lost matches).
+• 🌐 Debug Music Player Translations: The mini music player in debug mode now fully supports English localization.
+
 📌 v1.0.8-b1
 -----------------------------------------
 • 🌈 RGB Combo Milestone Wave: Starting from a 10x combo, both the HUD combo display and floating combo text glow in a smooth, animated rainbow wave (incl. haptic vibration pulse at 10x, 20x, etc.).
