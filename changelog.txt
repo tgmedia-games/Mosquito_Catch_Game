@@ -1,8 +1,12 @@
+📌 v1.0.9-b2
+-----------------------------------------
+• 🔔 Android-Systembenachrichtigungen für Updates: Neue Updates werden bei automatischen Hintergrund-Prüfungen dezent als Systembenachrichtigung in der Statusleiste angezeigt.
+• 🎮 Game-Over Menü-Navigation Fix: Der „Zurück zum Hauptmenü“-Button im Game-Over-Screen funktioniert nun wieder zuverlässig.
+
 📌 v1.0.9-b1
 -----------------------------------------
 • ⭐ Goldene Mücken mit Glow-Effekt: Goldene Mücken erhalten nun ebenfalls eine pulsierende goldene Umrandung (analog zu den Großameisen) mit edlem dunklen Gold im inneren Kreis.
 • 🐛 Normal-Modus Game-Over-Fix: Nach einer Niederlage (Game Over) im Normal-Modus wird der Spielstand nun beim Zurückkehren ins Hauptmenü sauber gelöscht (kein unerwünschtes Fortsetzen verlorener Partien mehr).
-• 🌐 Debug-Musikplayer Übersetzungen: Der Mini-Musikplayer im Debug-Modus unterstützt nun vollständig die englische Lokalisierung.
 
 📌 v1.0.8-b1
 -----------------------------------------

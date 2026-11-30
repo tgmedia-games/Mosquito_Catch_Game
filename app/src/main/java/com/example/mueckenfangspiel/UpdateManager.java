@@ -1,12 +1,17 @@
 package com.example.mueckenfangspiel;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -15,6 +20,8 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.widget.Toast;
 
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
@@ -81,9 +88,13 @@ public class UpdateManager {
                     String currentVersion = BuildConfig.VERSION_NAME;
                     if (isNewerVersion(latestVersion, currentVersion) && apkDownloadUrl != null) {
                         String finalApkUrl = apkDownloadUrl;
-                        new Handler(Looper.getMainLooper()).post(() ->
-                                showUpdateDialog(activity, latestVersion, releaseNotes, finalApkUrl)
-                        );
+                        new Handler(Looper.getMainLooper()).post(() -> {
+                            if (isManualCheck) {
+                                showUpdateDialog(activity, latestVersion, releaseNotes, finalApkUrl);
+                            } else {
+                                showUpdateNotification(activity, latestVersion, finalApkUrl);
+                            }
+                        });
                     } else if (isManualCheck) {
                         // Feedback bei manueller Prüfung, wenn bereits neueste Version installiert ist
                         new Handler(Looper.getMainLooper()).post(() ->
@@ -113,14 +124,12 @@ public class UpdateManager {
             String latestClean = latestVersion.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^v", "");
             String currentClean = currentVersion.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^v", "");
 
-            // In Hauptversion ("1.0.7") und Build-Suffix ("b2") aufteilen
             String[] latestSplit = latestClean.split("-", 2);
             String[] currentSplit = currentClean.split("-", 2);
 
             String[] latestParts = latestSplit[0].split("\\.");
             String[] currentParts = currentSplit[0].split("\\.");
 
-            // 1. Hauptversion vergleichen (1.0.7 vs 1.0.8)
             int maxLength = Math.max(latestParts.length, currentParts.length);
             for (int i = 0; i < maxLength; i++) {
                 int latestNum = i < latestParts.length ? parseNumber(latestParts[i]) : 0;
@@ -130,8 +139,6 @@ public class UpdateManager {
                 if (latestNum < currentNum) return false;
             }
 
-            // 2. Hauptversion gleich = Build-Suffix vergleichen (b1 vs b2)
-            //    kein Suffix zählt als 0, also: v1.0.7 < v1.0.7-b1 < v1.0.7-b2
             int latestBuild = latestSplit.length > 1 ? parseNumber(latestSplit[1]) : 0;
             int currentBuild = currentSplit.length > 1 ? parseNumber(currentSplit[1]) : 0;
 
@@ -159,6 +166,43 @@ public class UpdateManager {
                 .setPositiveButton(activity.getString(R.string.update_dialog_btn_now), (dialog, which) -> downloadAndInstallApk(activity, apkUrl, version))
                 .setNegativeButton(activity.getString(R.string.update_dialog_btn_later), null)
                 .show();
+    }
+
+    private static final String CHANNEL_ID = "update_channel";
+
+    private static void showUpdateNotification(Context context, String version, String apkUrl) {
+        // Notification Channel für Android 8.0+ erstellen
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "App Updates", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("Benachrichtigungen über neue App-Versionen des Mückenfangspiels");
+            NotificationManager notificationManager = context.getSystemService(NotificationManager.class);
+            if (notificationManager != null) {
+                notificationManager.createNotificationChannel(channel);
+            }
+        }
+
+        // Intent beim Klick auf die Benachrichtigung (öffnet das Update-Dialog)
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.mueckeicon) // Nutzt das Mückenicon
+                .setContentTitle("\uD83D\uDE80 Update verfügbar (" + version + ")")
+                .setContentText("Eine neue Version des Mückenfangspiels ist da! Tippen zum Öffnen.")
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true);
+
+        NotificationManagerCompat notificationManager = NotificationManagerCompat.from(context);
+        try {
+            // Ab Android 13 (API 33) wird POST_NOTIFICATIONS geprüft
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                notificationManager.notify(1001, builder.build());
+            }
+        } catch (SecurityException e) {
+            e.printStackTrace();
+        }
     }
 
     private static void downloadAndInstallApk(Activity activity, String apkUrl, String version) {

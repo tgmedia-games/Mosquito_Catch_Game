@@ -1,3 +1,8 @@
+📌 v1.0.9-b2
+-----------------------------------------
+• 🔔 Android-Systembenachrichtigungen für Updates: Neue Updates werden bei automatischen Hintergrund-Prüfungen dezent als Systembenachrichtigung in der Statusleiste angezeigt.
+• 🎮 Game-Over Menü-Navigation Fix: Der „Zurück zum Hauptmenü“-Button im Game-Over-Screen funktioniert nun wieder zuverlässig.
+
 📌 v1.0.9-b1
 -----------------------------------------
 • ⭐ Goldene Mücken mit Glow-Effekt: Goldene Mücken erhalten nun ebenfalls eine pulsierende goldene Umrandung (analog zu den Großameisen) mit edlem dunklen Gold im inneren Kreis.
