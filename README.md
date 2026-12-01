@@ -17,8 +17,7 @@ I built this Android game in **Java** from scratch to dive into mobile game deve
 
 ### General Features
 **Bilingual Support:** Switch seamlessly between German and English at any time in the main menu *(more languages may be added in the future)*.  
-**Insect Encyclopedia:** Explains all mosquito species, bosses, ants, power-ups, and debuffs.
-
+**Insect Encyclopedia:** Explains all mosquito species, bosses, ants, power-ups, and debuffs. 
 **Tutorial:** Clearly guides players through all game modes, combos, and basic rules.  
 **Statistics & Achievements:** Detailed analytics and unlockable achievements with live pop-up banners track game progress.  
 **Highscore Leaderboards:** Saves personal bests for each mode.  
