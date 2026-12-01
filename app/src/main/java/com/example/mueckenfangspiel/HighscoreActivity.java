@@ -50,10 +50,14 @@ public class HighscoreActivity extends AppCompatActivity {
             tvTitle.setText(R.string.highscore_title_normal);
         }
 
-        // Die Modus-Highscore Buttons binden
+        // Die Modus-Highscore Buttons binden (Endlos hat keine Highscore-Tabelle mehr, da unendlich)
         Button btnNormal = findViewById(R.id.btn_mode_normal);
         Button btnEndless = findViewById(R.id.btn_mode_endless);
         Button btnBlitz = findViewById(R.id.btn_mode_blitz);
+
+        if (btnEndless != null) {
+            btnEndless.setVisibility(View.GONE);
+        }
 
         if (btnNormal != null) {
             btnNormal.setOnClickListener(v -> {

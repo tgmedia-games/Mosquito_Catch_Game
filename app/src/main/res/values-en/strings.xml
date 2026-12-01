@@ -184,6 +184,7 @@
     <string name="endless_dialog_msg">You completed all regular levels! Would you like to enter Endless Mode or quit the game?</string>
 
     <string name="endless_save_found">Last save: Level %1$d, Score: %2$d\n\nDo you want to resume or start new?</string>
+    <string name="endless_current_save">Current save: Level %1$d, Score: %2$d</string>
     <string name="endless_save_none">No saved game found. A new game will be started.</string>
     <string name="endless_start">Start</string>
 
@@ -218,6 +219,9 @@
     <string name="stat_highest_level">🏆 Highest Round: Level %d</string>
     <string name="stat_time_hours_mins_secs">%1$d hrs %2$d min %3$d sec</string>
     <string name="stat_time_mins_secs">%1$d min %2$d sec</string>
+    <string name="stat_total_endless_points">♾️ Endless Total Score: %d</string>
+    <string name="stat_total_normal_points">🎯 Normal Mode Total Score: %d</string>
+    <string name="stat_total_blitz_points">⚡ Blitz Mode Total Score: %d</string>
     <string name="settings_export_backup">Export Save Game (Backup)</string>
     <string name="settings_import_backup">Import Save Game (Restore)</string>
 

@@ -45,6 +45,9 @@ public class StatsActivity extends AppCompatActivity {
         TextView tvTotalTime = findViewById(R.id.tv_stat_total_time);
         TextView tvMaxTime = findViewById(R.id.tv_stat_max_time);
         TextView tvHighestLevel = findViewById(R.id.tv_stat_highest_level);
+        TextView tvTotalEndless = findViewById(R.id.tv_stat_total_endless_points);
+        TextView tvTotalNormal = findViewById(R.id.tv_stat_total_normal_points);
+        TextView tvTotalBlitz = findViewById(R.id.tv_stat_total_blitz_points);
 
         Button btnBack = findViewById(R.id.btn_back_stats);
         if (btnBack != null) {
@@ -73,6 +76,9 @@ public class StatsActivity extends AppCompatActivity {
         int totalTimeSec = getSafeInt(prefs, "total_playtime_seconds", 0);
         int maxTimeSec = getSafeInt(prefs, "max_playtime_seconds", 0);
         int highestLevel = getSafeInt(prefs, "highest_level_reached", 0);
+        int totalEndless = getSafeInt(prefs, "total_endless_points", 0);
+        int totalNormal = getSafeInt(prefs, "total_normal_points", 0);
+        int totalBlitz = getSafeInt(prefs, "total_blitz_points", 0);
 
         // Texte füllen
         if (tvMosquitos != null) {
@@ -134,6 +140,15 @@ public class StatsActivity extends AppCompatActivity {
         }
         if (tvHighestLevel != null) {
             tvHighestLevel.setText(getString(R.string.stat_highest_level, highestLevel));
+        }
+        if (tvTotalEndless != null) {
+            tvTotalEndless.setText(getString(R.string.stat_total_endless_points, totalEndless));
+        }
+        if (tvTotalNormal != null) {
+            tvTotalNormal.setText(getString(R.string.stat_total_normal_points, totalNormal));
+        }
+        if (tvTotalBlitz != null) {
+            tvTotalBlitz.setText(getString(R.string.stat_total_blitz_points, totalBlitz));
         }
         UIHelper.setupGlobalButtonAnimations(this);
     }

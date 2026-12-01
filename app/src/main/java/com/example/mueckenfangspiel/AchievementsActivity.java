@@ -302,15 +302,6 @@ public class AchievementsActivity extends AppCompatActivity {
             addAchievementView(container, isEn ? "Blitz Master 🏆" : "Blitz-Meister 🏆", isEn ? "Reach 500 points in Blitz Mode" : "Erreiche 500 Punkte im Blitz-Modus", blitzHighscore >= 500);
             addAchievementView(container, isEn ? "Blitz Legend 🏆" : "Blitz-Legende 🏆", isEn ? "Reach 1,000 points in Blitz Mode" : "Erreiche 1.000 Punkte im Blitz-Modus", blitzHighscore >= 1000);
 
-            // Endlos-Modus-Punkte-Erfolge
-            addAchievementView(container, isEn ? "Endless Pioneer I 🏰" : "Endlos-Pionier I 🏰", isEn ? "Reach 1 point in Endless Mode" : "Erreiche einen Punkt im Endlos-Modus", endlessHighscore >= 1);
-            addAchievementView(container, isEn ? "Endless Pioneer II 🏰" : "Endlos-Pionier II 🏰", isEn ? "Reach 5 points in Endless Mode" : "Erreiche 5 Punkte im Endlos-Modus", endlessHighscore >= 5);
-            addAchievementView(container, isEn ? "Endless Pioneer III 🏰" : "Endlos-Pionier III 🏰", isEn ? "Reach 10 points in Endless Mode" : "Erreiche 10 Punkte im Endlos-Modus", endlessHighscore >= 10);
-            addAchievementView(container, isEn ? "Endless Survivor I 🏰" : "Endlos-Überlebender I 🏰", isEn ? "Reach 50 points in Endless Mode" : "Erreiche 50 Punkte im Endlos-Modus", endlessHighscore >= 50);
-            addAchievementView(container, isEn ? "Endless Survivor II 🏰" : "Endlos-Überlebender II 🏰", isEn ? "Reach 100 points in Endless Mode" : "Erreiche 100 Punkte im Endlos-Modus", endlessHighscore >= 100);
-            addAchievementView(container, isEn ? "Endless Master 🏰" : "Endlos-Meister 🏰", isEn ? "Reach 500 points in Endless Mode" : "Erreiche 500 Punkte im Endlos-Modus", endlessHighscore >= 500);
-            addAchievementView(container, isEn ? "Endless Legend 🏰" : "Endlos-Legende 🏰", isEn ? "Reach 1,000 points in Endless Mode" : "Erreiche 1.000 Punkte im Endlos-Modus", endlessHighscore >= 1000);
-
             // Normal-Modus-Gesamtpunkte-Erfolge
             addAchievementView(container, isEn ? "Normal Points I 🏆" : "Normal-Punkte I 🏆", isEn ? "Collect 1 point in total in Normal Mode" : "Sammle insgesamt einen Punkt im Normal-Modus", totalNormalPoints >= 1);
             addAchievementView(container, isEn ? "Normal Points II 🏆" : "Normal-Punkte II 🏆", isEn ? "Collect 5 points in total in Normal Mode" : "Sammle insgesamt 5 Punkte im Normal-Modus", totalNormalPoints >= 5);

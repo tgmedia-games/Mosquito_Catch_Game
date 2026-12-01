@@ -183,6 +183,7 @@
     <string name="endless_dialog_msg">Du hast alle regulären Level geschafft! Möchtest du in den Endlos-Modus einsteigen oder das Spiel beenden?</string>
 
     <string name="endless_save_found">Letzter Spielstand: Level %1$d, Punkte: %2$d\n\nMöchtest du weiterspielen oder neu beginnen?</string>
+    <string name="endless_current_save">Aktueller Spielstand: Level %1$d, Punkte: %2$d</string>
     <string name="endless_save_none">Kein Spielstand gefunden. Ein neues Spiel wird gestartet.</string>
     <string name="endless_start">Starten</string>
 
@@ -217,6 +218,9 @@
     <string name="stat_highest_level">🏆 Höchste Runde: Level %d</string>
     <string name="stat_time_hours_mins_secs">%1$d Std %2$d Min %3$d Sek</string>
     <string name="stat_time_mins_secs">%1$d Min %2$d Sek</string>
+    <string name="stat_total_endless_points">♾️ Endlos-Gesamtpunkte: %d</string>
+    <string name="stat_total_normal_points">🎯 Normal-Modus-Gesamtpunkte: %d</string>
+    <string name="stat_total_blitz_points">⚡ Blitz-Modus-Gesamtpunkte: %d</string>
     <string name="settings_export_backup">Spielstand exportieren (Backup)</string>
     <string name="settings_import_backup">Spielstand importieren (Wiederherstellen)</string>
 

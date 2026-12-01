@@ -1,3 +1,10 @@
+📌 v1.0.9-b3
+-----------------------------------------
+• ♾️ Endless Mode Menu Streamlined: The "Start New" button in Endless mode has been removed, ensuring seamless continuation of your persistent save state.
+• 🎵 Normal Mode Music Fix: In higher levels (>5), Normal mode now correctly plays Normal mode music instead of Endless music.
+• 📊 Normal & Blitz Total Score Stats: Added highscore recording for total run scores and new statistics entries for Normal and Blitz total points.
+• 🏆 Achievements Cleanup: Redundant Endless Mode achievements have been removed, ensuring Endless Mode total score achievements are now correctly displayed without UI glitches.
+
 📌 v1.0.9-b2
 -----------------------------------------
 • 🔔 Android System Notifications for Updates: New updates are now subtly posted as system notifications in the status bar during automatic background checks.

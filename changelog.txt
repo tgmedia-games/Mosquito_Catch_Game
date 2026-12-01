@@ -1,3 +1,10 @@
+📌 v1.0.9-b3
+-----------------------------------------
+• ♾️ Endlos-Modus Menü vereinfacht: Der „Neu beginnen“-Button im Endlos-Modus wurde entfernt, sodass man seinen dauerhaften Spielstand nun reibungslos fortsetzt.
+• 🎵 Normal-Modus Musik-Fix: In höheren Leveln (>5) wird im Normal-Modus nun fehlerfrei wieder die Normal-Modus-Musik statt der Endlos-Musik gespielt.
+• 📊 Normal- & Blitz-Modus Gesamtpunkte: Highscore-Einträge und neue Statistiken für Normal- und Blitz-Modus-Gesamtpunkte hinzugefügt.
+• 🏆 Erfolge-Bereinigung: Überflüssige Endlos-Modus-Erfolge wurden entfernt, sodass die Endlos-Modus Gesamtpunkterfolge nun fehlerfrei und ohne Anzeigefehler dargestellt werden.
+
 📌 v1.0.9-b2
 -----------------------------------------
 • 🔔 Android-Systembenachrichtigungen für Updates: Neue Updates werden bei automatischen Hintergrund-Prüfungen dezent als Systembenachrichtigung in der Statusleiste angezeigt.

@@ -772,10 +772,11 @@ public class GameActivity extends AppCompatActivity {
                 if (isEndlessMode) {
                     String action = getIntent().getStringExtra("ENDLESS_ACTION");
                     if ("RESUME".equals(action)) {
-                        currentLevelNum = prefs.getInt("endless_saved_level", 1);
-                        currentScore = prefs.getInt("endless_saved_score", 0);
-                        targetScore = prefs.getInt("endless_saved_target", 10);
-                        totalRunScore = prefs.getInt("endless_saved_total", 0);
+                        SharedPreferences endlessPrefs = getSharedPreferences("EndlessSavePrefs", MODE_PRIVATE);
+                        currentLevelNum = endlessPrefs.getInt("endless_saved_level", 1);
+                        currentScore = endlessPrefs.getInt("endless_saved_score", 0);
+                        targetScore = endlessPrefs.getInt("endless_saved_target", 10);
+                        totalRunScore = endlessPrefs.getInt("endless_saved_total", 0);
                     } else {
                         currentLevelNum = 1;
                         targetScore = 10;
@@ -1518,8 +1519,8 @@ public class GameActivity extends AppCompatActivity {
                 insektView.setBackground(grayBorder);
                 insektView.setPadding(6, 6, 6, 6); // Innenabstand
 
-            } else if (chance < 0.215f) {
-                // 5% für Großameise
+            } else if (!isEndlessMode && chance < 0.215f) {
+                // 5% für Großameise (NUR im Normal-Modus!)
                 data.goldenVariant = 0;
                 data.isAnt = false;
                 data.isGiantAnt = true;
@@ -1549,8 +1550,8 @@ public class GameActivity extends AppCompatActivity {
                 data.goldenVariant = 0;
                 insektView.setImageResource(R.drawable.panzer_muecke);
 
-            } else if (chance < 0.685f) {
-                // 40% Chance für eine Ameise
+            } else if (!isEndlessMode && chance < 0.685f) {
+                // 40% Chance für eine Ameise (NUR im Normal-Modus!)
                 data.goldenVariant = 0;
                 data.isAnt = true;
                 data.isGiantAnt = false;
@@ -2815,8 +2816,10 @@ public class GameActivity extends AppCompatActivity {
         updateTimeAndLevelStats();
         isGameOver = true;
 
-        // Normal-Modus Speicherstand bei Niederlage (z. B. durch zu viele Ameisen) löschen
-        if (!isEndlessMode && !isBlitzMode) {
+        // Speicherstände bei Niederlage / Game Over sauber löschen
+        if (isEndlessMode) {
+            getSharedPreferences("EndlessSavePrefs", MODE_PRIVATE).edit().clear().apply();
+        } else if (!isBlitzMode) {
             getSharedPreferences("NormalSavePrefs", MODE_PRIVATE).edit().clear().apply();
         }
 
@@ -2853,22 +2856,17 @@ public class GameActivity extends AppCompatActivity {
 
             // Highscores dauerhaft speichern
             SharedPreferences prefs = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
-            String scoreKey;
+            String scoreKey = null;
+            int scoreToRecord = totalRunScore > 0 ? totalRunScore : currentScore;
 
-            // Highscores je nach Spielmodus speichern
-            int scoreToRecord;
+            // Highscores je nach Spielmodus speichern (Normal- und Blitz-Modus nutzen totalRunScore als Gesamtpunktzahl)
             if (isBlitzMode) {
                 scoreKey = "highscore_blitz";
-                scoreToRecord = currentScore;
-            } else if (isEndlessMode) {
-                scoreKey = "highscore_endless";
-                scoreToRecord = totalRunScore > 0 ? totalRunScore : currentScore;
-            } else {
+                saveTop10Highscore(scoreKey, scoreToRecord);
+            } else if (!isEndlessMode) {
                 scoreKey = "highscore";
-                scoreToRecord = totalRunScore > 0 ? totalRunScore : currentScore;
+                saveTop10Highscore(scoreKey, scoreToRecord);
             }
-
-            saveTop10Highscore(scoreKey, currentScore);
 
             // Gesamtpunkte je nach Modus aufaddieren
             SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
@@ -4632,7 +4630,7 @@ public class GameActivity extends AppCompatActivity {
             int musicResId;
             if (isBlitzMode) {
                 musicResId = R.raw.blitz_mode_music;
-            } else if (isEndlessMode || currentLevelNum > 5) {
+            } else if (isEndlessMode) {
                 musicResId = R.raw.endless_mode_music;
             } else {
                 musicResId = R.raw.normal_mode_music;
@@ -5058,6 +5056,13 @@ public class GameActivity extends AppCompatActivity {
         editor.putInt("endless_saved_target", targetScore);
         editor.putInt("endless_saved_total", totalRunScore);
         editor.apply();
+
+        // Allzeit-Endlos-Gesamtpunkte in StatsPrefs aktualisieren
+        SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
+        int currentMaxEndless = stats.getInt("total_endless_points", 0);
+        if (totalRunScore > currentMaxEndless) {
+            stats.edit().putInt("total_endless_points", totalRunScore).apply();
+        }
 
         // Automatisches Backup im Hintergrund ausführen
         AutoBackupManager.performAutoBackup(this);
@@ -5514,6 +5519,14 @@ public class GameActivity extends AppCompatActivity {
         currentScore += points;
         totalRunScore += points;
         updateScoreDisplay();
+
+        if (isEndlessMode) {
+            SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
+            int currentMaxEndless = stats.getInt("total_endless_points", 0);
+            if (totalRunScore > currentMaxEndless) {
+                stats.edit().putInt("total_endless_points", totalRunScore).apply();
+            }
+        }
 
         // Live-Prüfung für "Neuer Rekord!" während des Spiels
         checkNewHighscoreLive();

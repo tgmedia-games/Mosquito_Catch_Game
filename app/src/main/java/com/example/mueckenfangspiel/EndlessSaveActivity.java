@@ -40,49 +40,27 @@ public class EndlessSaveActivity extends AppCompatActivity {
         int savedLevel = prefs.getInt("endless_saved_level", 0);
         int savedScore = prefs.getInt("endless_saved_score", -1);
 
-        boolean hasSave = savedLevel > 1 || savedScore > 0;
+        boolean hasSave = prefs.contains("endless_saved_level") || savedLevel > 0 || savedScore >= 0;
 
         if (hasSave) {
-            tvInfo.setText(getString(R.string.endless_save_found, savedLevel, savedScore));
-            btnResume.setVisibility(View.VISIBLE);
+            tvInfo.setText(getString(R.string.endless_current_save, savedLevel, savedScore));
+            btnResume.setText(R.string.normal_resume);
         } else {
             tvInfo.setText(R.string.endless_save_none);
-            btnNew.setText(R.string.endless_start);
+            btnResume.setText(R.string.endless_start);
+        }
+        btnResume.setVisibility(View.VISIBLE);
+
+        if (btnNew != null) {
+            btnNew.setVisibility(View.GONE); // Im Endlos-Modus gibt es keinen "Neu beginnen"-Button
         }
 
         btnResume.setOnClickListener(v -> {
             Intent intent = new Intent(EndlessSaveActivity.this, GameActivity.class);
             intent.putExtra("MODE", "ENDLESS");
-            intent.putExtra("ENDLESS_ACTION", "RESUME");
+            intent.putExtra("ENDLESS_ACTION", hasSave ? "RESUME" : "NEW");
             startActivity(intent);
             finish();
-        });
-
-
-
-        btnNew.setOnClickListener(v -> {
-            if (hasSave) {
-                new androidx.appcompat.app.AlertDialog.Builder(EndlessSaveActivity.this)
-                        .setTitle(R.string.save_overwrite_title)
-                        .setMessage(R.string.save_overwrite_msg)
-                        .setPositiveButton(R.string.save_overwrite_confirm, (dialog, which) -> {
-                            prefs.edit().clear().apply(); // Erst beim echten Bestätigen löschen!
-                            Intent intent = new Intent(EndlessSaveActivity.this, GameActivity.class);
-                            intent.putExtra("MODE", "ENDLESS");
-                            intent.putExtra("ENDLESS_ACTION", "NEW");
-                            startActivity(intent);
-                            finish();
-                        })
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
-            } else {
-                prefs.edit().clear().apply();
-                Intent intent = new Intent(EndlessSaveActivity.this, GameActivity.class);
-                intent.putExtra("MODE", "ENDLESS");
-                intent.putExtra("ENDLESS_ACTION", "NEW");
-                startActivity(intent);
-                finish();
-            }
         });
 
         UIHelper.setupGlobalButtonAnimations(this);
