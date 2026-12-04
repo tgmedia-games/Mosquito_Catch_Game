@@ -1,6 +1,6 @@
 📌 v1.0.10-b1
 -----------------------------------------
-• 📊 Fortschrittsbalken & Prozentanzeige bei Erfolgen: Gesperrte Erfolge zeigen nun einen dezenten Fortschrittsbalken mit zentrierter Prozentanzeige (z. B. 67 %) sowie den genauen Punktestand.
+• 📊 Fortschrittsbalken & Prozentanzeige bei Erfolgen: Gesperrte Erfolge zeigen nun einen dezenten Fortschrittsbalken mit zentrierter Prozentanzeige sowie den genauen Punktestand.
 • 🔔 Regelmäßige Hintergrund-Update-Prüfung: Automatischer WorkManager-Check prüft periodisch im Hintergrund auf neue GitHub-Releases und benachrichtigt bei Updates.
 
 📌 v1.0.9-b3
