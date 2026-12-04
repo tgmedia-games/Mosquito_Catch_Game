@@ -33,4 +33,8 @@ I built this Android game in **Java** from scratch to dive into mobile game deve
 **Combo System:** Rewards fast mosquito catching with ascending sound effects and a live timer bar on the playing field.  
 **Mosquito Variety:** Different insects such as Golden Mosquitoes, Zigzag Mosquitoes, Tanks, and Boss Queens challenge player reflexes.  
 **Sensory Feedback:** Haptic vibrations, screen shake, and organic sound effects provide direct hit feedback.  
-**Sandbox Mode:** Allows free testing and control of all game parameters with no risk of a game over.  
+**Sandbox Mode:** Allows free testing and control of all game parameters with no risk of a game over.
+
+**Game sounds and music is provided from FreeSound.org, credits go to their creators.**
+
+*(If any copyrighted material was unintentionally included without proper attribution, please open an issue or reach out so it can be credited or replaced immediately.)*
