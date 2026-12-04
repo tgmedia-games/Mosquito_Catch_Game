@@ -35,6 +35,9 @@ I built this Android game in **Java** from scratch to dive into mobile game deve
 **Sensory Feedback:** Haptic vibrations, screen shake, and organic sound effects provide direct hit feedback.  
 **Sandbox Mode:** Allows free testing and control of all game parameters with no risk of a game over.
 
-**Game sounds and music is provided from FreeSound.org, credits go to their creators.**
+---
+
+### Credits & Attributions
+Game sounds and music are provided by [Freesound.org](https://freesound.org) — full credits go to their respective creators.
 
 *(If any copyrighted material was unintentionally included without proper attribution, please open an issue or reach out so it can be credited or replaced immediately.)*
