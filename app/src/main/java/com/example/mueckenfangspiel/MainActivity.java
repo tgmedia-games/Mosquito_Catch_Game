@@ -1,11 +1,14 @@
 package com.example.mueckenfangspiel;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,10 +30,17 @@ import androidx.core.graphics.Insets;
 import androidx.core.os.LocaleListCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.work.Constraints;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
 
 import java.util.Date;
 import java.util.Locale;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -64,6 +74,27 @@ public class MainActivity extends AppCompatActivity {
 
         // Automatischer Check im Hintergrund beim Start
         UpdateManager.checkForUpdates(this, false);
+
+        // Benachrichtigungs-Berechtigung für Android 13+ anfordern
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+
+        // Regelmäßige Hintergrund-Prüfung alle 6 Stunden planen (nur bei bestehender Internetverbindung)
+        Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build();
+
+        PeriodicWorkRequest periodicWorkRequest = new PeriodicWorkRequest.Builder(GitHubUpdateWorker.class, 6, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build();
+
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("github_update_check_work", ExistingPeriodicWorkPolicy.KEEP, periodicWorkRequest);
+
+        // Sofort-Test: Löst den Worker einmalig aus
+        WorkManager.getInstance(this).enqueue(new OneTimeWorkRequest.Builder(GitHubUpdateWorker.class).build());
 
         // Manueller Update-Button oben rechts
         Button btnCheckUpdate = findViewById(R.id.btn_check_update);

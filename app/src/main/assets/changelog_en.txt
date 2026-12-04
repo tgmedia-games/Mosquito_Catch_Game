@@ -1,3 +1,8 @@
+📌 v1.0.10-b1
+-----------------------------------------
+• 📊 Progress Bars & Percentage Display for Achievements: Locked achievements now feature a clean progress bar with a centered percentage text and exact score progress.
+• 🔔 Periodic Background Update Check: Automatic WorkManager check periodically checks for new GitHub releases in the background and posts system notifications.
+
 📌 v1.0.9-b3
 -----------------------------------------
 • ♾️ Endless Mode Menu Streamlined: The "Start New" button in Endless mode has been removed, ensuring seamless continuation of your persistent save state.
