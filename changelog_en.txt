@@ -1,3 +1,11 @@
+📌 v1.1.1-b1
+-----------------------------------------
+• 🏗️ Game Mode Architecture: Implementation of GameModeManager and mode strategy classes for clean code decoupling.
+• ⚡ Blitz Mode Ants & Round Statistics: Ant counter display enabled in Blitz mode, ant hits deduct points and trigger Game Over when reaching 0 remaining ants.
+• 📐 UI Layout & Pause Menu Fixes: Uniform button widths for all pause menu buttons and correction of the vertical ordering of the debug music player and combo HUD in Blitz mode.
+• 🎵 Bilingual Track Names: Song titles in the debug music player dynamically adapt to the current in-game language.
+• 🧹 Comprehensive Code Cleanup: Removal of redundant dead code, unused methods, and orphaned variables in GameActivity.java.
+
 📌 v1.1.0-b2
 -----------------------------------------
 • 🎵 Debug Music Player Fixes: Resolved wrong "Stopped" toast when switching tracks in the mini player and added localized feedback.

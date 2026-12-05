@@ -267,9 +267,12 @@ public class GameActivity extends AppCompatActivity {
         if ("BLITZ".equals(mode)) {
             setContentView(R.layout.game_blitz);
             isBlitzMode = true; // Blitz-Modus aktiviert
+            GameModeManager.getInstance().setMode(new BlitzModeStrategy());
         } else if ("ENDLESS".equals(mode)) {
             isEndlessMode = true;
-            // checkEndlessSaveGame() wird erst NACH allen View-Bindungen aufgerufen (siehe unten)
+            GameModeManager.getInstance().setMode(new EndlessModeStrategy());
+        } else {
+            GameModeManager.getInstance().setMode(new NormalModeStrategy());
         }
         View bgRed = findViewById(R.id.bg_red);
         View bgCyan = findViewById(R.id.bg_cyan);
@@ -326,6 +329,9 @@ public class GameActivity extends AppCompatActivity {
         // Anbindungen für Mini-Musikplayer im Debug-Modus
         hugDebugMusicPlayer = findViewById(R.id.hud_debug_music_player);
         tvDebugMusicName = findViewById(R.id.tv_debug_music_name);
+        if (tvDebugMusicName != null) {
+            tvDebugMusicName.setText(UIHelper.isEnglish(this) ? "🎵 Normal Music" : "🎵 Normal-Musik");
+        }
         btnDebugMusicPrev = findViewById(R.id.btn_debug_music_prev);
         btnDebugMusicPlayPause = findViewById(R.id.btn_debug_music_play_pause);
         btnDebugMusicSkip = findViewById(R.id.btn_debug_music_skip);
@@ -800,7 +806,7 @@ public class GameActivity extends AppCompatActivity {
                         currentScore = 0;
                         totalRunScore = 0;
                     }
-                    waitForSoundAndStart(() -> startCountdownAndRun(this::startEndlessGameplay));
+                    waitForSoundAndStart(() -> startCountdownAndRun(() -> GameModeManager.getInstance().getActiveStrategy().startEndlessGameplay(this)));
                 } else if (isBlitzMode) {
                     setupLevel();
                     isBlitzCountdownRunning = true;
@@ -816,14 +822,13 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
-    private void setupLevel() {
+    public void setupLevel() {
         // Magnet-Status für das neue Level sichern
         isMagnetActive = false;
         magnetDurationTicks = 0f;
 
-        // Aktiven Spielmodus an den PowerUpSpawnManger übergeben
-        PowerUpSpawnManager.GameMode mode = isBlitzMode ? PowerUpSpawnManager.GameMode.BLITZ : (isEndlessMode ? PowerUpSpawnManager.GameMode.ENDLESS : PowerUpSpawnManager.GameMode.NORMAL);
-        PowerUpSpawnManager.getInstance().configureForMode(mode);
+        // GameModeManager Rundenstart aufrufen
+        GameModeManager.getInstance().onRoundStart(this);
 
         currentLevelAntHits = 0; // Ameisen-Zähler für dieses Level zurücksetzen
 
@@ -1032,7 +1037,7 @@ public class GameActivity extends AppCompatActivity {
         countdownStep.run();
     }
 
-    private void startLevelGameplay() {
+    public void startLevelGameplay() {
         if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (currentLevelNum == 1) {
             incrementStat("total_games_played");
@@ -1462,7 +1467,7 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
-    private void spawnMuecke() {
+    public void spawnMuecke() {
         if (isBlitzMode && isBlitzCountdownRunning) return;
         if (gamePlayArea == null || isGameOver) {
             return;
@@ -1833,7 +1838,7 @@ public class GameActivity extends AppCompatActivity {
     private final Handler borderHandler = new Handler(Looper.getMainLooper());
 
     // Rahmeneffekte für Power-Ups und Debuffs
-    private void showEffectBorder(int color, long durationMs) {
+    public void showEffectBorder(int color, long durationMs) {
         if (mainLayout == null) {
             return;
         }
@@ -2385,7 +2390,7 @@ public class GameActivity extends AppCompatActivity {
                 "⚠️ WARNING: " + bossTitle + " appeared!");
     }
 
-    private boolean isBossPresent() {
+    public boolean isBossPresent() {
         for (MueckeData m : activeMosquitos) {
             if (m.isBoss) {
                 return true;
@@ -2408,7 +2413,7 @@ public class GameActivity extends AppCompatActivity {
                 "QUEEN DEFEATED! +" + earnedPoints + " points!");
 
         // Übergang zum nächsten Level (spezifisch für Debug-Modus)
-        if (currentScore >= targetScore && !isBlitzMode) {
+        if (GameModeManager.getInstance().checkLevelUp(this)) {
             triggerLevelUp();
         }
     }
@@ -2441,7 +2446,7 @@ public class GameActivity extends AppCompatActivity {
 
         showToast(msgDe, msgEn);
 
-        if (currentScore >= targetScore && !isBossPresent()) {
+        if (GameModeManager.getInstance().checkLevelUp(this)) {
             triggerLevelUp();
         } else if (!isDebugSandbox) {
             spawnMuecke();
@@ -2457,7 +2462,7 @@ public class GameActivity extends AppCompatActivity {
         showToast("Zickzack-Mücke besiegt! +2 Punkte!",
                 "Zigzag mosquito defeated! +2 points!");
 
-        if (currentScore >= targetScore && !isBossPresent()) {
+        if (GameModeManager.getInstance().checkLevelUp(this)) {
             triggerLevelUp();
         } else if (!isDebugSandbox) {
             spawnMuecke();
@@ -2475,7 +2480,7 @@ public class GameActivity extends AppCompatActivity {
         showToast("Panzer geknackt! +2 Punkte!",
                 "Armor cracked! +2 points!");
 
-        if (currentScore >= targetScore && !isBossPresent()) {
+        if (GameModeManager.getInstance().checkLevelUp(this)) {
             triggerLevelUp();
         } else if (!isDebugSandbox) {
             spawnMuecke();
@@ -2489,7 +2494,7 @@ public class GameActivity extends AppCompatActivity {
         playSound(soundPopMuecke);
         addScore(calculatePoints(1));
 
-        if (currentScore >= targetScore && !isBossPresent()) {
+        if (GameModeManager.getInstance().checkLevelUp(this)) {
             triggerLevelUp();
         } else if (!isDebugSandbox) { // Prüfung Spawn für Debug-Sandbox
             spawnMuecke();
@@ -2516,34 +2521,17 @@ public class GameActivity extends AppCompatActivity {
             tvComboTime.setText("0.0s");
         }
 
-        // Expliziter und unmissverständlicher Punkteabzug
-        currentScore = Math.max(0, currentScore - penalty);
-        totalRunScore = Math.max(0, totalRunScore - penalty);
         updateScoreDisplay();
         showFloatingScorePopup(touchX, touchY, penalty, false);
-
-        currentLevelAntHits += penalty;
         updateAntsCounterDisplay();
 
-        // Formel: Level 2 = 20, Level 3 = 19, ... Level 17+ = 5 Ameisen maximal
-        int maxAnts = Math.max(5, 22 - currentLevelNum);
+        lastAntMsgDe = msgDe;
+        lastAntMsgEn = msgEn;
+        GameModeManager.getInstance().onAntHit(this, penalty);
 
         if (tvAntsCounter != null) {
+            int maxAnts = Math.max(5, 22 - currentLevelNum);
             tvAntsCounter.setText("🐜 : " + Math.max(0, maxAnts - currentLevelAntHits));
-        }
-
-        // Wenn das Limit erreicht ist = Game Over
-        if (currentLevelAntHits >= maxAnts && !isBlitzMode && !isDebugSandbox) {
-            showToast("Zu viele Ameisen berührt! Game Over", "Too many ants touched! Game Over");
-            executeGameOver();
-            return;
-        }
-
-        // Live-Feedback mit aktuellem Stand
-        showToast(msgDe + " (" + currentLevelAntHits + "/" + maxAnts + ")", msgEn + " (" + currentLevelAntHits + "/" + maxAnts + ")");
-
-        if (!isDebugSandbox) {
-            spawnMuecke();
         }
     }
 
@@ -2568,7 +2556,7 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
 
-        // Magnet-Effekt beim Level-Up sofort beenden & zurücksetzen
+        // Magneteffekt beim Level-Up sofort beenden & zurücksetzen
         isMagnetActive = false;
         magnetDurationTicks = 0f;
 
@@ -2613,184 +2601,19 @@ public class GameActivity extends AppCompatActivity {
 
     // Eigentlicher Level-Wechsel (zuvor in triggerLevelUp)
     private void proceedToNextLevel() {
-        currentLevelNum++;
-
-        // Skalierung für Endlos- und Normal-Modus (ohne Zeitlimit)
-        if (isEndlessMode || !isBlitzMode) {
-            targetScore = (int) Math.round(10.0 * Math.pow(1.08, currentLevelNum));
-            currentScore = 0;
-            updateScoreDisplay();
-
-            if (tvScore != null) {
-                tvScore.setText(getString(R.string.hud_score, 0));
-            }
-
-            String deMsg = isEndlessMode ? "♾\uFE0F ENDLOS-MODUS! Level " + currentLevelNum + " | Ziel: " + targetScore : "\uD83C\uDF89 Level " + currentLevelNum + " gestartet! | Ziel: " + targetScore;
-            String enMsg = isEndlessMode ? "♾\uFE0F ENDLESS MODE! Level " + currentLevelNum + " | Target: " + targetScore : "\uD83C\uDF89 Level " + currentLevelNum + " started! | Target: " + targetScore;
-
-            showToast(deMsg, enMsg);
-
-            String difficulty = getIntent().getStringExtra("DIFFICULTY");
-            boolean isEasy = "Anfänger".equals(difficulty);
-            boolean isProfi = "Profi".equals(difficulty);
-
-            if (currentLevelNum <= 5) {
-                // Steigerung pro Level im Normal-Modus: "Anfänger" +1, "Fortgeschritten" +1, "Profi" +2
-                int inc = isEasy ? 1 : (isProfi ? 2 : 1);
-                if (!isEndlessMode) {
-                    maxMosquitos += inc;
-                }
-                float speedFactor = 1.02f;
-                baseSpeed *= speedFactor;
-            }
-
-            if (isEndlessMode) {
-                saveEndlessGame();
-                startEndlessGameplay();
-            } else {
-                saveNormalGame(); // Normal-Modus Speicherstand bei jedem Levelwechsel sichern
-                setupLevel();
-                startLevelGameplay();
-                return;
-            }
-            return;
-        }
-
-        targetScore += 10;
-        currentScore = 0;
-        updateScoreDisplay();
-
-        String difficulty = getIntent().getStringExtra("DIFFICULTY");
-        boolean isEasy = "Anfänger".equals(difficulty);
-        boolean isProfi = "Profi".equals(difficulty);
-
-        if (currentLevelNum <= 5) {
-            int inc = isEasy ? 1 : (isProfi ? 2 : 1);
-            maxMosquitos += inc;
-
-            // Nur 2% Erhöhung der Spielgeschwindigkeit pro Level für alle Modi
-            float speedFactor = 1.02f;
-            baseSpeed *= speedFactor;
-        }
-
-
-        timeLimitInMs = 60000;
-        if (tvScore != null) tvScore.setText(getString(R.string.hud_score, 0));
-
-        showToast("Level " + currentLevelNum + " gestartet!",
-                "Level " + currentLevelNum + " started!");
-
-        setupLevel();
-        startLevelGameplay();
+        GameModeManager.getInstance().getActiveStrategy().proceedToNextLevel(this);
     }
 
-    private void startTimer() {
-        // Keine Zeit im Endlos- & Normal-Modus, nur Blitz Modus nutzt den Timer
-        if (!isBlitzMode) {
-            if (progressTime != null) {
-                progressTime.setVisibility(View.GONE);
-            }
-            if (tvTimeDisplay != null) {
-                tvTimeDisplay.setVisibility(View.GONE);
-                return;
-            }
-        }
-
-        lastWarningSecond = -1; // Warnungs-Sekunde zurücksetzen
-
-        countDownTimer = new CountDownTimer(timeLimitInMs, 40) {
-            @Override
-            public void onTick(long millisUntilFinished) {
-
-                // Wenn die Zeit eingefroren ist, verfällt die Zeit nicht im Spiel
-                if (isTimeFrozen) {
-                    return;
-                }
-
-                timeLimitInMs = millisUntilFinished;
-
-                if (!isGameOver && progressTime != null) {
-                    progressTime.setProgress((int) millisUntilFinished);
-
-                // Zeit in M:SS formatieren und auf dem Zeitbalken anzeigen
-                long totalSeconds = millisUntilFinished / 1000;
-                long minutes = totalSeconds / 60;
-                long seconds = totalSeconds % 60;
-                String timeFormatted = String.format(Locale.getDefault(), "%d:%02d", minutes, seconds);
-                if (tvTimeDisplay != null) {
-                    tvTimeDisplay.setText(timeFormatted);
-                }
-
-                // Warnung in den letzten 10 Sekunden
-                int currentSecondLeft = (int) (millisUntilFinished / 1000);
-                if (millisUntilFinished <= 10000 && millisUntilFinished > 200) {
-                    if (currentSecondLeft != lastWarningSecond) {
-                        lastWarningSecond = currentSecondLeft;
-
-                        // Tick-Sound abspielen
-                        if (soundPool != null && soundVolume > 0f && soundCountdownTick != 0) {
-                            soundPool.play(soundCountdownTick, soundVolume, soundVolume, 1, 0, 1.0f);
-                        }
-
-                        // Roten Warnrahmen aufblitzen lassen
-                        showEffectBorder(Color.parseColor("#F44336"), 250);
-
-                        // Kurzer Haptik-Impuls (Vibration)
-                        triggerVibration(40);
-                    }
-                }
-
-                    if (millisUntilFinished <= 15000) {
-                        // ruhiger Puls bei 1,4 Sekunden pro Blink-Zyklus
-                        double cycleTimeMs = 1400.0f;
-                        float t = (float) Math.abs(Math.sin(System.currentTimeMillis() / (cycleTimeMs / (2.0 * Math.PI))));
-
-                        // Sanftes Blenden zwischen Rot (#F44336) und reinem Weiß (#FFFFFF)
-                        int blinkColor = blendColors(Color.parseColor("#F44336"), Color.WHITE, t);
-                        progressTime.setProgressTintList(ColorStateList.valueOf(blinkColor));
-
-                        // Sanftes Ein- und Ausfaden der Transparenz (zwischen 50% und 100%)
-                        progressTime.setAlpha(0.4f + 0.6f * t);
-                    } else {
-                        // Normaler Zustand über 15 Sekunden
-                        progressTime.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#F44336")));
-                        progressTime.setAlpha(1.0f);
-                    }
-                }
-            }
-
-            @Override
-            public void onFinish() {
-                // Bei eingefrorener Zeit kein Game Over auslösen
-                if (isTimeFrozen) {
-                    return;
-                }
-
-                if (progressTime != null) {
-                    progressTime.setProgress(0);
-                    progressTime.setAlpha(1.0f); // Alphawert zurücksetzen
-                }
-
-                // Auf 0:00 beim Ablauf der Zeit
-                if (tvTimeDisplay != null) {
-                    tvTimeDisplay.setText("0:00");
-                }
-
-                executeGameOver();
-            }
-        }.start();
+    public void startTimer() {
+        GameModeManager.getInstance().getActiveStrategy().startTimer(this);
     }
 
-    private void executeGameOver() {
+    public void executeGameOver() {
         updateTimeAndLevelStats();
         isGameOver = true;
 
-        // Speicherstände bei Niederlage / Game Over sauber löschen
-        if (isEndlessMode) {
-            getSharedPreferences("EndlessSavePrefs", MODE_PRIVATE).edit().clear().apply();
-        } else if (!isBlitzMode) {
-            getSharedPreferences("NormalSavePrefs", MODE_PRIVATE).edit().clear().apply();
-        }
+        // GameModeManager Game-Over aufrufen
+        GameModeManager.getInstance().onGameOver(this);
 
         Choreographer.getInstance().removeFrameCallback(frameCallback);
 
@@ -2823,39 +2646,23 @@ public class GameActivity extends AppCompatActivity {
             gamePlayArea.removeAllViews();
             activeMosquitos.clear();
 
-            // Highscores dauerhaft speichern
-            SharedPreferences prefs = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
-            String scoreKey = null;
             int scoreToRecord = totalRunScore > 0 ? totalRunScore : currentScore;
-
-            // Highscores je nach Spielmodus speichern (Normal- und Blitz-Modus nutzen totalRunScore als Gesamtpunktzahl)
-            if (isBlitzMode) {
-                scoreKey = "highscore_blitz";
-                saveTop10Highscore(scoreKey, scoreToRecord);
-            } else if (!isEndlessMode) {
-                scoreKey = "highscore";
-                saveTop10Highscore(scoreKey, scoreToRecord);
-            }
-
-            // Gesamtpunkte je nach Modus aufaddieren
-            SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
-            String pointsKey;
-
-            if (isBlitzMode) {
-                pointsKey = "total_blitz_points";
-            } else if (isEndlessMode) {
-                pointsKey = "total_endless_points";
-            } else {
-                pointsKey = "total_normal_points";
-            }
-
-            int currentTotal = stats.getInt(pointsKey, 0);
-            stats.edit().putInt(pointsKey, currentTotal + scoreToRecord).apply();
 
             if (tvFinalScore != null) {
                 tvFinalScore.setText(getString(R.string.game_over_score, scoreToRecord));
             }
 
+            TextView tvGameOverTitle = findViewById(R.id.tv_game_over_title);
+            if (tvGameOverTitle != null) {
+                boolean isEn = UIHelper.isEnglish(this);
+                if (isBlitzMode && timeLimitInMs <= 0) {
+                    tvGameOverTitle.setText(isEn ? "TIME'S UP!" : "ZEIT ABGELAUFEN!");
+                } else {
+                    tvGameOverTitle.setText(getString(R.string.game_over_title));
+                }
+            }
+
+            SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
             int oldHighestCombo = stats.getInt("highest_combo_reached", 0);
             if (runHighestCombo > oldHighestCombo) {
                 stats.edit().putInt("highest_combo_reached", runHighestCombo).apply();
@@ -2872,7 +2679,7 @@ public class GameActivity extends AppCompatActivity {
             // Runden-Statistik im Game-Over in sauberer Tabellenform befüllen
             TextView tvGameOverStats = findViewById(R.id.tv_game_over_stats);
             if (tvGameOverStats != null) {
-                boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
+                boolean isEn = UIHelper.isEnglish(this);
 
                 StringBuilder sb = new StringBuilder();
                 sb.append("🦟 ").append(isEn ? "Mosquitoes: " : "Mücken: ").append(runMosquitos).append("   |   ")
@@ -2945,7 +2752,7 @@ public class GameActivity extends AppCompatActivity {
         isPaused = false;
         isGameOver = false;
 
-        // Magnet-Effekt beim Neustart komplett zurücksetzen
+        // Magneteffekt beim Neustart komplett zurücksetzen
         isMagnetActive = false;
         magnetDurationTicks = 0f;
 
@@ -3093,7 +2900,7 @@ public class GameActivity extends AppCompatActivity {
         setupLevel();
         if (isEndlessMode) {
             waitForSoundAndStart(() -> startCountdownAndRun(() -> {
-                startEndlessGameplay();
+                GameModeManager.getInstance().getActiveStrategy().startEndlessGameplay(this);
             }));
         } else if (isBlitzMode) {
             isBlitzCountdownRunning = true;
@@ -3166,7 +2973,7 @@ public class GameActivity extends AppCompatActivity {
 
         // Speichert den Endlos-Modus Spielstand beim Öffnen des Pause-Menüs
         if (isEndlessMode) {
-            saveEndlessGame();
+            GameModeManager.getInstance().saveProgress(this);
         }
 
         // Rahmeneffekt & Timer bei Pause ausblenden
@@ -4043,7 +3850,7 @@ public class GameActivity extends AppCompatActivity {
                     activatePowerUp(11, splashXMag, splashYMag);
                     showToast("Debug: Magnet sofort aktiviert!", "Debug: Magnet activated instantly!");
                     break;
-                case 67: // Magnet-Effekt sofort abbrechen
+                case 67: // Magneteffekt sofort abbrechen
                     isMagnetActive = false;
                     magnetDurationTicks = 0f;
                     showToast("Debug: Magnet-Effekt gestoppt!", "Debug: Magnet effect stopped!");
@@ -4149,9 +3956,9 @@ public class GameActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void updateAntsCounterDisplay() {
+    public void updateAntsCounterDisplay() {
         if (tvAntsCounter != null) {
-            if (!isBlitzMode && !isEndlessMode) {
+            if (!isEndlessMode) {
                 tvAntsCounter.setVisibility(View.VISIBLE);
                 int maxAnts = Math.max(5, 22 - currentLevelNum);
                 tvAntsCounter.setText("🐜 : " + Math.max(0, maxAnts - currentLevelAntHits));
@@ -4457,7 +4264,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
 
-    private void showToast(String message) {
+    public void showToast(String message) {
         if (currentToast != null) {
             currentToast.cancel(); // Bricht den vorhanden Toast ab
         }
@@ -4465,7 +4272,7 @@ public class GameActivity extends AppCompatActivity {
         currentToast.show();
     }
 
-    private void showToast(String deMessage, String enMessage) {
+    public void showToast(String deMessage, String enMessage) {
         showToast(UIHelper.isEnglish(this) ? enMessage : deMessage);
     }
 
@@ -5128,102 +4935,7 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
-    private void saveEndlessGame() {
-        if (!isEndlessMode) {
-            return;
-        }
-        SharedPreferences prefs = getSharedPreferences("EndlessSavePrefs", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-        editor.putInt("endless_saved_level", currentLevelNum);
-        editor.putInt("endless_saved_score", currentScore);
-        editor.putInt("endless_saved_target", targetScore);
-        editor.putInt("endless_saved_total", totalRunScore);
-        editor.apply();
-
-        // Allzeit-Endlos-Gesamtpunkte in StatsPrefs aktualisieren
-        SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
-        int currentMaxEndless = stats.getInt("total_endless_points", 0);
-        if (totalRunScore > currentMaxEndless) {
-            stats.edit().putInt("total_endless_points", totalRunScore).apply();
-        }
-
-        // Automatisches Backup im Hintergrund ausführen
-        AutoBackupManager.performAutoBackup(this);
-    }
-
-    // Startet oder setzt des Endlos-Gameplay fort
-    private void startEndlessGameplay() {
-        isEndlessMode = true;
-        baseSpeed = 6.0f;
-        maxMosquitos = 4;
-
-        setupLevel();
-
-        // Timer und Zeitbalken im Endlos-Modus ausblenden
-        if (progressTime != null) {
-            progressTime.setVisibility(View.GONE);
-        }
-        if (tvTimeDisplay != null) {
-            tvTimeDisplay.setVisibility(View.GONE);
-        }
-
-        // Fortschrittsbalken im Endlos-Modus wegen des dicken Rahmens nach oben versetzen
-        if (progressLevel != null) {
-            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) progressLevel.getLayoutParams();
-            params.bottomMargin = (int) (24 * getResources().getDisplayMetrics().density); // 24dp Abstand zum unteren Rand
-            progressLevel.setLayoutParams(params);
-        }
-
-        // Spielfeld bereinigen und Mücken starten
-        // (areaWidth/areaHeight sind bereits im gamePlayArea.post()-Block in onCreate gesetzt)
-        if (gamePlayArea != null) {
-            gamePlayArea.removeAllViews();
-        }
-        activeMosquitos.clear();
-        activePowerUps.clear();
-
-        for (int i = 0; i < maxMosquitos; i++) {
-            spawnMuecke();
-        }
-
-        // Highscore für Endlos-Modus initialisieren
-        SharedPreferences prefsEndless = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
-        currentPersonalBest = prefsEndless.getInt("highscore_endless", 0);
-        hasTriggeredNewHighscore = false;
-
-        lastFrameTimeNanos = 0;
-        fpsCounter = 0;
-
-        Choreographer.getInstance().removeFrameCallback(frameCallback);
-        Choreographer.getInstance().postFrameCallback(frameCallback);
-
-        startTimer(); // Greift im Endlos-Modus und hält den Timer sicher an
-    }
-
-    private void saveNormalGame() {
-        if (isBlitzMode || isEndlessMode) {
-            return;
-        }
-        SharedPreferences prefs = getSharedPreferences("NormalSavePrefs", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-        editor.putInt("normal_saved_level", currentLevelNum);
-        editor.putInt("normal_saved_score", currentScore);
-        editor.putInt("normal_saved_target", targetScore);
-        editor.putInt("normal_saved_total", totalRunScore);
-        editor.putInt("normal_saved_ants", currentLevelAntHits);
-
-        // Schwierigkeitsgrad abspeichern
-        String currentDiff = getIntent().getStringExtra("DIFFICULTY");
-        if (currentDiff != null) {
-            editor.putString("normal_saved_difficulty", currentDiff);
-        }
-        editor.apply();
-
-        // Automatisches Backup im Hintergrund ausführen
-        AutoBackupManager.performAutoBackup(this);
-    }
-
-    private void saveTop10Highscore(String scoreKey, int newScore) {
+    public void saveTop10Highscore(String scoreKey, int newScore) {
         if (newScore <= 0) {
             return;
         }
@@ -5386,7 +5098,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     // Hilfsmethode zum sanften Blenden zwischen Farben (Rot & Weiß)
-    private int blendColors(int color1, int color2, float ratio) {
+    public int blendColors(int color1, int color2, float ratio) {
         final float inverseRatio = 1f - ratio;
         float r = (Color.red(color1) * inverseRatio) + (Color.red(color2) * ratio);
         float g = (Color.green(color1) * inverseRatio) + (Color.green(color2) * ratio);
@@ -5454,7 +5166,7 @@ public class GameActivity extends AppCompatActivity {
         });
     }
 
-    private void updateScoreDisplay() {
+    public void updateScoreDisplay() {
         if (tvScore != null) {
             tvScore.setText(getString(R.string.hud_score, currentScore));
             animateScoreZoom();
@@ -5521,7 +5233,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     // Kurz-Vibration (Haptik)
-    private void triggerVibration(long durationMs) {
+    public void triggerVibration(long durationMs) {
         try {
             SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
             boolean isVibrationEnabled = settingsPrefs.getBoolean("vibration_enabled", true);
@@ -5901,11 +5613,7 @@ public class GameActivity extends AppCompatActivity {
     private void returnToMainMenu() {
         // Spielstand nur speichern, wenn das Spiel nicht im Game-Over-Zustand ist
         if (!isGameOver) {
-            if (isEndlessMode) {
-                saveEndlessGame();
-            } else if (!isBlitzMode) {
-                saveNormalGame(); // Speichert auch den Normal-Modus ab
-            }
+            GameModeManager.getInstance().saveProgress(this);
         }
 
         Intent intent = new Intent(GameActivity.this, MainActivity.class);
@@ -5948,11 +5656,7 @@ public class GameActivity extends AppCompatActivity {
 
         // 4. Speicherstände sichern
         if (!isGameOver) {
-            if (isEndlessMode) {
-                saveEndlessGame(); // Sichert den Endlos-Modus Speicherstand
-            } else if (!isBlitzMode) {
-                saveNormalGame(); // Sichert den Normal-Modus Speicherstand
-            }
+            GameModeManager.getInstance().saveProgress(this);
         }
     }
 
@@ -6077,4 +5781,68 @@ public class GameActivity extends AppCompatActivity {
             }
         }
     }
+    // Public Getter-Methoden für den GameModeManager & die Strategie-Klassen
+    public int getCurrentScore() {
+        return currentScore;
+    }
+
+    public int getTargetScore() {
+        return targetScore;
+    }
+
+    public int getCurrentLevelNum() {
+        return currentLevelNum;
+    }
+
+    public int getCurrentLevelAntHits() {
+        return currentLevelAntHits;
+    }
+
+    public int getTotalRunScore() {
+        return totalRunScore;
+    }
+
+    public long getTimeLimitInMs() {
+        return timeLimitInMs;
+    }
+
+    public void setBaseSpeed(float baseSpeed) { this.baseSpeed = baseSpeed; }
+    public void setMaxMosquitos(int maxMosquitos) { this.maxMosquitos = maxMosquitos; }
+    public ProgressBar getProgressTime() { return progressTime; }
+    public TextView getTvTimeDisplay() { return tvTimeDisplay; }
+    public ProgressBar getProgressLevel() { return progressLevel; }
+    public ConstraintLayout getGamePlayArea() { return gamePlayArea; }
+    public List<MueckeData> getActiveMosquitos() { return activeMosquitos; }
+    public List<PowerUpData> getActivePowerUps() { return activePowerUps; }
+    public void setCurrentPersonalBest(int best) { this.currentPersonalBest = best; }
+    public void setHasTriggeredNewHighscore(boolean triggered) { this.hasTriggeredNewHighscore = triggered; }
+    public void setLastFrameTimeNanos(long time) { this.lastFrameTimeNanos = time; }
+    public void setFpsCounter(int fps) { this.fpsCounter = fps; }
+    public Choreographer.FrameCallback getFrameCallback() { return frameCallback; }
+    public void setCurrentScore(int score) { this.currentScore = score; updateScoreDisplay(); }
+    public void setTotalRunScore(int score) { this.totalRunScore = score; }
+    public void setCurrentLevelAntHits(int hits) { this.currentLevelAntHits = hits; updateAntsCounterDisplay(); }
+    public boolean isDebugSandbox() { return isDebugSandbox; }
+    public int getMaxMosquitos() { return maxMosquitos; }
+
+    private String lastAntMsgDe = "";
+    private String lastAntMsgEn = "";
+    public String getLastAntMsgDe() { return lastAntMsgDe; }
+    public String getLastAntMsgEn() { return lastAntMsgEn; }
+
+    public void setCurrentLevelNum(int levelNum) { this.currentLevelNum = levelNum; }
+    public void setTargetScore(int targetScore) { this.targetScore = targetScore; }
+    public TextView getTvScore() { return tvScore; }
+    public boolean isEndlessMode() { return isEndlessMode; }
+    public float getBaseSpeed() { return baseSpeed; }
+    public void setLastWarningSecond(int sec) { this.lastWarningSecond = sec; }
+    public int getLastWarningSecond() { return lastWarningSecond; }
+    public void setTimeLimitInMs(long time) { this.timeLimitInMs = time; }
+    public boolean isTimeFrozen() { return isTimeFrozen; }
+    public boolean isGameOver() { return isGameOver; }
+    public SoundPool getSoundPool() { return soundPool; }
+    public float getSoundVolume() { return soundVolume; }
+    public int getSoundCountdownTick() { return soundCountdownTick; }
+    public void setCountDownTimer(CountDownTimer timer) { this.countDownTimer = timer; }
+    public CountDownTimer getCountDownTimer() { return countDownTimer; }
 }

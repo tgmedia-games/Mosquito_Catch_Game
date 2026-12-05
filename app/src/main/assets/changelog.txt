@@ -1,3 +1,11 @@
+📌 v1.1.1-b1
+-----------------------------------------
+• 🏗️ Spielmodus-Architektur: Implementierung von GameModeManager und den Strategie-Klassen für saubere Code-Entkopplung.
+• ⚡ Blitz-Modus Ameisen & Rundenstatistik: Ameisenanzeige im Blitz-Modus aktiviert, Ameisen-Treffer ziehen Punkte ab und lösen bei 0 verbleibenden Ameisen Game Over aus.
+• 📐 UI-Layout & Pausenmenü Korrekturen: Einheitliche Breiten für alle Pausenmenü-Buttons sowie Korrektur der vertikalen Reihenfolge von Debug-Musikplayer und Combo-HUD im Blitz-Modus.
+• 🎵 Zweisprachige Track-Namen: Songtitel im Debug-Musikplayer passen sich dynamisch der aktuellen In-Game-Sprache an.
+• 🧹 Umfassender Code-Cleanup: Entfernung von redundantem Dead Code, ungenutzten Methoden und toten Variablen.
+
 📌 v1.1.0-b2
 -----------------------------------------
 • 🎵 Debug-Musikplayer Fixes: Falscher „Gestoppt“-Toast beim Umschalten von Titeln im Mini-Player behoben und durch zweisprachiges Feedback ersetzt.
