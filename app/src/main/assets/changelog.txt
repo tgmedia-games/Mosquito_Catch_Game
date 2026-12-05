@@ -1,3 +1,7 @@
+📌 v1.1.0-b2
+-----------------------------------------
+• 🎵 Debug-Musikplayer Fixes: Falscher „Gestoppt“-Toast beim Umschalten von Titeln im Mini-Player behoben und durch zweisprachiges Feedback ersetzt.
+
 📌 v1.1.0-b1
 -----------------------------------------
 • 🧲 Neues Magnet-Power-Up: Zieht für 5 Sekunden alle fliegenden Mücken sanft zu einem Punkt zusammen und hält sie für riesige Combos fest.

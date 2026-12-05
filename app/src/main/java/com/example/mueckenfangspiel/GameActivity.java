@@ -4023,6 +4023,64 @@ public class GameActivity extends AppCompatActivity {
                         isDebugSandbox = wasSandbox; // Sandbox-Status wiederherstellen
                     });
                     break;
+                case 63: // Magnet-Power-Up spawnen
+                    spawnSpecificPowerUp(11);
+                    showToast("Debug: Magnet-Power-Up gespawnt", "Debug: Magnet power-up spawned");
+                    break;
+                case 64: // Bomben-Power-Up spawnen
+                    spawnSpecificPowerUp(12);
+                    showToast("Debug: Bomben-Power-Up gespawnt", "Debug: Bomb power-up spawned");
+                    break;
+                case 65: // Bombe sofort zünden
+                    float splashXBomb = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 400f;
+                    float splashYBomb = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 600f;
+                    activatePowerUp(12, splashXBomb, splashYBomb);
+                    showToast("Debug: Bombe sofort gezündet!", "Debug: Bomb detonated instantly!");
+                    break;
+                case 66: // Magnet sofort aktivieren (ohne Warten auf Spawn)
+                    float splashXMag = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 400f;
+                    float splashYMag = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 600f;
+                    activatePowerUp(11, splashXMag, splashYMag);
+                    showToast("Debug: Magnet sofort aktiviert!", "Debug: Magnet activated instantly!");
+                    break;
+                case 67: // Magnet-Effekt sofort abbrechen
+                    isMagnetActive = false;
+                    magnetDurationTicks = 0f;
+                    showToast("Debug: Magnet-Effekt gestoppt!", "Debug: Magnet effect stopped!");
+                    break;
+                case 68: // Spawnrate im PowerUpSpawnManager steuern
+                    showSetPowerUpSpawnRateDialog();
+                    break;
+                case 69: // Alle aktiven Power-Ups auf dem Spielfeld löschen
+                    if (gamePlayArea != null) {
+                        for (PowerUpData p : activePowerUps) {
+                            if (p.view != null) {
+                                gamePlayArea.removeView(p.view);
+                            }
+                            if (p.debugArrowView != null) {
+                                gamePlayArea.removeView(p.debugArrowView);
+                            }
+                        }
+                    }
+                    activePowerUps.clear();
+                    showToast("Debug: Alle Power-Ups gelöscht!", "Debug: All power-ups cleared!");
+                    break;
+                case 70: // Test: Bomb Spawn Sound
+                    playDebugSound(soundBombSpawn);
+                    showToast("\uD83D\uDD0A Test: Bombe Spawn Sound", "\uD83D\uDD0A Bomb Spawn Sound");
+                    break;
+                case 71: // Test: Bomb Aktivierung Sound
+                    playDebugSound(soundBombActivate);
+                    showToast("\uD83D\uDD0A Test: Bombe Aktivierung Sound", "\uD83D\uDD0A Test: Bomb Activate Sound");
+                    break;
+                case 72: // Test: Magnet Spawn Sound
+                    playDebugSound(soundMagnetSpawn);
+                    showToast("\uD83D\uDD0A Test: Magnet Spawn Sound", "\uD83D\uDD0A Magnet Spawn Sound");
+                    break;
+                case 73: // Test: Magnet Aktivierung Sound
+                    playDebugSound(soundMagnetActivate);
+                    showToast("\uD83D\uDD0A Test: Magnet Aktivierung Sound", "\uD83D\uDD0A Test: Magnet Activate Sound");
+                    break;
             }
         });
 
@@ -4220,6 +4278,40 @@ public class GameActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    // Entwickler-Dialog: Power-Up Spawnrate im PowerUpSpawnManager anpassen
+    private void showSetPowerUpSpawnRateDialog() {
+        boolean isEn = UIHelper.isEnglish(this);
+        String[] rateOptions = isEn ?
+                new String[]{"0x (Off)", "1x (Normal)", "2x (Fast)", "5x (Very High)", "10x (Extreme)"} : new String[]{"0x (Aus)", "1x (Normal)", "2x (Schnell)", "5x (Sehr oft)", "10x (Extrem)"};
+
+        new AlertDialog.Builder(this)
+                .setTitle(isEn ? "⚙\uFE0F Power-Up Spawn Rate" : "⚙\uFE0F Power-Up Spawnrate")
+                .setItems(rateOptions, (dialog, which) -> {
+                    if (which == 0) {
+                        // Deaktivieren
+                        PowerUpSpawnManager.getInstance().setSpawnIntervalTicks(999999f);
+                        showToast("Debug: Power-Up Spawn DEAKTIVIERT!", "Debug: Power-up spawn DISABLED!");
+                    } else {
+                        float baseInterval = isBlitzMode ? 200f : 500f;
+                        float factor = 1.0f;
+                        switch (which) {
+                            case 1: factor = 1.0f; // 1x
+                            break;
+                            case 2: factor = 0.5f; // 2x
+                            break;
+                            case 3: factor = 0.2f; // 5x
+                            break;
+                            case 4: factor = 0.1f; // 10x
+                            break;
+                        }
+                        PowerUpSpawnManager.getInstance().setSpawnIntervalTicks(baseInterval * factor);
+                        showToast("Debug: Power-Up Spawnrate angepasst!", "Debug: Power-up spawn rate adjusted!");
+                    }
+                })
+                .setNegativeButton(isEn ? "Cancel" : "Abbrechen", null)
                 .show();
     }
 
@@ -4540,7 +4632,7 @@ public class GameActivity extends AppCompatActivity {
 
     // Ändert zwischen der Spielmusik im Debug-Modus hin und her
     private void switchDebugTrack(int trackIndex) {
-        stopAllDebugMusic();
+        stopAllDebugMusic(false);
         if (gameModeMusicPlayer != null) {
             gameModeMusicPlayer.stop();
             gameModeMusicPlayer.release();
@@ -4674,7 +4766,7 @@ public class GameActivity extends AppCompatActivity {
         }
 
         // Verhindert gleichzeitiges Abspielen
-        stopAllDebugMusic();
+        stopAllDebugMusic(false);
 
         // Wenn es noch nicht lief, jetzt für das gewählte Stück starten
         if (!wasPlaying) {
@@ -4711,6 +4803,12 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void stopAllDebugMusic() {
+        stopAllDebugMusic(true);
+    }
+
+    private void stopAllDebugMusic(boolean showToast) {
+        boolean playerWasActive = (testMenuPlayer != null || testNormalPlayer != null || testBlitzPlayer != null || testEndlessPlayer != null);
+
         if (testMenuPlayer != null) {
             testMenuPlayer.stop();
             testMenuPlayer.release();
@@ -4731,7 +4829,10 @@ public class GameActivity extends AppCompatActivity {
             testEndlessPlayer.release();
             testEndlessPlayer = null;
         }
-        showToast("⏹\uFE0F Alle Test-Musikstücke gestoppt");
+
+        if (showToast && playerWasActive) {
+            showToast("⏹️ Alle Test-Musikstücke gestoppt", "⏹️ All test music tracks stopped");
+        }
     }
 
     private void incrementStat(String key) {

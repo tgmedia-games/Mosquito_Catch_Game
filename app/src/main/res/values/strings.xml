@@ -173,7 +173,18 @@
         <item>🐜 -1 Ameisenhit</item>
         <item>🐜 -10 Ameisenhit</item>
         <item>🐜 Ameisenhit manuell eintippen</item>
+        <item>🧲 Magnet-Power-Up spawnen</item>
+        <item>💣 Bomben-Power-Up spawnen</item>
+        <item>💥 Bombe sofort zünden (10 Schaden an allen Mücken &amp; Bossen)</item>
+        <item>🧲 Magnet sofort aktivieren (5s Saugkraft)</item>
+        <item>🛑 Magnet-Effekt sofort beenden</item>
+        <item>⚙️ Power-Up Spawnrate anpassen (0x bis 10x)</item>
+        <item>🧹 Alle aktiven Power-Ups auf dem Spielfeld löschen</item>
         <item>⏳ Countdown erzwingen</item>
+        <item>🔊 Test: Bombe Spawn Sound</item>
+        <item>🔊 Test: Bombe Aktivierung Sound</item>
+        <item>🔊 Test: Magnet Spawn Sound</item>
+        <item>🔊 Test: Magnet Aktivierung Sound</item>
     </string-array>
 
     <string name="debug_search_hint">🔍 Option suchen (z.B. Mücke, Zeit, Sound)...</string>

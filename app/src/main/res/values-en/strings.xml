@@ -175,6 +175,17 @@
         <item>🐜 Deduct -10 ant hits</item>
         <item>🐜 Manually enter ant hits</item>
         <item>⏳ Force Countdown</item>
+        <item>🧲 Spawn Magnet Power-Up</item>
+        <item>💣 Spawn Bomb Power-Up</item>
+        <item>💥 Instantly Detonate Bomb (10 Damage to all Mosquitoes &amp; Bosses)</item>
+        <item>🧲 Instantly Activate Magnet (5s Pull Effect)</item>
+        <item>🛑 Instantly Stop Magnet Effect</item>
+        <item>⚙️ Adjust Power-Up Spawn Rate (0x to 10x)</item>
+        <item>🧹 Clear All Active Power-Ups on Field</item>
+        <item>🔊 Test: Bomb Spawn Sound</item>
+        <item>🔊 Test: Bomb Activate Sound</item>
+        <item>🔊 Test: Magnet Spawn Sound</item>
+        <item>🔊 Test: Magnet Activate Sound</item>
     </string-array>
 
     <string name="debug_search_hint">🔍 Search option (e.g. mosquito, time, sound)...</string>
