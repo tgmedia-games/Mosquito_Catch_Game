@@ -1,3 +1,9 @@
+📌 v1.1.0-b1
+-----------------------------------------
+• 🧲 New Magnet Power-Up: Gently attracts and holds all flying mosquitoes to a single spot for 5 seconds for massive combos.
+• 💣 New Bomb Power-Up: Triggers a circular 360-degree camera shake upon tap, dealing 10 damage to all mosquitoes and bosses on the field (sparing ants).
+• 🏗️ Centralized PowerUpSpawnManager: Decoupled spawn management with mode-dependent rules for clean architecture.
+
 📌 v1.0.10-b1
 -----------------------------------------
 • 📊 Progress Bars & Percentage Display for Achievements: Locked achievements now feature a clean progress bar with a centered percentage text and exact score progress.

@@ -1,5 +1,6 @@
 package com.example.mueckenfangspiel;
 
+import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -128,6 +129,18 @@ public class GameActivity extends AppCompatActivity {
     private int soundCountdown3;
     private int soundCountdownTick;
     private int soundNewHighscore = 0;
+
+    // Sound-IDs für Bombe & Magnet
+    private int soundBombSpawn;
+    private int soundBombActivate;
+    private int soundMagnetSpawn;
+    private int soundMagnetActivate;
+    // Magnet-Effekt Variablen
+    private boolean isMagnetActive = false;
+    private float magnetDurationTicks = 0f;
+    private float magnetTargetX = 0f;
+    private float magnetTargetY = 0f;
+
     private TextView tvNewHighscore;
     private int currentPersonalBest = 0;
     private boolean hasTriggeredNewHighscore = false;
@@ -699,6 +712,10 @@ public class GameActivity extends AppCompatActivity {
         soundComboFinished = soundPool.load(this, R.raw.combo_finished_sound, 1);
         soundCameraShake = soundPool.load(this, R.raw.camera_shake_sound, 1);
         soundNewHighscore = soundPool.load(this, R.raw.new_highscore_sound, 1);
+        soundBombSpawn = soundPool.load(this, R.raw.bomb_powerup_spawn_sound, 1);
+        soundBombActivate = soundPool.load(this, R.raw.bomb_powerup_activate_sound, 1);
+        soundMagnetSpawn = soundPool.load(this, R.raw.magnet_powerup_spawn_sound, 1);
+        soundMagnetActivate = soundPool.load(this, R.raw.magnet_powerup_activate_sound, 1);
 
         startBackgroundAmbiance();
 
@@ -800,6 +817,14 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void setupLevel() {
+        // Magnet-Status für das neue Level sichern
+        isMagnetActive = false;
+        magnetDurationTicks = 0f;
+
+        // Aktiven Spielmodus an den PowerUpSpawnManger übergeben
+        PowerUpSpawnManager.GameMode mode = isBlitzMode ? PowerUpSpawnManager.GameMode.BLITZ : (isEndlessMode ? PowerUpSpawnManager.GameMode.ENDLESS : PowerUpSpawnManager.GameMode.NORMAL);
+        PowerUpSpawnManager.getInstance().configureForMode(mode);
+
         currentLevelAntHits = 0; // Ameisen-Zähler für dieses Level zurücksetzen
 
         if (tvLevel != null) {
@@ -1252,21 +1277,53 @@ public class GameActivity extends AppCompatActivity {
                 }
             }
 
-            // Power-Ups ausschließlich im Blitz-Modus spawnen (weder im Normal- noch im Endlos-Modus)
-            if (isBlitzMode) {
-                powerUpTimerTicks += deltaFactor;
-                float powerUpInterval = 200f;
-                int maxPowerUps = 4;
+            // Dezentraler Aufruf über den PowerUpSpawnManager
+            PowerUpSpawnManager.GameMode mode = isBlitzMode ? PowerUpSpawnManager.GameMode.BLITZ : (isEndlessMode ? PowerUpSpawnManager.GameMode.ENDLESS : PowerUpSpawnManager.GameMode.NORMAL);
 
-                if (powerUpTimerTicks >= powerUpInterval) {
-                    powerUpTimerTicks = 0f;
+            if (PowerUpSpawnManager.getInstance().shouldSpawn(deltaFactor, activePowerUps.size(), mode)) {
+                PowerUpType type = PowerUpSpawnManager.getInstance().getRandomPowerUpForMode(mode);
+                spawnPowerUpWithType(type);
+            }
 
-                    if (activePowerUps.size() < maxPowerUps) {
-                        spawnBlitzPowerUp();
+        }
+        // Anziehen & Festhalten für 5 Sekunden
+        if (isMagnetActive) {
+            magnetDurationTicks -= deltaFactor;
+            if (magnetDurationTicks <= 0) {
+                // Freigabe nach Ablauf der 5 Sekunden
+                isMagnetActive = false;
+            } else {
+                for (MueckeData m : activeMosquitos) {
+                    if (m != null && m.view != null && !m.isAnt && !m.isGiantAnt) {
+                        float dx = magnetTargetX - m.x;
+                        float dy = magnetTargetY - m.y;
+                        float dist = (float) Math.hypot(dx, dy);
+
+                        if (dist <= 10f) {
+                            // Mücke hat das Zentrum erreicht = Fixieren auf den Punkt
+                            m.x = magnetTargetX;
+                            m.y = magnetTargetY;
+                            m.vx = 0f;
+                            m.vy = 0f;
+                        } else {
+                            // Mücke fliegt direkt auf den Magnet-Zielpunkt zu
+                            float pullSpeed = baseSpeed * 2.2f;
+                            m.vx = (dx / dist) * pullSpeed;
+                            m.vy = (dy / dist) * pullSpeed;
+                        }
                     }
                 }
             }
-
+        } else {
+            // Nach Ablauf des Magneten: Feststehende Mücken wieder freigeben
+            for (MueckeData m : activeMosquitos) {
+                if (m != null && !m.isAnt && !m.isGiantAnt && m.vx == 0f && m.vy == 0f) {
+                    float angle = random.nextFloat() * 2 * (float) Math.PI;
+                    float speed = baseSpeed;
+                    m.vx = (float) Math.cos(angle) * speed;
+                    m.vy = (float) Math.sin(angle) * speed;
+                }
+            }
         }
 
         MueckeData boss = getActiveBoss();
@@ -1674,17 +1731,20 @@ public class GameActivity extends AppCompatActivity {
         attachManualDragListener(insektView, data);
     }
 
-    private void spawnPowerUp() {
-        if (isBlitzMode && isBlitzCountdownRunning) return;
-        if (gamePlayArea == null || isGameOver || isEndlessMode) {
+
+
+    private void spawnPowerUpWithType(PowerUpType type) {
+        if (isBlitzMode && isBlitzCountdownRunning) {
+            return;
+        }
+        if (gamePlayArea == null || isGameOver) {
             return;
         }
 
         ImageView powerUpView = new ImageView(this);
-        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110, 110);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110,110);
         powerUpView.setLayoutParams(params);
 
-        // animierter visueller Leuchtrahmen
         GradientDrawable glowBackground = new GradientDrawable();
         glowBackground.setColor(Color.parseColor("#33FFFFFF"));
         glowBackground.setStroke(6, Color.YELLOW);
@@ -1708,173 +1768,23 @@ public class GameActivity extends AppCompatActivity {
         powerUp.view = powerUpView;
         powerUp.x = startX;
         powerUp.y = startY;
+        powerUp.type = type.getId();
 
-        float chance = random.nextFloat();
-        if (isBlitzMode) {
-            // Im Blitz-Modus gibt es alle Power-Ups und Debuffs
-            if (chance < 0.20f) {
-                powerUp.type = 10; // Mystery-Power-Up
-                powerUpView.setImageResource(R.drawable.mystery_powerup);
-            } else if (chance < 0.40f) {
-                powerUp.type = 1; // Verlangsamung
-                powerUpView.setImageResource(R.drawable.verlangsamung_powerup);
-            } else if (chance < 0.60f) {
-                powerUp.type = 2; // Zeit-Bonus (+10 Sekunden)
-                powerUpView.setImageResource(R.drawable.zeit_powerup);
-            } else if (chance < 0.80f) {
-                powerUp.type = 3; // Punkte-Doppler (2-fach Punkte für 10 Sekunden)
-                powerUpView.setImageResource(R.drawable.punkte_powerup);
+        powerUpView.setImageResource(type.getDrawableResId());
+
+        // Spawn-Sounds abspielen
+        if (type == PowerUpType.MAGNET) {
+            playSound(soundMagnetSpawn);
+        } else if (type == PowerUpType.BOMB) {
+            playSound(soundBombSpawn);
+        } else if (!isBlitzMode) {
+            if (type == PowerUpType.MYSTERY) {
+                playSound(soundMysteryPowerUp);
+            } else if (type.isDebuff()) {
+                playSound(soundDebuff);
             } else {
-                if (chance < 0.33f) {
-                    powerUp.type = 4; // Schock-Debuff (Mücken werden doppelt so schnell)
-                    powerUpView.setImageResource(R.drawable.schock_debuff);
-                } else if (chance < 0.66f) {
-                    powerUp.type = 5; // Keine-Punkte-Debuff
-                    powerUpView.setImageResource(R.drawable.keine_punkte_debuff);
-                } else {
-                    powerUp.type = 6; // Licht-Aus-Debuff
-                    powerUpView.setImageResource(R.drawable.licht_aus_debuff);
-                }
-            }
-        } else {
-            // Normal-Modus: Kein Zeit-Bonus, keine Debuffs
-            // erlaubt im Normal-Modus: Verlangsamung, Punkte-Doppler, Mystery
-            if (chance < 0.33f) {
-                powerUp.type = 10; // Mystery-Power-Up
-                powerUpView.setImageResource(R.drawable.mystery_powerup);
-            } else if (chance < 0.66f) {
-                powerUp.type = 1; // Verlangsamung
-                powerUpView.setImageResource(R.drawable.verlangsamung_powerup);
-            } else {
-                powerUp.type = 3; // Punkte-Doppler
-                powerUpView.setImageResource(R.drawable.punkte_powerup);
-            }
-        }
-
-        powerUpView.setOnClickListener(v -> {
-            if (isGameOver) {
-                return;
-            }
-            int[] location = new int[2];
-            int[] mainLoc = new int[2];
-            powerUpView.getLocationOnScreen(location);
-            mainLayout.getLocationOnScreen(mainLoc);
-            // Exakte Position im Haupt-Layout berechnen
-            float splashX = gamePlayArea.getX() + powerUpView.getX() + (powerUpView.getWidth() / 2f);
-            float splashY = gamePlayArea.getY() + powerUpView.getY() + (powerUpView.getHeight() / 2f);
-            int splashColor = (powerUp.type >= 4 && powerUp.type != 7) ? Color.parseColor("#7C4DFF") : Color.parseColor("#FFD700");
-            showProceduralInkSplash(splashX, splashY, splashColor);
-
-            activePowerUps.remove(powerUp);
-
-            if (powerUp.type == 10) {
-                runMysteryPowerUps++;
-                incrementStat("total_powerup_mystery");
-
-                int randomEffect;
-                if (isBlitzMode) {
-                    // Im Blitz-Modus kann jedes Power-Up und Debuff herauskommen
-                    randomEffect = 1 + random.nextInt(9);
-                } else {
-                    // Im Normal-Modus können nur Verlangsamung und Punkte-Doppler spawnen
-                    int[] normalMysteryTypes = {1, 3};
-                    randomEffect = normalMysteryTypes[random.nextInt(normalMysteryTypes.length)];
-                }
                 playSound(soundPowerUp);
-
-                showToast("❓ Mystery-Power-Up! Zufallseffekt ausgelöst!",
-                        "❓ Mystery Power-Up! Random effect triggered!");
-
-                animateCatchAndRemove(powerUpView, () -> {
-                    activatePowerUp(randomEffect);
-                });
-            } else {
-                // Regulärer Sound für Typ 1 bis 6
-                if (powerUp.type >= 4 && powerUp.type != 7) {
-                    playSound(soundDebuff);
-                } else {
-                    playSound(soundPowerUp);
-                }
-
-                animateCatchAndRemove(powerUpView, () -> {
-                    activatePowerUp(powerUp.type);
-                });
             }
-        });
-
-        Background3DHelper.applyGlowPulseAnimation(powerUpView);
-        gamePlayArea.addView(powerUpView);
-        activePowerUps.add(powerUp);
-        attachManualDragListener(powerUpView, powerUp);
-
-        if (powerUp.type == 10) {
-            playSound(soundMysteryPowerUp);
-        }
-    }
-
-    private void spawnBlitzPowerUp() {
-        if (isBlitzMode && isBlitzCountdownRunning) return;
-        if (gamePlayArea == null || isGameOver) return;
-
-        ImageView powerUpView = new ImageView(this);
-        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110, 110);
-        powerUpView.setLayoutParams(params);
-
-        GradientDrawable glowBackground = new GradientDrawable();
-        glowBackground.setColor(Color.parseColor("#33FFFFFF"));
-        glowBackground.setStroke(6, Color.YELLOW);
-        glowBackground.setCornerRadius(50f);
-        powerUpView.setBackground(glowBackground);
-        powerUpView.setPadding(8, 8, 8, 8);
-
-        // Zufällige Position auf dem Spielfeld berechnen (mit Sicherheitsabstand oben für das HUD)
-        int validWidth = areaWidth > 120 ? areaWidth : 800;
-        int validHeight = areaHeight > 120 ? areaHeight : 1200;
-        int minTopMargin = 220;
-        int maxX = Math.max(1, validWidth - 140);
-        int maxY = Math.max(minTopMargin + 1, validHeight - 140);
-        float startX = random.nextInt(maxX);
-        float startY = minTopMargin + random.nextInt(Math.max(1, maxY - minTopMargin));
-
-        powerUpView.setX(startX);
-        powerUpView.setY(startY);
-
-        PowerUpData powerUp = new PowerUpData();
-        powerUp.view = powerUpView;
-        powerUp.x = startX;
-        powerUp.y = startY;
-
-        float chance = random.nextFloat();
-        if (chance < 0.10f) {
-            powerUp.type = 10; // Mystery-Power-Up
-            powerUpView.setImageResource(R.drawable.mystery_powerup);
-        } else if (chance < 0.20f) {
-            powerUp.type = 1; // Verlangsamung
-            powerUpView.setImageResource(R.drawable.verlangsamung_powerup);
-        } else if (chance < 0.30f) {
-            powerUp.type = 2; // Zeit-Bonus (+10 Sekunden)
-            powerUpView.setImageResource(R.drawable.zeit_powerup);
-        } else if (chance < 0.40f) {
-            powerUp.type = 3; // Punkte-Doppler (2-fach Punkte für 10 Sekunden)
-            powerUpView.setImageResource(R.drawable.punkte_powerup);
-        } else if (chance < 0.50f) {
-            powerUp.type = 4; // Schock-Debuff (Mücken werden doppelt so schnell)
-            powerUpView.setImageResource(R.drawable.schock_debuff);
-        } else if (chance < 0.60f) {
-            powerUp.type = 5; // Keine-Punkte-Debuff (0 Punkte für 5 Sekunden)
-            powerUpView.setImageResource(R.drawable.keine_punkte_debuff);
-        } else if (chance < 0.70f) {
-            powerUp.type = 6; // Licht-Aus-Debuff für 3 Sekunden
-            powerUpView.setImageResource(R.drawable.licht_aus_debuff);
-        } else if (chance < 0.80f) {
-            powerUp.type = 7; // Verschnellerung Power-Up (+10% Globalgeschwindigkeit)
-            powerUpView.setImageResource(R.drawable.verschnellerung_blitz_powerup);
-        } else if (chance < 0.90f) {
-            powerUp.type = 8; // Spawnrate-Power-Up (+10% Spawnrate)
-            powerUpView.setImageResource(R.drawable.spawnrate_powerup);
-        } else {
-            powerUp.type = 9;
-            powerUpView.setImageResource(R.drawable.spawnlimit_powerup);
         }
 
         powerUpView.setOnClickListener(v -> {
@@ -1885,54 +1795,39 @@ public class GameActivity extends AppCompatActivity {
             // Exakte Position im Haupt-Layout berechnen
             float splashX = gamePlayArea.getX() + powerUpView.getX() + (powerUpView.getWidth() / 2f);
             float splashY = gamePlayArea.getY() + powerUpView.getY() + (powerUpView.getHeight() / 2f);
-            int splashColor = (powerUp.type >= 4 && powerUp.type != 7) ? Color.parseColor("#7C4DFF") : Color.parseColor("#FFD700");
-            showProceduralInkSplash(splashX, splashY, splashColor);
+            int splashColor = type.isDebuff() ? Color.parseColor("#7C4DFF") : Color.parseColor("#FFD700");
+            showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
+
+            // Aktivierungs-Sound direkt beim Antippen abspielen
+            if (type == PowerUpType.MAGNET) {
+                playSound(soundMagnetActivate);
+            } else if (type == PowerUpType.BOMB) {
+                playSound(soundBombActivate);
+            } else if (type == PowerUpType.MYSTERY) {
+                playSound(soundMysteryPowerUp);
+            } else if (type.isDebuff()) {
+                playSound(soundDebuff);
+            } else {
+                playSound(soundPowerUp);
+            }
 
             activePowerUps.remove(powerUp);
-
-            if (powerUp.type == 10) {
-                runMysteryPowerUps++;
-                incrementStat("total_powerup_mystery");
-
-                int maxTypes = isBlitzMode ? 9 : 6;
-                int randomEffect = 1 + random.nextInt(maxTypes);
-
-                // Sound passend zum zufällig gezogenen Effekt abspielen
-                if (randomEffect >= 4 && randomEffect <= 6) {
-                    playSound(soundDebuff); // Schock, keine Punkte, Licht aus
-                } else {
-                    playSound(soundPowerUp); // Verlangsamung, Zeit, Doppel-Punkte
-                }
-
-                showToast("❓ Mystery-Power-Up! Zufallseffekt ausgelöst!",
-                        "❓ Mystery Power-Up! Random effect triggered!");
-
-                animateCatchAndRemove(powerUpView, () -> {
-                    activatePowerUp(randomEffect);
-                });
-            } else {
-                // Regulärer Sound für Typ 1 bis 9
-                if (powerUp.type >= 4 && powerUp.type != 7) {
-                    playSound(soundDebuff);
-                } else {
-                    playSound(soundPowerUp);
-                }
-
-                animateCatchAndRemove(powerUpView, () -> {
-                    activatePowerUp(powerUp.type);
-                });
+            if (powerUp.debugArrowView != null) {
+                gamePlayArea.removeView(powerUp.debugArrowView);
             }
-        });
+            gamePlayArea.removeView(powerUpView);
 
-        Background3DHelper.applyGlowPulseAnimation(powerUpView);
-        gamePlayArea.addView(powerUpView);
-        activePowerUps.add(powerUp);
-        attachManualDragListener(powerUpView, powerUp);
+            activatePowerUp(powerUp.type, splashX, splashY);
+    });
+    // Pulsierende Zoom-In / Zoom-Out Animation auf das Power-Up anwenden
+    Background3DHelper.applyGlowPulseAnimation(powerUpView);
 
-        if (powerUp.type == 10) {
-            playSound(soundMysteryPowerUp);
-        }
+    gamePlayArea.addView(powerUpView);
+    activePowerUps.add(powerUp);
+    attachManualDragListener(powerUpView, powerUp);
     }
+
+
 
     private View effectBorderView;
     private final Handler borderHandler = new Handler(Looper.getMainLooper());
@@ -2065,6 +1960,10 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void activatePowerUp(int type) {
+        activatePowerUp(type, gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 400f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 600f);
+    }
+
+    private void activatePowerUp(int type, float touchX, float touchY) {
         int goldColor = Color.parseColor("#FFD700"); // Power-Up = Gold
         int redColor = Color.parseColor("#FF1744"); // Debuff = Rot
         // Rahmeneffektdauer
@@ -2210,7 +2109,73 @@ public class GameActivity extends AppCompatActivity {
             int limit = (int) blitzMaxMosquitosLimit;
             showToast("⚡ Blitz-Limit! Mückenlimit auf dem Feld auf " + limit + " erhöht!",
                     "⚡ Blitz Limit! Mosquito limit on field increased to " + limit + "!");
+        } else if (type == 11) { // Typ 11: Magnet-Power-Up
+            playSound(soundMagnetActivate);
+            triggerImpactEffect();
+
+            isMagnetActive = true;
+            magnetDurationTicks = 300f;
+            magnetTargetX = touchX;
+            magnetTargetY = touchY;
+
+            showToast("\uD83E\uDDF2 MAGNET! Mücken werden angezogen!", "\uD83E\uDDF2 MAGNET! Mosquitoes are attracted!");
+
+        } else if (type == 12) { // Typ 12: Bomben-Power-Up
+            playSound(soundBombActivate);
+            triggerCircularCameraShake(); // Runder 360°-Camera Shake
+
+            // Allen Mücken & Bossen auf dem Feld 10 Schaden zufügen (Ameisen bleiben verschont)
+            List<MueckeData> targets = new ArrayList<>(activeMosquitos);
+            for (MueckeData m : targets) {
+                if (m != null && m.view != null && !m.isAnt && !m.isGiantAnt) {
+                    float splashX = m.x + (m.view.getWidth() > 0 ? m.view.getWidth() / 2f : 50f);
+                    float splashY = m.y + (m.view.getHeight() > 0 ? m.view.getHeight() / 2f : 50f);
+
+                    m.hp -= 10;
+                    if (m.hp <= 0) {
+                        if (m.isBoss) {
+                            onBossDefeated(m.pointsReward > 0 ? m.pointsReward : 15);
+                        } else if (m.isPanzer) {
+                            onPanzerMueckeCaught();
+                        } else if (m.isZigZag) {
+                            onZigzagMueckeCaught();
+                        } else if (m.goldenVariant > 0) {
+                            onGoldenMueckeCaught(m.goldenVariant);
+                        } else {
+                            onMueckeCaught();
+                        }
+
+                        animateCatchAndRemove(m.view, () -> {
+                            if (m.debugArrowView != null && gamePlayArea != null) {
+                                gamePlayArea.removeView(m.debugArrowView);
+                                m.debugArrowView = null;
+                            }
+                            activeMosquitos.remove(m);
+                        });
+                    }
+                }
+            }
+
+            showToast("\uD83D\uDCA3 BOMBE! Feld bereinigt!", "\uD83D\uDCA3 BOMB! Field cleared!");
         }
+    }
+
+    private void triggerCircularCameraShake() {
+        if (mainLayout == null) {
+            return;
+        }
+        playSound(soundCameraShake);
+        triggerVibration(150);
+
+        ObjectAnimator animX = ObjectAnimator.ofFloat(mainLayout, "translationX", 0f, 16f, 0f, -16f, 0f);
+        ObjectAnimator animY = ObjectAnimator.ofFloat(mainLayout, "translationY", -16f, 0f, 16f, 0f, -16f);
+
+        animX.setDuration(400);
+        animY.setDuration(400);
+
+        AnimatorSet circularShake = new AnimatorSet();
+        circularShake.playTogether(animX, animY);
+        circularShake.start();
     }
 
     private void spawnMueckeFromBoss(MueckeData boss) {
@@ -2603,6 +2568,10 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
 
+        // Magnet-Effekt beim Level-Up sofort beenden & zurücksetzen
+        isMagnetActive = false;
+        magnetDurationTicks = 0f;
+
         // Goldene Mücke Sound beim Level-Up zurücksetzen
         if (goldenMueckeStreamId != 0 && soundPool != null) {
             soundPool.stop(goldenMueckeStreamId);
@@ -2975,6 +2944,11 @@ public class GameActivity extends AppCompatActivity {
     private void restartGame() {
         isPaused = false;
         isGameOver = false;
+
+        // Magnet-Effekt beim Neustart komplett zurücksetzen
+        isMagnetActive = false;
+        magnetDurationTicks = 0f;
+
         if (layoutGameOver != null) {
             layoutGameOver.setVisibility(View.GONE);
         }
@@ -3543,6 +3517,14 @@ public class GameActivity extends AppCompatActivity {
                 break;
             case 10:
                 powerUpView.setImageResource(R.drawable.mystery_powerup);
+                break;
+            case 11:
+                powerUpView.setImageResource(R.drawable.magnet_powerup);
+                playSound(soundMagnetSpawn);
+                break;
+            case 12:
+                powerUpView.setImageResource(R.drawable.bomb_powerup);
+                playSound(soundBombSpawn);
                 break;
         }
 

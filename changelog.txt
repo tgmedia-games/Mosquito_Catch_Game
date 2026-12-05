@@ -1,7 +1,13 @@
+📌 v1.1.0-b1
+-----------------------------------------
+• 🧲 Neues Magnet-Power-Up: Zieht für 5 Sekunden alle fliegenden Mücken sanft zu einem Punkt zusammen und hält sie für riesige Combos fest.
+• 💣 Neues Bomben-Power-Up: Löst beim Antippen einen runden 360°-Camera-Shake aus und fügt allen Mücken und Bossen auf dem Feld sofort 10 Schaden zu (Ameisen bleiben verschont).
+• 🏗️ Zentraler PowerUpSpawnManager: Dezentrales Spawnsystem mit modusabhängigen Regeln und Entkopplung für eine saubere Architektur.
+
 📌 v1.0.10-b1
 -----------------------------------------
 • 📊 Fortschrittsbalken & Prozentanzeige bei Erfolgen: Gesperrte Erfolge zeigen nun einen dezenten Fortschrittsbalken mit zentrierter Prozentanzeige sowie den genauen Punktestand.
-• 🔔 Regelmäßige Hintergrund-Update-Prüfung: Automatischer WorkManager-Check prüft periodisch im Hintergrund auf neue GitHub-Releases und benachrichtigt bei Updates.
+• 🔔 Regelmäßige Hintergrund-Update-Prüfung: Automatischer Check prüft periodisch im Hintergrund auf neue GitHub-Releases und benachrichtigt bei Updates.
 
 📌 v1.0.9-b3
 -----------------------------------------

@@ -27,6 +27,8 @@
 
     <string name="lexicon_powerups_header">✨ Power-Ups</string>
     <string name="lexicon_powerups_desc">❄️ Verlangsamung (Frost):\nBremst alle aktiven Insekten auf dem Feld für 5 Sekunden stark ab.\n\n⏱️ Zeit-Bonus:\nSchenkt dir sofort +10 Sekunden zusätzliche Spielzeit (im Normal- &amp; Blitz-Modus).\n\n⭐ Punkte-Doppler:\nVerdoppelt für 5 Sekunden alle erzielten Punkte pro Treffer.\n\n❓ Mystery-Power-Up:\nGewährt dir einen zufälligen Überraschungseffekt.</string>
+    <string name="lexicon_powerup_magnet">🧲 Magnet-Power-Up:\nZieht 5 Sekunden lang alle fliegenden Mücken sanft zu einem Punkt zusammen für riesige Combos.</string>
+    <string name="lexicon_powerup_bomb">💣 Bomben-Power-Up:\nLöst eine kreisförmige Druckwelle aus und fügt allen Mücken und Bossen auf dem Feld sofort 10 Schaden zu (Ameisen bleiben verschont).</string>
 
     <string name="lexicon_debuffs_header">❌ Debuffs</string>
     <string name="lexicon_debuffs_desc">⚡ Schock-Debuff:\nLässt das Spielfeld unter Strom stehen und bringt die Kamera kurz zum Wackeln.\n\n❌ Keine-Punkte-Debuff:\nBlockiert für kurze Zeit das Erhalten von Punkten beim Mückenfangen.\n\n🌑 Licht-Aus-Debuff:\nHüllt das Spielfeld in Dunkelheit mit nur einem kleinen Taschenlampen-Kegel.</string>
