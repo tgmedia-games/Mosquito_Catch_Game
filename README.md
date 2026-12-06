@@ -22,7 +22,7 @@ I built this Android game in **Java** from scratch to dive into mobile game deve
 **Statistics & Achievements:** Detailed analytics and unlockable achievements with live pop-up banners track game progress.  
 **Highscore Leaderboards:** Saves personal bests for each mode.  
 **Integrated Changelog:** Provides information on all version updates in German and English *(active only in pre-release builds)*.  
-**Developer Mode:** Offers over 50 hidden testing and sandbox features for developers.  
+**Developer Mode:** Offers over 70 hidden testing and sandbox features for developers.  
 
 ### Game Modes
 **Normal Mode:** Classic gameplay without a time limit, featuring level goals and boss levels where the Queen must be defeated first.  
