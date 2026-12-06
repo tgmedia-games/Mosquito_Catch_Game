@@ -1,10 +1,17 @@
+📌 v1.1.2-b1
+-----------------------------------------
+• 🔥 Hyper Mode & Combo Overdrive: Scaling score multiplier from 1.5x up to 5.0x at high combos (50+), multi-tier soft vignette borders (gold & crimson red) with 3-stop gradients, smooth fade-in/out animations, and tiered dynamic camera shakes (1.25x, 1.5x, 1.8x) with non-blocking animator cancellation.
+• 💥 Critical Hits (Crit Chance): 10% chance for critical hits on insect catches with 2x damage against armored mosquitoes and boss queens, 2x points (combining with Hyper Mode), enlarged crit popups, spark particle effects, and `critical_hit_sound`.
+• 🎵 Audio & Shake Decoupling: Separated general camera shake audio from standard hits; screen shakes now operate purely visually without audio clutter and cleanly trigger only from Combo 10+ (with subtle micro-feedback between milestones for optimal playability).
+• 🛠️ Developer & Sandbox Menu Enhancements: Complete debug options for Hyper Combo tiers (10, 30, 50), Hyper Combo sounds (1, 2, 3), 100% crit toggle, and `critical_hit_sound` test.
+
 📌 v1.1.1-b1
 -----------------------------------------
 • 🏗️ Game Mode Architecture: Implementation of GameModeManager and mode strategy classes for clean code decoupling.
 • ⚡ Blitz Mode Ants & Round Statistics: Ant counter display enabled in Blitz mode, ant hits deduct points and trigger Game Over when reaching 0 remaining ants.
 • 📐 UI Layout & Pause Menu Fixes: Uniform button widths for all pause menu buttons and correction of the vertical ordering of the debug music player and combo HUD in Blitz mode.
 • 🎵 Bilingual Track Names: Song titles in the debug music player dynamically adapt to the current in-game language.
-• 🧹 Comprehensive Code Cleanup: Removal of redundant dead code, unused methods, and orphaned variables in GameActivity.java.
+• 🧹 Comprehensive Code Cleanup: Removal of redundant dead code, unused methods, and orphaned variables.
 
 📌 v1.1.0-b2
 -----------------------------------------
@@ -172,7 +179,7 @@
 -----------------------------------------
 • 📦 Unified HUD Container: All top HUD elements ('Score', 'Total', 'Level', 'Target') combined into a single milky-white 50% transparent card.
 • ✨ Clipping Protection for Zoom Animation: Score enlargement animation is no longer clipped at the edges.
-• 🛠️ General HUD background card adjustment for a more modern appearance.
+• 🛠️ Allgemeine HUD-Hintergrundkarten Anpassung für ein moderneres Aussehen.
 
 📌 v1.0-prerelease-build10
 -----------------------------------------
@@ -190,27 +197,27 @@
 
 📌 v1.0-prerelease-build7
 -----------------------------------------
-• 🔍 Search Bar Added in Developer Debug Menu: Filters all 50+ debug options in real-time as you type.
-• 🔊 Extended Audio Management in Debug Mode: Including giant ant test and automatic stopping of overlapping test audios.
-• 🐜 Revised 360-degree head-first alignment for all insects and queens in normal play and manual drag & drop.
+• 🔍 Suchleiste im Entwickler-Debug-Menü hinzugefügt: Filtert alle über 50 Debug-Optionen in Echtzeit beim Tippen.
+• 🔊 Erweitertes Audio-Management im Debug-Modus: inklusive Großameisen-Test und automatischem Stoppen überlappender Test-Audios.
+• 🐜 Überarbeitetes 360-Grad-Kopf-voran-Ausrichtung für alle Insekten und Königinnen im normalen Spiel und beim manuellen Drag & Drop.
 
 📌 v1.0-prerelease-build6
 -----------------------------------------
-• 🔊 New Camera Shake Sound Added: Plays synchronously when shaking the playing field.
-• 🛠️ New Sound Test Option in Developer Debug Menu for camera shake sound added.
+• 🔊 Neuer Kamera-Wackel-Sound hinzugefügt: Ertönt nun synchron beim Wackeln des Spielfelds.
+• 🛠️ Neue Sound-Test-Option im Entwickler-Debug-Menü für den Kamera-Wackel-Sound ergänzt.
 
 📌 v1.0-prerelease-build5
 -----------------------------------------
-• 📳 Screen Shake & Haptic Vibration on Queen wins, armor, hits, giant ants, and shock debuffs for tangible impact in the game.
+• 📳 Bildschirm-Wackeln & Haptik-Vibration bei Königinnen-Siegen, Panzer, Treffern, Großameisen und Schock-Debuffs für spürbare Wucht im Spiel hinzugefügt.
 
 📌 v1.0-prerelease-build4
 -----------------------------------------
-• 🏆 Live Achievement Popups In-Game: As soon as a milestone is reached in-game, a golden banner with fanfare sound floats in at the top.
-• 💥 Seamless live coverage of all 16 insect, boss, power-up, and debuff achievement categories in the game.
+• 🏆 Live-Erfolgs-Popups im Spiel: Sobald im Spiel ein Meilenstein erreicht wird, schwebt oben ein vergoldetes Banner mit Fanfaren-Sound ein.
+• 💥 Lückenlose Live-Abdeckung aller 16 Insekten-, Boss-, Power-Up- und Debuff-Erfolgskategorien im Spiel.
 
 📌 v1.0-prerelease-build3
 -----------------------------------------
-• 🎵 Organic Micro-Pitching (±5% pitch variance) on mosquito pop sound for a more realistic and satisfying click feedback.
+• 🎵 Organisches Mikro-Pitching (±5% Tonhöhenvarianz) beim Mücken-Pop-Sound für ein realistischeres und befriedigenderes Klick-Feedback hinzugefügt.
 
 📌 v1.0-prerelease-build2
 -----------------------------------------

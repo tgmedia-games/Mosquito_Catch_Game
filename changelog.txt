@@ -1,10 +1,17 @@
+📌 v1.1.2-b1
+-----------------------------------------
+• 🔥 Hyper-Modus & Combo-Overdrive: Skalierender Punkte-Multiplikator von 1,5x bis 5,0x bei hohen Combos (ab 50+), mehrstufige weiche Vignette-Borders (Gold & Karmesinrot) mit 3-Stop-Gradienten, weiche Fade-In/Out-Animationen sowie gestaffelte, dynamische Camera-Shakes (1,25x, 1,5x, 1,8x) mit stoßfreier Animator-Übersteuerung.
+• 💥 Kritische Treffer (Crit-Chance): 10 % Chance auf kritische Treffer bei Insektenfängen mit 2x Schaden gegen Panzer-Mücken und Boss-Königinnen sowie 2x Punkten (kombiniert mit Hyper-Modus), vergrößerten Crit-Popups, Partikel-Funken und `critical_hit_sound`.
+• 🎵 Audio- & Shake-Entkopplung: Allgemeine Wackel-Sounds von Standard-Shakes getrennt; Kamera-Shakes arbeiten nun rein visuell ohne Störgeräusche und greifen sauber erst ab Combo 10 (mit feinem Mikro-Feedback zwischen Meilensteinen für maximale Übersicht).
+• 🛠️ Entwickler- & Sandbox-Menü Erweiterungen: Vollständige Testoptionen für Hyper-Combo-Stufen (10, 30, 50), Hyper-Combo-Sounds (1, 2, 3), 100%-Crit-Umschalter sowie `critical_hit_sound`-Test.
+
 📌 v1.1.1-b1
 -----------------------------------------
 • 🏗️ Spielmodus-Architektur: Implementierung von GameModeManager und den Strategie-Klassen für saubere Code-Entkopplung.
 • ⚡ Blitz-Modus Ameisen & Rundenstatistik: Ameisenanzeige im Blitz-Modus aktiviert, Ameisen-Treffer ziehen Punkte ab und lösen bei 0 verbleibenden Ameisen Game Over aus.
 • 📐 UI-Layout & Pausenmenü Korrekturen: Einheitliche Breiten für alle Pausenmenü-Buttons sowie Korrektur der vertikalen Reihenfolge von Debug-Musikplayer und Combo-HUD im Blitz-Modus.
 • 🎵 Zweisprachige Track-Namen: Songtitel im Debug-Musikplayer passen sich dynamisch der aktuellen In-Game-Sprache an.
-• 🧹 Umfassender Code-Cleanup: Entfernung von redundantem Dead Code, ungenutzten Methoden und toten Variablen in GameActivity.java.
+• 🧹 Umfassender Code-Cleanup: Entfernung von redundantem Dead Code, ungenutzten Methoden und toten Variablen.
 
 📌 v1.1.0-b2
 -----------------------------------------
@@ -151,7 +158,7 @@
 📌 v1.0-prerelease-build15
 -----------------------------------------
 • 🔊 Lautstärke-Regler im Debug-Musikplayer: Integrierter Schieberegler mit Prozentanzeige direkt im HUD zum schnellen Einstellen der Musiklautstärke ohne Umweg über die Sound-Einstellungen.
-• 🌑 Dunkelheits-Overlay Fix: Das Licht-Aus-Debuff-Overlay sorgt nun dafür, dass der Mediaplayer nicht mehr in den Vordergrund rückt.
+• 🌑 Darkness Overlay Fix: Das Licht-Aus-Debuff-Overlay sorgt nun dafür, dass der Mediaplayer nicht mehr in den Vordergrund rückt.
 
 📌 v1.0-prerelease-build14
 -----------------------------------------

@@ -185,6 +185,14 @@
         <item>🔊 Test: Bombe Aktivierung Sound</item>
         <item>🔊 Test: Magnet Spawn Sound</item>
         <item>🔊 Test: Magnet Aktivierung Sound</item>
+        <item>🔥 Test: Combo auf 10 setzen (Hyper 1.5x)</item>
+        <item>🔥 Test: Combo auf 30 setzen (Hyper 3.0x)</item>
+        <item>🔥 Test: Combo auf 50 setzen (Hyper 5.0x)</item>
+        <item>🔊 Test: Hyper Combo Sound 1 (Stufe 10)</item>
+        <item>🔊 Test: Hyper Combo Sound 2 (Stufe 30)</item>
+        <item>🔊 Test: Hyper Combo Sound 3 (Stufe 50)</item>
+        <item>💥 100 % Kritische Treffer (Test: An/Aus)</item>
+        <item>🔊 Test: Critical Hit Sound</item>
     </string-array>
 
     <string name="debug_search_hint">🔍 Option suchen (z.B. Mücke, Zeit, Sound)...</string>
@@ -264,4 +272,8 @@
     <string name="save_overwrite_title">Neues Spiel beginnen?</string>
     <string name="save_overwrite_msg">Möchtest du wirklich ein neues Spiel beginnen? Dein aktueller Fortsetzen-Spielstand geht dabei verloren.</string>
     <string name="save_overwrite_confirm">Ja, neu beginnen</string>
+    <string name="lexicon_hyper_header">🔥 Hyper-Modus (Combo-Overdrive)</string>
+    <string name="lexicon_hyper_desc">🔥 Hyper-Modus (Ab Combo 10):\nErreiche eine 10er-Combo, um den Hyper-Modus zu entfesseln! Dein Punkte-Multiplikator steigt fließend von 1,5x bis auf unaufhaltsame 5,0x (bei 50er-Combo) an.\n\n⚠️ VORSICHT: Wenn der Combo-Timer abläuft oder du eine Ameise berührst, erlischt der Hyper-Modus sofort!</string>
+    <string name="lexicon_crit_header">💥 Kritische Treffer (10 % Crit-Chance)</string>
+    <string name="lexicon_crit_desc">💥 Kritische Treffer (10 % Wahrscheinlichkeit):\nBei jedem Insekten-Treffer besteht eine Chance von 10 %, einen kritischen Treffer auszulösen.\n\n✨ EFFEKTE:\n• 2x Schaden gegen Boss-Königinnen und Panzer-Mücken.\n• 2x Punkte für den Fang (kombiniert mit dem Hyper-Modus!).\n• Vergrößertes Punkte-Popup &amp; knackiges Sound-Feedback.</string>
 </resources>

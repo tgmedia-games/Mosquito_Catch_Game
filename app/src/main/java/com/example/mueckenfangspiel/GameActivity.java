@@ -123,7 +123,10 @@ public class GameActivity extends AppCompatActivity {
     private int soundGoldenMuecke2; // für goldene Mücke Variante 2
     private int soundCameraShake; // Sound für Bildschirm-Wackeln
     private int soundCombo1, soundCombo2, soundCombo3, soundCombo4, soundCombo5, soundComboFinished;
+    private int soundHyperCombo1, soundHyperCombo2, soundHyperCombo3;
+    private int lastHyperComboTierReached = 0;
     private float comboVolumeFactor = 1.0f;
+    private int soundCriticalHit; // Sound für kritische Treffer
     private int soundCountdown1;
     private int soundCountdown2;
     private int soundCountdown3;
@@ -213,6 +216,14 @@ public class GameActivity extends AppCompatActivity {
     private float runTimeTicks = 0f; // Zähler für Sekunden
     private int fpsCounter = 0;
     private long lastFpsTime = System.currentTimeMillis();
+    private boolean isDebugForceCrit = false; // Test-Schalter für 100% Kritische Treffer
+
+    public boolean checkIsCrit() {
+        return isDebugForceCrit || (random != null && random.nextFloat() < 0.10f);
+    }
+
+    private HyperVignetteBorderView hyperBorderView = null;
+    private boolean isHyperBorderFadingOut = false;
 
     private static class PowerUpData {
         public TextView debugArrowView; // Entwickler-Pfeil für Power-Ups & Debuffs
@@ -715,7 +726,11 @@ public class GameActivity extends AppCompatActivity {
         soundCombo3 = soundPool.load(this, R.raw.combo3_sound, 1);
         soundCombo4 = soundPool.load(this, R.raw.combo4_sound, 1);
         soundCombo5 = soundPool.load(this, R.raw.combo5_sound, 1);
+        soundCriticalHit = soundPool.load(this, R.raw.critical_hit_sound, 1);
         soundComboFinished = soundPool.load(this, R.raw.combo_finished_sound, 1);
+        soundHyperCombo1 = soundPool.load(this, R.raw.hyper_combo_sound1, 1);
+        soundHyperCombo2 = soundPool.load(this, R.raw.hyper_combo_sound2, 1);
+        soundHyperCombo3 = soundPool.load(this, R.raw.hyper_combo_sound3, 1);
         soundCameraShake = soundPool.load(this, R.raw.camera_shake_sound, 1);
         soundNewHighscore = soundPool.load(this, R.raw.new_highscore_sound, 1);
         soundBombSpawn = soundPool.load(this, R.raw.bomb_powerup_spawn_sound, 1);
@@ -1688,9 +1703,17 @@ public class GameActivity extends AppCompatActivity {
             float splashY = gamePlayArea.getY() + insektView.getY() + (insektView.getHeight() / 2f);
             showProceduralInkSplash(splashX, splashY, Color.parseColor("#B71C1C")); // Dunkelroter Splash
 
+            boolean isCritHit = checkIsCrit();
+            int damage = isCritHit ? 2 : 1;
+
             if (data.isPanzer && data.hp > 1) {
-                data.hp--; // Einen Treffer abziehen
-                showToast("Panzer-Mücke getroffen! Noch 1 HP", "Armored mosquito hit! 1 HP remaining");
+                data.hp -= damage;
+                if (isCritHit) {
+                    showToast("💥 KRITISCHER TREFFER! Panzer -2 HP", "💥 CRITICAL HIT! Armor -2 HP");
+                    triggerVibration(120);
+                } else {
+                    showToast("Panzer-Mücke getroffen! Noch 1 HP", "Armored mosquito hit! 1 HP remaining");
+                }
             } else {
                 if (data.debugArrowView != null && gamePlayArea != null) {
                     gamePlayArea.removeView(data.debugArrowView);
@@ -1712,13 +1735,13 @@ public class GameActivity extends AppCompatActivity {
                         onAntCaught(splashX, splashY);
                         return;
                     } else if (data.isPanzer) {
-                        onPanzerMueckeCaught();
+                        onPanzerMueckeCaught(isCritHit);
                     } else if (data.isZigZag) {
-                        onZigzagMueckeCaught();
+                        onZigzagMueckeCaught(isCritHit);
                     } else if (data.goldenVariant > 0) {
-                        onGoldenMueckeCaught(data.goldenVariant);
+                        onGoldenMueckeCaught(data.goldenVariant, isCritHit);
                     } else {
-                        onMueckeCaught();
+                        onMueckeCaught(isCritHit);
                     }
                 });
             }
@@ -2366,7 +2389,9 @@ public class GameActivity extends AppCompatActivity {
         bossView.setOnClickListener(v -> {
             if (isGameOver) return;
 
-            bossData.hp--; // Einen Treffer abziehen
+            boolean isCritHit = checkIsCrit();
+            int damage = isCritHit ? 2 : 1;
+            bossData.hp -= damage;
 
             if (bossData.hp <= 0) {
                 runMutatedBosses++;
@@ -2374,10 +2399,16 @@ public class GameActivity extends AppCompatActivity {
 
                 gamePlayArea.removeView(bossView);
                 activeMosquitos.remove(bossData);
-                onBossDefeated(bossData.pointsReward);
+                onBossDefeated(bossData.pointsReward, isCritHit);
             } else {
-                showToast(bossTitle + "! Noch " + bossData.hp + " HP",
-                        bossTitle + "! " + bossData.hp + " HP remaining");
+                if (isCritHit) {
+                    showToast("💥 KRITISCHER TREFFER! " + bossTitle + " -2 HP (" + Math.max(0, bossData.hp) + " HP übrig)",
+                            "💥 CRITICAL HIT! " + bossTitle + " -2 HP (" + Math.max(0, bossData.hp) + " HP left)");
+                    triggerVibration(120);
+                } else {
+                    showToast(bossTitle + "! Noch " + bossData.hp + " HP",
+                            bossTitle + "! " + bossData.hp + " HP remaining");
+                }
             }
         });
 
@@ -2399,34 +2430,46 @@ public class GameActivity extends AppCompatActivity {
         return false;
     }
 
-    private void onBossDefeated(int pointsReward) {
+    private void onBossDefeated(int pointsReward, boolean isCrit) {
         runBosses++;
         incrementStat("total_bosses_defeated");
-        playSound(soundPopMuecke);
+        if (isCrit) {
+            playSound(soundCriticalHit);
+        } else {
+            playSound(soundPopMuecke);
+        }
 
         triggerImpactEffect();
 
-        addScore(pointsReward);
+        addScore(pointsReward, gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
 
-        int earnedPoints = pointsReward * scoreMultiplier;
-        showToast("KÖNIGIN BESIEGT! +" + earnedPoints + " Punkte!",
-                "QUEEN DEFEATED! +" + earnedPoints + " points!");
+        int earnedPoints = pointsReward * scoreMultiplier * (isCrit ? 2 : 1);
+        String prefix = isCrit ? "💥 KRITISCHER TREFFER! " : "";
+        String prefixEn = isCrit ? "💥 CRITICAL HIT! " : "";
+        showToast(prefix + "KÖNIGIN BESIEGT! +" + earnedPoints + " Punkte!",
+                prefixEn + "QUEEN DEFEATED! +" + earnedPoints + " points!");
 
-        // Übergang zum nächsten Level (spezifisch für Debug-Modus)
         if (GameModeManager.getInstance().checkLevelUp(this)) {
             triggerLevelUp();
         }
     }
 
-    private void onGoldenMueckeCaught(int variant) {
+    private void onBossDefeated(int pointsReward) {
+        onBossDefeated(pointsReward, false);
+    }
+
+    private void onGoldenMueckeCaught(int variant, boolean isCrit) {
         runGolden++;
         incrementStat("total_golden_caught");
-        // Sound der goldenen Mücke sofort stoppen
         if (goldenMueckeStreamId != 0 && soundPool != null) {
             soundPool.stop(goldenMueckeStreamId);
             goldenMueckeStreamId = 0;
         }
-        playSound(soundPopMuecke);
+        if (isCrit) {
+            playSound(soundCriticalHit);
+        } else {
+            playSound(soundPopMuecke);
+        }
 
         int points;
         String msgDe;
@@ -2442,8 +2485,37 @@ public class GameActivity extends AppCompatActivity {
             msgEn = "Golden Mosquito! +3 points!";
         }
 
-        addScore(calculatePoints(points));
+        addScore(calculatePoints(points), gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
 
+        if (isCrit) {
+            msgDe = "💥 CRIT! " + msgDe;
+            msgEn = "💥 CRIT! " + msgEn;
+        }
+        showToast(msgDe, msgEn);
+
+        if (GameModeManager.getInstance().checkLevelUp(this)) {
+            triggerLevelUp();
+        } else if (!isDebugSandbox) {
+            spawnMuecke();
+        }
+    }
+
+    private void onGoldenMueckeCaught(int variant) {
+        onGoldenMueckeCaught(variant, false);
+    }
+
+    private void onZigzagMueckeCaught(boolean isCrit) {
+        runZigzag++;
+        incrementStat("total_zigzag_caught");
+        if (isCrit) {
+            playSound(soundCriticalHit);
+        } else {
+            playSound(soundPopMuecke);
+        }
+        addScore(calculatePoints(2), gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
+
+        String msgDe = isCrit ? "💥 CRIT! Zickzack-Mücke! +4 Punkte!" : "Zickzack-Mücke besiegt! +2 Punkte!";
+        String msgEn = isCrit ? "💥 CRIT! Zigzag mosquito! +4 points!" : "Zigzag mosquito defeated! +2 points!";
         showToast(msgDe, msgEn);
 
         if (GameModeManager.getInstance().checkLevelUp(this)) {
@@ -2454,13 +2526,25 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void onZigzagMueckeCaught() {
-        runZigzag++;
-        incrementStat("total_zigzag_caught");
-        playSound(soundPopMuecke);
-        addScore(calculatePoints(2));
+        onZigzagMueckeCaught(false);
+    }
 
-        showToast("Zickzack-Mücke besiegt! +2 Punkte!",
-                "Zigzag mosquito defeated! +2 points!");
+    private void onPanzerMueckeCaught(boolean isCrit) {
+        runPanzer++;
+        incrementStat("total_panzer_caught");
+        if (isCrit) {
+            playSound(soundCriticalHit);
+        } else {
+            playSound(soundPopMuecke);
+        }
+
+        triggerImpactEffect();
+
+        addScore(calculatePoints(2), gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
+
+        String msgDe = isCrit ? "💥 CRIT! Panzer geknackt! +4 Punkte!" : "Panzer geknackt! +2 Punkte!";
+        String msgEn = isCrit ? "💥 CRIT! Armor cracked! +4 points!" : "Armor cracked! +2 points!";
+        showToast(msgDe, msgEn);
 
         if (GameModeManager.getInstance().checkLevelUp(this)) {
             triggerLevelUp();
@@ -2470,15 +2554,22 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void onPanzerMueckeCaught() {
-        runPanzer++;
-        incrementStat("total_panzer_caught");
-        playSound(soundPopMuecke);
+        onPanzerMueckeCaught(false);
+    }
 
-        triggerImpactEffect();
+    private void onMueckeCaught(boolean isCrit) {
+        runMosquitos++;
+        incrementStat("total_mosquitos_caught");
+        if (isCrit) {
+            playSound(soundCriticalHit);
+        } else {
+            playSound(soundPopMuecke);
+        }
+        addScore(calculatePoints(1), gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
 
-        addScore(calculatePoints(2));
-        showToast("Panzer geknackt! +2 Punkte!",
-                "Armor cracked! +2 points!");
+        if (isCrit) {
+            showToast("💥 CRIT! Mücke erwischt! +2 Punkte!", "💥 CRIT! Mosquito caught! +2 points!");
+        }
 
         if (GameModeManager.getInstance().checkLevelUp(this)) {
             triggerLevelUp();
@@ -2488,17 +2579,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void onMueckeCaught() {
-        runMosquitos++;
-        incrementStat("total_mosquitos_caught");
-        // Mückensound beim Einfangen
-        playSound(soundPopMuecke);
-        addScore(calculatePoints(1));
-
-        if (GameModeManager.getInstance().checkLevelUp(this)) {
-            triggerLevelUp();
-        } else if (!isDebugSandbox) { // Prüfung Spawn für Debug-Sandbox
-            spawnMuecke();
-        }
+        onMueckeCaught(false);
     }
 
     private int calculatePoints(int basePoints) {
@@ -3888,6 +3969,45 @@ public class GameActivity extends AppCompatActivity {
                     playDebugSound(soundMagnetActivate);
                     showToast("\uD83D\uDD0A Test: Magnet Aktivierung Sound", "\uD83D\uDD0A Test: Magnet Activate Sound");
                     break;
+                case 74: // Test: Combo auf 10 setzen (Hyper 1.5x)
+                    comboCount = 10;
+                    lastCatchTimeMs = System.currentTimeMillis();
+                    updateComboHud();
+                    showToast("🔥 Debug: Combo auf 10 gesetzt (Hyper 1.5x)", "🔥 Debug: Combo set to 10 (Hyper 1.5x)");
+                    break;
+                case 75: // Test: Combo auf 30 setzen (Hyper 3.0x)
+                    comboCount = 30;
+                    lastCatchTimeMs = System.currentTimeMillis();
+                    updateComboHud();
+                    showToast("🔥 Debug: Combo auf 30 gesetzt (Hyper 3.0x)", "🔥 Debug: Combo set to 30 (Hyper 3.0x)");
+                    break;
+                case 76: // Test: Combo auf 50 setzen (Hyper 5.0x)
+                    comboCount = 50;
+                    lastCatchTimeMs = System.currentTimeMillis();
+                    updateComboHud();
+                    showToast("🔥 Debug: Combo auf 50 setzen (Hyper 5.0x)", "🔥 Debug: Combo set to 50 (Hyper 5.0x)");
+                    break;
+                case 77: // Test: Hyper Combo Sound 1
+                    playDebugSound(soundHyperCombo1);
+                    showToast("🔊 Test: Hyper Combo Sound 1", "🔊 Hyper Combo Sound 1");
+                    break;
+                case 78: // Test: Hyper Combo Sound 2
+                    playDebugSound(soundHyperCombo2);
+                    showToast("🔊 Test: Hyper Combo Sound 2", "🔊 Hyper Combo Sound 2");
+                    break;
+                case 79: // Test: Hyper Combo Sound 3
+                    playDebugSound(soundHyperCombo3);
+                    showToast("🔊 Test: Hyper Combo Sound 3", "🔊 Hyper Combo Sound 3");
+                    break;
+                case 80: // 100% Crit Test Umschalten
+                    isDebugForceCrit = !isDebugForceCrit;
+                    showToast("💥 100% Kritische Treffer: " + (isDebugForceCrit ? "EINGESCHALTET" : "AUSGESCHALTET"),
+                              "💥 100% Critical Hits: " + (isDebugForceCrit ? "ENABLED" : "DISABLED"));
+                    break;
+                case 81: // Test: Critical Hit Sound
+                    playDebugSound(soundCriticalHit);
+                    showToast("🔊 Test: Critical Hit Sound", "🔊 Test: Critical Hit Sound");
+                    break;
             }
         });
 
@@ -3985,15 +4105,30 @@ public class GameActivity extends AppCompatActivity {
                     }
                     comboCount = 0;
                     lastCatchTimeMs = 0;
+                    lastHyperComboTierReached = 0;
                     stopRainbowAnimation();
                     tvComboCount.setText("Combo: 0");
+                    tvComboCount.setTextColor(Color.parseColor("#FF9800"));
                     progressComboTime.setProgress(0);
-
+                    hideHyperBorderEffect(); // Sanftes Ausfaden!
                     if (tvComboTime != null) {
                         tvComboTime.setText("0.0s");
                     }
                 } else {
-                    tvComboCount.setText("Combo: " + comboCount);
+                    // Text & Feuriges Einfärben des Combo-Balkens im Hyper-Modus
+                    if (isHyperModeActive()) {
+                        float mult = getHyperMultiplier();
+                        tvComboCount.setText(String.format(Locale.ROOT, "🔥 HYPER %.1fx!", mult));
+                        tvComboCount.setTextColor(Color.parseColor("#FFD700"));
+
+                        int fireColor = mult >= 5.0f ? Color.parseColor("#FF00FF") : (mult >= 3.0f ? Color.parseColor("#FF4500") : Color.parseColor("#FFD700"));
+                        progressComboTime.setProgressTintList(ColorStateList.valueOf(fireColor));
+                        updateHyperBorderEffect(); // Border rendern & aktualisieren!
+                    } else {
+                        tvComboCount.setText("Combo: " + comboCount);
+                        tvComboCount.setTextColor(Color.parseColor("#FF9800"));
+                        hideHyperBorderEffect();
+                    }
 
                     // Verbleibende Millisekunden in Sekunden umrechnen und setzen
                     float seconds = remainingMs / 1000.0f;
@@ -4006,6 +4141,8 @@ public class GameActivity extends AppCompatActivity {
             } else {
                 stopRainbowAnimation();
                 tvComboCount.setText("Combo: 0");
+                tvComboCount.setTextColor(Color.parseColor("#FF9800"));
+                hideHyperBorderEffect();
                 if (tvComboTime != null) {
                     tvComboTime.setText("0.0s");
                 }
@@ -4124,39 +4261,66 @@ public class GameActivity extends AppCompatActivity {
 
     // Fliegende Punkte-Zahl an der Klickstelle (+1, +5, -3)
     private void showFloatingScorePopup(float x, float y, int points, boolean isPositive) {
+        showFloatingScorePopup(x, y, points, isPositive, false);
+    }
+
+    private void showFloatingScorePopup(float x, float y, int points, boolean isPositive, boolean isCrit) {
         if (gamePlayArea == null) {
             return;
         }
 
         TextView tvPop = new TextView(this);
-        tvPop.setText((isPositive ? "+" : "-") + points);
-        tvPop.setTextColor(isPositive ? Color.parseColor("#4CAF50") : Color.parseColor("#F44336")); // Grün für Plus, Rot für Minus
-        tvPop.setTextSize(20f);
+        float hyperMult = getHyperMultiplier();
+
+        if (isCrit && isPositive) {
+            String text = String.format(Locale.ROOT, "💥 CRIT! +%d", points);
+            if (hyperMult > 1.0f) {
+                text += String.format(Locale.ROOT, " (x%.1f)", hyperMult);
+            }
+            tvPop.setText(text);
+            tvPop.setTextColor(Color.parseColor("#FF0033")); // Knallrot / Gold
+            tvPop.setTextSize(26f); // Größer & fett
+        } else if (isPositive && hyperMult > 1.0f) {
+            tvPop.setText(String.format(Locale.ROOT, "+%d (x%.1f)", points, hyperMult));
+            tvPop.setTextColor(Color.parseColor("#FFD700"));
+            tvPop.setTextSize(24f);
+        } else {
+            tvPop.setText((isPositive ? "+" : "-") + points);
+            tvPop.setTextColor(isPositive ? Color.parseColor("#4CAF50") : Color.parseColor("#F44336")); // Grün für Plus, Rot für Minus
+            tvPop.setTextSize(20f);
+        }
+
         tvPop.setTypeface(null, Typeface.BOLD);
-        tvPop.setShadowLayer(2f, 1f, 2f, Color.BLACK);
+        tvPop.setShadowLayer(4f, 2f, 2f, Color.BLACK);
         tvPop.setClickable(false);
         tvPop.setEnabled(false);
 
-        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
+                ConstraintLayout.LayoutParams.WRAP_CONTENT,
+                ConstraintLayout.LayoutParams.WRAP_CONTENT
+        );
         tvPop.setLayoutParams(params);
         tvPop.setX(x);
         tvPop.setY(y);
 
         gamePlayArea.addView(tvPop);
 
-        // Animation: Nach oben schweben, größer werden und verblassen
         tvPop.animate()
-                .translationYBy(-90f)
-                .scaleX(1.3f)
-                .scaleY(1.3f)
+                .translationYBy(-110f)
+                .scaleX(1.4f)
+                .scaleY(1.4f)
                 .alpha(0.0f)
-                .setDuration(700)
+                .setDuration(800)
                 .withEndAction(() -> {
                     if (gamePlayArea != null) {
                         gamePlayArea.removeView(tvPop);
                     }
                 })
                 .start();
+
+        if (isPositive && (isCrit || hyperMult > 1.0f)) {
+            spawnHyperSparkParticles(x, y, isCrit ? Math.max(2.5f, hyperMult) : hyperMult);
+        }
     }
 
     // Leuchtendes Combo-Popup (ab 3er-Serie)
@@ -5215,21 +5379,54 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
-    // Bildschirm-Wackeln (Screen Shake für 250ms)
-    private void triggerScreenShake() {
+    private ObjectAnimator currentShakeAnimator = null;
+
+    // Bildschirm-Wackeln (Screen Shake mit gestaffelter Intensität je nach Combo)
+    public void triggerScreenShake() {
+        triggerScreenShake(1.0f);
+    }
+
+    public void triggerScreenShake(float customIntensity) {
         if (mainLayout == null) {
             return;
         }
-        playSound(soundCameraShake);
 
+        // Unter Combo 10 kein Shake bei normalen Mückentreffern (außer spezieller Impact customIntensity > 1.0f)
+        if (comboCount < 10 && customIntensity <= 1.0f) {
+            return;
+        }
+
+        // Laufenden Shake sofort abbrechen und neu starten, damit Mikro-Shakes nicht blockiert werden
+        if (currentShakeAnimator != null && currentShakeAnimator.isRunning()) {
+            currentShakeAnimator.cancel();
+        }
         mainLayout.animate().cancel();
         mainLayout.setTranslationX(0f);
         mainLayout.setTranslationY(0f);
 
-        // Schnelles Wackeln über translationX
-        ObjectAnimator shakeX = ObjectAnimator.ofFloat(mainLayout, "translationX", 0f, 18f, -18f, 12f, -12f, 6f, -6f, 0f);
-        shakeX.setDuration(250);
-        shakeX.start();
+        float density = getResources().getDisplayMetrics().density;
+        float baseDistPx;
+        long durationMs;
+
+        if (customIntensity > 1.0f) {
+            // Spezieller Impact-Shake (z. B. Boss, Panzer, Großameise, Bomben)
+            baseDistPx = 16f * density * customIntensity;
+            durationMs = 220;
+        } else if (comboCount == 10 || comboCount == 30 || comboCount == 50) {
+            // Exakter Meilenstein-Shake bei Combo 10, 30 und 50 (kräftig & prägnant)
+            float milestoneScale = (comboCount == 50) ? 1.6f : ((comboCount == 30) ? 1.35f : 1.15f);
+            baseDistPx = 14f * density * milestoneScale;
+            durationMs = 200;
+        } else {
+            // Dazwischen (Combo 11–29, 31–49, 51+): Leichter, spürbarer Custom-Mikro-Shake (4dp–6dp über ~90ms)
+            baseDistPx = 5.0f * density; // ~5dp Dichte-unabhängig
+            durationMs = 90;
+        }
+
+        currentShakeAnimator = ObjectAnimator.ofFloat(mainLayout, "translationX",
+                0f, baseDistPx, -baseDistPx, baseDistPx * 0.5f, -baseDistPx * 0.5f, 0f);
+        currentShakeAnimator.setDuration(durationMs);
+        currentShakeAnimator.start();
     }
 
     // Kurz-Vibration (Haptik)
@@ -5261,7 +5458,7 @@ public class GameActivity extends AppCompatActivity {
 
     // Kombinierter Impact-Effekt (Wackeln + Vibration)
     private void triggerImpactEffect() {
-        triggerScreenShake();
+        triggerScreenShake(1.5f);
         triggerVibration(100);
     }
 
@@ -5270,12 +5467,28 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void addScore(int points, float touchX, float touchY) {
+        addScore(points, touchX, touchY, false);
+    }
+
+    private void addScore(int points, float touchX, float touchY, boolean isCrit) {
         long now = System.currentTimeMillis();
         if (now - lastCatchTimeMs <= 5000) { // 5 Sekunden großzügiges Zeitfenster für Combos
             comboCount++;
 
             if (comboCount > runHighestCombo) {
                 runHighestCombo = comboCount;
+            }
+
+            // Stufen-Sounds beim erstmaligen Erreichen von Combo 10, 30 und 50 abspielen
+            if (comboCount >= 50 && lastHyperComboTierReached < 3) {
+                lastHyperComboTierReached = 3;
+                playComboSound(soundHyperCombo3);
+            } else if (comboCount >= 30 && lastHyperComboTierReached < 2) {
+                lastHyperComboTierReached = 2;
+                playComboSound(soundHyperCombo2);
+            } else if (comboCount >= 10 && lastHyperComboTierReached < 1){
+                lastHyperComboTierReached = 1;
+                playComboSound(soundHyperCombo1);
             }
 
             // Combo-Meilenstein-Blitz bei 10x, 20x, usw. auslösen
@@ -5306,10 +5519,22 @@ public class GameActivity extends AppCompatActivity {
                 playComboSound(soundComboFinished);
             }
             comboCount = 1;
+            lastHyperComboTierReached = 0;
         }
         lastCatchTimeMs = now;
 
+        // 2x Punkte bei kritischem Treffer
+        if (isCrit) {
+            points *= 2;
+        }
+
         points *= scoreMultiplier; // Multipliziert sowohl Basispunkte als auch Combo-Bonus mit dem Punkte-Doppler
+
+        // Hyper-Modus Multiplikator (1.5x bis 5x ab Combo >= 10) anwenden
+        float hyperMult = getHyperMultiplier();
+        if (hyperMult > 1.0f) {
+            points = Math.round(points * hyperMult);
+        }
 
         currentScore += points;
         totalRunScore += points;
@@ -5326,7 +5551,12 @@ public class GameActivity extends AppCompatActivity {
         // Live-Prüfung für "Neuer Rekord!" während des Spiels
         checkNewHighscoreLive();
 
-        showFloatingScorePopup(touchX, touchY, points, true);
+        // Mückentreffer-Camera-Shake nur im Hyper-Modus (Combo >= 10) auslösen
+        if (comboCount >= 10) {
+            triggerScreenShake();
+        }
+
+        showFloatingScorePopup(touchX, touchY, points, true, isCrit);
     }
 
     private void subScore(int points) {
@@ -5336,6 +5566,8 @@ public class GameActivity extends AppCompatActivity {
     private void subScore(int points, float touchX, float touchY) {
         comboCount = 0; // Combo durch Ameise/Großameise unterbrochen
         lastCatchTimeMs = 0;
+        lastHyperComboTierReached = 0;
+        hideHyperBorderEffect(); // Sanftes Ausfaden bei Ameisen-Treffer!
 
         currentScore = Math.max(0, currentScore - points);
         totalRunScore = Math.max(0, totalRunScore - points);
@@ -5845,4 +6077,211 @@ public class GameActivity extends AppCompatActivity {
     public int getSoundCountdownTick() { return soundCountdownTick; }
     public void setCountDownTimer(CountDownTimer timer) { this.countDownTimer = timer; }
     public CountDownTimer getCountDownTimer() { return countDownTimer; }
+
+    public float getHyperMultiplier() {
+        if (comboCount >= 50) {
+            return 5.0f;
+        }
+        if (comboCount >= 40) {
+            return 4.0f;
+        }
+        if (comboCount >= 30) {
+            return 3.0f;
+        }
+        if (comboCount >= 20) {
+            return 2.0f;
+        }
+        if (comboCount >= 10) {
+            return 1.5f;
+        }
+        return 1.0f;
+    }
+
+    public boolean isHyperModeActive() {
+        return comboCount >= 10;
+    }
+
+    private void hideHyperBorderEffect() {
+        if (hyperBorderView != null && hyperBorderView.getVisibility() == View.VISIBLE && !isHyperBorderFadingOut) {
+            isHyperBorderFadingOut = true;
+            hyperBorderView.animate().cancel();
+            hyperBorderView.animate()
+                    .alpha(0.0f)
+                    .setDuration(380)
+                    .withEndAction(() -> {
+                        if (hyperBorderView != null) {
+                            hyperBorderView.setVisibility(View.GONE);
+                            isHyperBorderFadingOut = false;
+                        }
+                    })
+                    .start();
+        }
+    }
+
+    private void updateHyperBorderEffect() {
+        if (!isHyperModeActive() || isGameOver) {
+            hideHyperBorderEffect();
+            return;
+        }
+
+        if (hyperBorderView == null && mainLayout != null) {
+            hyperBorderView = new HyperVignetteBorderView(this);
+            ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
+                    ConstraintLayout.LayoutParams.MATCH_PARENT,
+                    ConstraintLayout.LayoutParams.MATCH_PARENT
+            );
+            hyperBorderView.setLayoutParams(params);
+            hyperBorderView.setElevation(15f);
+            hyperBorderView.setClickable(false);
+            hyperBorderView.setFocusable(false);
+            mainLayout.addView(hyperBorderView);
+        }
+
+        if (hyperBorderView != null) {
+            if (isHyperBorderFadingOut || hyperBorderView.getVisibility() != View.VISIBLE) {
+                hyperBorderView.animate().cancel();
+                isHyperBorderFadingOut = false;
+                hyperBorderView.setVisibility(View.VISIBLE);
+            }
+
+            float mult = getHyperMultiplier();
+            int borderColor;
+            float borderWidthDp;
+
+            if (mult >= 5.0f) {
+                borderColor = Color.parseColor("#FF0066");
+                borderWidthDp = 95f;
+            } else if (mult >= 3.0f) {
+                borderColor = Color.parseColor("#FF2200");
+                borderWidthDp = 85f;
+            } else if (mult >= 2.0f) {
+                borderColor = Color.parseColor("#FF5500");
+                borderWidthDp = 60f;
+            } else {
+                borderColor = Color.parseColor("#FFD700");
+                borderWidthDp = 35f;
+            }
+
+            hyperBorderView.setGlowStyle(borderColor, borderWidthDp);
+
+            double cycleTimeMs = comboCount >= 50 ? 500.0 : 800.0;
+            float targetAlpha = 0.4f + 0.5f * (float) Math.abs(Math.sin(System.currentTimeMillis() / (cycleTimeMs / (2.0 * Math.PI))));
+            hyperBorderView.setAlpha(targetAlpha);
+        }
+    }
+
+    private void spawnHyperSparkParticles(float centerX, float centerY, float multiplier) {
+        if (gamePlayArea == null) return;
+
+        int numParticles = (int) (6 * multiplier);
+        int[] sparkColors = {
+            Color.parseColor("#FFD700"),
+            Color.parseColor("#FF4500"),
+            Color.parseColor("#FFFF00"),
+            Color.parseColor("#FF00FF")
+        };
+
+        for (int i = 0; i < numParticles; i++) {
+            View spark = new View(this);
+            int size = (int) (8 + random.nextFloat() * 12);
+            ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(size, size);
+            spark.setLayoutParams(params);
+
+            GradientDrawable particleCircle = new GradientDrawable();
+            particleCircle.setShape(GradientDrawable.OVAL);
+            particleCircle.setColor(sparkColors[random.nextInt(sparkColors.length)]);
+            spark.setBackground(particleCircle);
+
+            spark.setX(centerX + (random.nextFloat() - 0.5f) * 60f);
+            spark.setY(centerY + (random.nextFloat() - 0.5f) * 60f);
+            spark.setClickable(false);
+
+            gamePlayArea.addView(spark);
+
+            float targetX = spark.getX() + (random.nextFloat() - 0.5f) * 180f;
+            float targetY = spark.getY() + (random.nextFloat() - 0.5f) * 180f - 40f;
+
+            spark.animate()
+                    .x(targetX)
+                    .y(targetY)
+                    .scaleX(0.1f)
+                    .scaleY(0.1f)
+                    .alpha(0.0f)
+                    .setDuration(400 + random.nextInt(300))
+                    .withEndAction(() -> {
+                        if (gamePlayArea != null) {
+                            gamePlayArea.removeView(spark);
+                        }
+                    })
+                    .start();
+        }
+    }
+
+    private static class HyperVignetteBorderView extends View {
+        private final Paint topPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bottomPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint leftPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint rightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private int currentColor = Color.parseColor("#FFD700");
+        private float currentBorderWidthDp = 35f;
+        private int lastWidth = 0;
+        private int lastHeight = 0;
+
+        public HyperVignetteBorderView(Context context) {
+            super(context);
+        }
+
+        public void setGlowStyle(int color, float borderWidthDp) {
+            if (this.currentColor != color || this.currentBorderWidthDp != borderWidthDp) {
+                this.currentColor = color;
+                this.currentBorderWidthDp = borderWidthDp;
+                updateShaders();
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            this.lastWidth = w;
+            this.lastHeight = h;
+            updateShaders();
+        }
+
+        private void updateShaders() {
+            if (lastWidth <= 0 || lastHeight <= 0) return;
+
+            float margin = currentBorderWidthDp * getResources().getDisplayMetrics().density;
+
+            int r = Color.red(currentColor);
+            int g = Color.green(currentColor);
+            int b = Color.blue(currentColor);
+
+            int colorOuter = Color.argb((int) (255 * 0.45f), r, g, b);
+            int colorMid = Color.argb((int) (255 * 0.15f), r, g, b);
+            int colorInner = Color.argb(0, r, g, b);
+
+            int[] colors = {colorOuter, colorMid, colorInner};
+            float[] positions = {0.0f, 0.4f, 1.0f};
+
+            topPaint.setShader(new LinearGradient(0, 0, 0, margin, colors, positions, Shader.TileMode.CLAMP));
+            bottomPaint.setShader(new LinearGradient(0, lastHeight, 0, lastHeight - margin, colors, positions, Shader.TileMode.CLAMP));
+            leftPaint.setShader(new LinearGradient(0, 0, margin, 0, colors, positions, Shader.TileMode.CLAMP));
+            rightPaint.setShader(new LinearGradient(lastWidth, 0, lastWidth - margin, 0, colors, positions, Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (lastWidth <= 0 || lastHeight <= 0) return;
+
+            float margin = currentBorderWidthDp * getResources().getDisplayMetrics().density;
+
+            canvas.drawRect(0, 0, lastWidth, margin, topPaint);
+            canvas.drawRect(0, lastHeight - margin, lastWidth, lastHeight, bottomPaint);
+            canvas.drawRect(0, 0, margin, lastHeight, leftPaint);
+            canvas.drawRect(lastWidth - margin, 0, lastWidth, lastHeight, rightPaint);
+        }
+    }
 }

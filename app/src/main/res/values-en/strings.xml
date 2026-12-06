@@ -186,6 +186,14 @@
         <item>🔊 Test: Bomb Activate Sound</item>
         <item>🔊 Test: Magnet Spawn Sound</item>
         <item>🔊 Test: Magnet Activate Sound</item>
+        <item>🔥 Test: Set Combo to 10 (Hyper Mode 1.5x)</item>
+        <item>🔥 Test: Set Combo to 30 (Hyper Mode 3.0x)</item>
+        <item>🔥 Test: Set Combo to 50 (Hyper Mode 5.0x)</item>
+        <item>🔊 Test: Hyper Combo Sound 1 (Tier 10)</item>
+        <item>🔊 Test: Hyper Combo Sound 2 (Tier 30)</item>
+        <item>🔊 Test: Hyper Combo Sound 3 (Tier 50)</item>
+        <item>💥 100% Critical Hits (Test: On/Off)</item>
+        <item>🔊 Test: Critical Hit Sound</item>
     </string-array>
 
     <string name="debug_search_hint">🔍 Search option (e.g. mosquito, time, sound)...</string>
@@ -265,4 +273,8 @@
     <string name="save_overwrite_title">Start New Game?</string>
     <string name="save_overwrite_msg">Do you really want to start a new game? Your current saved game will be lost.</string>
     <string name="save_overwrite_confirm">Yes, start new</string>
+    <string name="lexicon_hyper_header">🔥 Hyper Mode (Combo Overdrive)</string>
+    <string name="lexicon_hyper_desc">🔥 Hyper Mode (At Combo 10+):\nReach a 10x combo to unleash Hyper Mode! Your score multiplier scales smoothly from 1.5x up to an unstoppable 5.0x (at a 50x combo).\n\n⚠️ WARNING: If the combo timer expires or you touch an ant, Hyper Mode ends immediately!</string>
+    <string name="lexicon_crit_header">💥 Critical Hits (10% Crit Chance)</string>
+    <string name="lexicon_crit_desc">💥 Critical Hits (10% Chance):\nEvery insect tap has a 10% chance to trigger a critical hit.\n\n✨ EFFECTS:\n• 2x Damage against Boss Queens and Armored Mosquitoes.\n• 2x Points for the catch (combines with Hyper Mode!).\n• Enlarged score popup &amp; crisp audio feedback.</string>
 </resources>
