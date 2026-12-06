@@ -3,7 +3,7 @@
 • 🔥 Hyper Mode & Combo Overdrive: Scaling score multiplier from 1.5x up to 5.0x at high combos, multi-tier soft vignette borders (gold & crimson red) with 3-stop gradients, smooth fade-in/out animations, and tiered dynamic camera shakes with non-blocking animator cancellation.
 • 💥 Critical Hits (Crit Chance): 10% chance for critical hits on insect catches with 2x damage against armored mosquitoes and boss queens, 2x points (combining with Hyper Mode), enlarged crit popups, spark particle effects, and `critical_hit_sound`.
 • 🎵 Audio & Shake Decoupling: Separated general camera shake audio from standard hits; screen shakes now operate purely visually without audio clutter and cleanly trigger only from Combo 10+ (with subtle micro-feedback between milestones for optimal playability).
-• 🛠️ Developer & Sandbox Menu Enhancements: Complete debug options for Hyper Combo tiers, Hyper Combo sounds, 100% crit toggle, and critical hit test.
+• 🛠️ Developer & Sandbox Menu Enhancements: Complete debug options for Hyper Combo tiers, Hyper Combo sounds, 100% crit toggle, and critical hit sound test.
 
 📌 v1.1.1-b1
 -----------------------------------------
