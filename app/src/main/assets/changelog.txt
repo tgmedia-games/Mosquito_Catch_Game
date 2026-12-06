@@ -3,7 +3,7 @@
 • 🔥 Hyper-Modus & Combo-Overdrive: Skalierender Punkte-Multiplikator von 1,5x bis 5,0x bei hohen Combos, mehrstufige weiche Vignette-Borders (Gold & Karmesinrot) mit 3-Stop-Gradienten, weiche Fade-In/Out-Animationen sowie gestaffelte, dynamische Camera-Shakes mit stoßfreier Animator-Übersteuerung.
 • 💥 Kritische Treffer (Crit-Chance): 10 % Chance auf kritische Treffer bei Insektenfängen mit 2x Schaden gegen Panzer-Mücken und Boss-Königinnen sowie 2x Punkten (kombiniert mit Hyper-Modus), vergrößerten Crit-Popups, Partikel-Funken und `critical_hit_sound`.
 • 🎵 Audio- & Shake-Entkopplung: Allgemeine Wackel-Sounds von Standard-Shakes getrennt; Kamera-Shakes arbeiten nun rein visuell ohne Störgeräusche und greifen sauber erst ab Combo 10 (mit feinem Mikro-Feedback zwischen Meilensteinen für maximale Übersicht).
-• 🛠️ Entwickler- & Sandbox-Menü Erweiterungen: Vollständige Testoptionen für Hyper-Combo-Stufen, Hyper-Combo-Sounds, 100%-Crit-Umschalter sowie kritischen-Trefferpunkt Sound-Test.
+• 🛠️ Entwickler- & Sandbox-Menü Erweiterungen: Vollständige Testoptionen für Hyper-Combo-Stufen, Hyper-Combo-Sounds, 100%-Crit-Umschalter sowie kritischen-Treffer Sound-Test.
 
 📌 v1.1.1-b1
 -----------------------------------------
