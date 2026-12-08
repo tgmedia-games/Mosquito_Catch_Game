@@ -3,7 +3,7 @@
 • 🌌 Neues Schwarzes Loch Power-Up (Black Hole): Riesiger, rotierender Vortex in der Spielfeldmitte (250dp Durchmesser) mit prozeduralem Canvas-Rendering (Sog-Ringe & wirbelnde Energie-Partikel), spiralförmigem Einsaugen aller Insekten, 15 HP Gravitationsschaden gegen Boss-Königinnen, 5s Dauer mit Sofort-Spawn-Refill nach Ablauf.
 • ⚡ Neues Kettenblitz-Power-Up (Chain Lightning): Unbegrenzte Nearest-Neighbor-Kettenblitze über alle lebenden Insekten auf dem Spielfeld bei jedem Treffer, mit dynamischem Zickzack-Canvas-Rendering (Cyan-Glow & weißer Kern).
 • ❄️ Neues Mückeneinfrierer-Power-Up (Freeze): Friert alle fliegenden Mücken für 5 Sekunden an Ort und Stelle ein (Ameisen bleiben immun), mit fallenden Schneeflocken, eisblauem Bildschirmrand, verziertem Combo-Schutz bei Fehlklicks (Miss-Protection) und Sofort-Spawn-Refill nach Ablauf.
-• 🛠️ UI, Statistiken & Entwickler-Menü: Versteckter Restart-Button im Endlos-Modus, vollständige 11-stufige Langzeit-Erfolgsreihen (1 bis 100.000) für Black Hole, Bombe und Magnet, erweitertes Insekten-Lexikon, Tutorial-Ergänzungen und lückenlose Test-Optionen im Debug-Menü.
+• 🛠️ UI, Statistiken & Entwickler-Menü: Versteckter Restart-Button im Endlos-Modus, neue Erfolge für das schwarze Loch, Bombe und Magnet, erweitertes Insekten-Lexikon, Tutorial-Ergänzungen und lückenlose Test-Optionen im Debug-Menü.
 
 📌 v1.1.2-b1
 -----------------------------------------
