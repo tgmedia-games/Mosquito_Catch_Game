@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme: Fest auf Light-Mode gesetzt -->
+    <style name="Base.Theme.Mueckenfangspiel" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:textColorPrimary">#333333</item>
+        <item name="android:textColorSecondary">#555555</item>
+    </style>
+
+    <style name="Theme.Mueckenfangspiel" parent="Base.Theme.Mueckenfangspiel" />
+</resources>

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 3D Chromatische Aberration Hintergründe -->
+    <ImageView
+        android:id="@+id/bg_cyan"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Hintergrund Blau"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mueckenstarthintergrund"
+        app:tint="#4000FFFF"
+        app:tintMode="screen" />
+
+    <ImageView
+        android:id="@+id/bg_red"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="4dp"
+        android:contentDescription="Hintergrund Rot"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mueckenstarthintergrund"
+        app:tint="#40FF0000"
+        app:tintMode="screen" />
+
+    <!-- Titel -->
+    <TextView
+        android:id="@+id/tv_achievements_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:text="@string/achievements_title"
+        android:textColor="#333333"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Erfolge-Zusammenfassung (Freigeschaltet X / Max Y) -->
+    <TextView
+        android:id="@+id/tv_achievements_summary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="🏆 Freigeschaltet: 0 / 0 (0%)"
+        android:textColor="#4CAF50"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tv_achievements_title" />
+
+    <!-- Kompakte Filter-Leiste -->
+    <HorizontalScrollView
+        android:id="@+id/scroll_filter_bar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="24dp"
+        android:scrollbars="none"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tv_achievements_summary">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_filter_all"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:backgroundTint="#4CAF50"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Alle (0)"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_filter_in_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:backgroundTint="#E0E0E0"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="In Arbeit (0)"
+                android:textColor="#333333"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_filter_completed"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:backgroundTint="#E0E0E0"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="Erreicht (0)"
+                android:textColor="#333333"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- ScrollView für alle Erfolge -->
+    <ScrollView
+        android:id="@+id/scroll_achievements"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="16dp"
+
+        android:background="@drawable/menu_card_background"
+        android:padding="16dp"
+        android:clipToPadding="false"
+
+        app:layout_constraintBottom_toTopOf="@+id/btn_back_achievements"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/scroll_filter_bar">
+
+        <LinearLayout
+            android:id="@+id/container_achievements"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+    </ScrollView>
+
+    <!-- Zurück Button -->
+    <Button
+        android:id="@+id/btn_back_achievements"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="24dp"
+        android:text="@string/btn_back_menu"
+        android:textSize="18sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Organische animierte Rahmenlinie -->
+    <com.example.mueckenfangspiel.AnimatedBorderView
+        android:id="@+id/animated_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="20dp" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

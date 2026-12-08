@@ -1,0 +1,235 @@
+📌 v1.2.0-b1
+-----------------------------------------
+• 🌌 Neues Schwarzes Loch Power-Up (Black Hole): Riesiger, rotierender Vortex in der Spielfeldmitte (250dp Durchmesser) mit prozeduralem Canvas-Rendering (Sog-Ringe & wirbelnde Energie-Partikel), spiralförmigem Einsaugen aller Insekten, 15 HP Gravitationsschaden gegen Boss-Königinnen, 5s Dauer mit Sofort-Spawn-Refill nach Ablauf.
+• ⚡ Neues Kettenblitz-Power-Up (Chain Lightning): Unbegrenzte Nearest-Neighbor-Kettenblitze über alle lebenden Insekten auf dem Spielfeld bei jedem Treffer, mit dynamischem Zickzack-Canvas-Rendering (Cyan-Glow & weißer Kern).
+• ❄️ Neues Mückeneinfrierer-Power-Up (Freeze): Friert alle fliegenden Mücken für 5 Sekunden an Ort und Stelle ein (Ameisen bleiben immun), mit fallenden Schneeflocken, eisblauem Bildschirmrand, verziertem Combo-Schutz bei Fehlklicks (Miss-Protection) und Sofort-Spawn-Refill nach Ablauf.
+• 🛠️ UI, Statistiken & Entwickler-Menü: Versteckter Restart-Button im Endlos-Modus, vollständige 11-stufige Langzeit-Erfolgsreihen (1 bis 100.000) für Black Hole, Bombe und Magnet, erweitertes Insekten-Lexikon, Tutorial-Ergänzungen und lückenlose Test-Optionen im Debug-Menü.
+
+📌 v1.1.2-b1
+-----------------------------------------
+• 🔥 Hyper-Modus & Combo-Overdrive: Skalierender Punkte-Multiplikator von 1,5x bis 5,0x bei hohen Combos (ab 50+), mehrstufige weiche Vignette-Borders (Gold & Karmesinrot) mit 3-Stop-Gradienten, weiche Fade-In/Out-Animationen sowie gestaffelte, dynamische Camera-Shakes (1,25x, 1,5x, 1,8x) mit stoßfreier Animator-Übersteuerung.
+• 💥 Kritische Treffer (Crit-Chance): 10 % Chance auf kritische Treffer bei Insektenfängen mit 2x Schaden gegen Panzer-Mücken und Boss-Königinnen sowie 2x Punkten (kombiniert mit Hyper-Modus), vergrößerten Crit-Popups, Partikel-Funken und `critical_hit_sound`.
+• 🎵 Audio- & Shake-Entkopplung: Allgemeine Wackel-Sounds von Standard-Shakes getrennt; Kamera-Shakes arbeiten nun rein visuell ohne Störgeräusche und greifen sauber erst ab Combo 10 (mit feinem Mikro-Feedback zwischen Meilensteinen für maximale Übersicht).
+• 🛠️ Entwickler- & Sandbox-Menü Erweiterungen: Vollständige Testoptionen für Hyper-Combo-Stufen (10, 30, 50), Hyper-Combo-Sounds (1, 2, 3), 100%-Crit-Umschalter sowie `critical_hit_sound`-Test.
+
+📌 v1.1.1-b1
+-----------------------------------------
+• 🏗️ Spielmodus-Architektur: Implementierung von GameModeManager und den Strategie-Klassen für saubere Code-Entkopplung.
+• ⚡ Blitz-Modus Ameisen & Rundenstatistik: Ameisenanzeige im Blitz-Modus aktiviert, Ameisen-Treffer ziehen Punkte ab und lösen bei 0 verbleibenden Ameisen Game Over aus.
+• 📐 UI-Layout & Pausenmenü Korrekturen: Einheitliche Breiten für alle Pausenmenü-Buttons sowie Korrektur der vertikalen Reihenfolge von Debug-Musikplayer und Combo-HUD im Blitz-Modus.
+• 🎵 Zweisprachige Track-Namen: Songtitel im Debug-Musikplayer passen sich dynamisch der aktuellen In-Game-Sprache an.
+• 🧹 Umfassender Code-Cleanup: Entfernung von redundantem Dead Code, ungenutzten Methoden und toten Variablen.
+
+📌 v1.1.0-b2
+-----------------------------------------
+• 🎵 Debug-Musikplayer Fixes: Falscher „Gestoppt“-Toast beim Umschalten von Titeln im Mini-Player behoben und durch zweisprachiges Feedback ersetzt.
+
+📌 v1.1.0-b1
+-----------------------------------------
+• 🧲 Neues Magnet-Power-Up: Zieht für 5 Sekunden alle fliegenden Mücken sanft zu einem Punkt zusammen und hält sie für riesige Combos fest.
+• 💣 Neues Bomben-Power-Up: Löst beim Antippen einen runden 360°-Camera-Shake aus und fügt allen Mücken und Bossen auf dem Feld sofort 10 Schaden zu (Ameisen bleiben verschont).
+• 🏗️ Zentraler PowerUpSpawnManager: Dezentrales Spawnsystem mit modusabhängigen Regeln und Entkopplung für eine saubere Architektur.
+
+📌 v1.0.10-b1
+-----------------------------------------
+• 📊 Fortschrittsbalken & Prozentanzeige bei Erfolgen: Gesperrte Erfolge zeigen nun einen dezenten Fortschrittsbalken mit zentrierter Prozentanzeige sowie den genauen Punktestand.
+• 🔔 Regelmäßige Hintergrund-Update-Prüfung: Automatischer Check prüft periodisch im Hintergrund auf neue GitHub-Releases und benachrichtigt bei Updates.
+
+📌 v1.0.9-b3
+-----------------------------------------
+• ♾️ Endlos-Modus Menü vereinfacht: Der „Neu beginnen“-Button im Endlos-Modus wurde entfernt, sodass man seinen dauerhaften Spielstand nun reibungslos fortsetzt.
+• 🎵 Normal-Modus Musik-Fix: In höheren Leveln (>5) wird im Normal-Modus nun fehlerfrei wieder die Normal-Modus-Musik statt der Endlos-Musik gespielt.
+• 📊 Normal- & Blitz-Modus Gesamtpunkte: Highscore-Einträge und neue Statistiken für Normal- und Blitz-Modus-Gesamtpunkte hinzugefügt.
+• 🏆 Erfolge-Bereinigung: Überflüssige Endlos-Modus-Erfolge wurden entfernt, sodass die Endlos-Modus Gesamtpunkterfolge nun fehlerfrei und ohne Anzeigefehler dargestellt werden.
+
+📌 v1.0.9-b2
+-----------------------------------------
+• 🔔 Android-Systembenachrichtigungen für Updates: Neue Updates werden bei automatischen Hintergrund-Prüfungen dezent als Systembenachrichtigung in der Statusleiste angezeigt.
+• 🎮 Game-Over Menü-Navigation Fix: Der „Zurück zum Hauptmenü“-Button im Game-Over-Screen funktioniert nun wieder zuverlässig.
+
+📌 v1.0.9-b1
+-----------------------------------------
+• ⭐ Goldene Mücken mit Glow-Effekt: Goldene Mücken erhalten nun ebenfalls eine pulsierende goldene Umrandung (analog zu den Großameisen) mit edlem dunklen Gold im inneren Kreis.
+• 🐛 Normal-Modus Game-Over-Fix: Nach einer Niederlage (Game Over) im Normal-Modus wird der Spielstand nun beim Zurückkehren ins Hauptmenü sauber gelöscht (kein unerwünschtes Fortsetzen verlorener Partien mehr).
+
+📌 v1.0.8-b1
+-----------------------------------------
+• 🌈 RGB Combo-Meilenstein-Welle: Ab einer 10x-Combo leuchten sowohl die HUD-Combo-Anzeige als auch der schwebende Combo-Text in einer flüssigen, animierten Regenbogen-Welle (inkl. haptischem Vibrations-Impuls bei 10x, 20x etc.).
+• ⚡ Power-Ups exklusiv im Blitz-Modus: Power-Ups spawnen ab sofort ausschließlich im Blitz-Modus für maximale Action (im Normal- und Endlos-Modus erscheinen keine Power-Ups mehr).
+
+📌 v1.0.7-b2
+-----------------------------------------
+• ♾️ Endlos-Modus Direktstart & Schutz: Der Endlos-Modus startet nun ohne Zwischenmenü direkt in die Runde und sein Spielstand bleibt bei einem Game Over dauerhaft geschützt (kein Löschen des Fortschritts).
+• ⚠️ Normal-Modus Sicherheitsabfrage: Das Starten eines neuen Spiels im Normal-Modus erfordert nun eine Bestätigung, wodurch versehentliches Abbrechen den alten Spielstand intakt lässt.
+• 🐜 Combo-Reset bei Ameisen: Das Antippen einer Ameise setzt nun zusätzlich den Combo-Zähler sofort auf 0 (1x) zurück.
+
+📌 v1.0.7-b1
+-----------------------------------------
+• 🏆 Live „Neuer Rekord!“-Effekt: Ab der zweiten Runde (sobald ein Highscore aus einer Vorrunde existiert) erscheint während des laufenden Gameplays ein goldenes Feier-Banner samt speziellem Soundeffekt, sobald der bisherige Highscore übertroffen wird.
+
+📌 v1.0.6-b1
+-----------------------------------------
+• ☁️ Dezente Backup-Statusanzeige im Hauptmenü: Ein neues Status-Icon (☁️ / ⚠️) direkt neben der Versionsnummer zeigt an, ob das automatische Hintergrund-Backup aktuell und erfolgreich im Dokumente-Ordner gespeichert ist (inkl. Klick-Details mit Zeitstempel).
+
+📌 v1.0.5-b1
+-----------------------------------------
+• 🚀 GitHub In-App-Update-System: Automatischer Update-Check beim App-Start sowie neuer manueller Update-Button im Hauptmenü zum direkten Herunterladen und Installieren neuer APK-Releases.
+• 🌐 Lückenlose Debug-Lokalisierung: Zuverlässige Erkennung der gewählten App-Sprache (auch auf Android 13+) für alle Toasts und Aktionen im Entwickler-Debug-Menü.
+
+📌 v1.0.4-b1
+-----------------------------------------
+• ☁️ Automatisches Hintergrund-Backup: Das Spiel sichert nach jeder gespielten Runde und bei Highscore-Einträgen vollautomatisch eine Backup-Datei (savegame.json) im öffentlichen Dokumente-Ordner (via MediaStore API).
+• 🔄 Automatische Wiederherstellung: Bei einer Neuinstallation erkennt das Spiel beim ersten Start leere Daten und stellt Spielstände, Highscores und Einstellungen automatisch aus dem Dokumente-Backup wieder her.
+
+📌 v1.0.3-b1
+-----------------------------------------
+• 💾 JSON-Backup Export & Import: Neuer Menüpunkt in den Einstellungen zum manuellen Sichern und Wiederherstellen aller Spielstände, Highscores, Statistiken und Einstellungen als JSON-Datei (via Storage Access Framework).
+
+📌 v1.0.2-b1
+-----------------------------------------
+• 🎯 Touch-Hitbox Erhöhung: Vergrößerung der Touch-Trefferzonen aller Insekten, Debuffs und Power-Ups um 14 Pixel für eine deutlich präzisere und komfortablere Bedienbarkeit auf Touchscreens (bei unveränderter Grafikgröße).
+
+📌 v1.0.1-b2
+-----------------------------------------
+• 🎯 120Hz & FPS-Hardware-Limit-Fix: Präzises Display-Mode-Matching zur Behebung der 90Hz-Drosselung auf 120Hz-Geräten.
+
+📌 v1.0.1-b1
+-----------------------------------------
+• 🎨 Dark-Mode & Textfarben-Fix: Erzwingen des Helligkeits-Designs (Light Theme) und eigener Spinner-Item-Layouts für perfekte Lesbarkeit (schwarzer Text) auf Samsung One UI und allen Geräten im System-Dark-Mode.
+• 🔊 Audio Lifecycle & Hintergrund-Fixes: Menü-Musik, Ingame-Musik und Sound-Loops pausieren nun zuverlässig beim Verlassen der App (Home-Button, App-Switcher, Displaysperre) und das Spiel geht automatisch in den Pause-Zustand.
+• 🎯 FPS-Drosselung & 120Hz-Fix: Dynamisches Frame-Pacing im Choreographer-Loop zur exakten Einhaltung des gewählten FPS-Limits auf High-Refresh-Rate Displays.
+• 📱 Immersive Fullscreen-Mode: Vollbildmodus in allen Menüs und im Spiel mit Ausblendung der Status- und Navigationsleiste (vorübergehendes Einblenden per Rand-Wischen).
+
+📌 v1.0.0-b1
+-----------------------------------------
+• 📜 erste offizielle (Vorstellungs-)Version für das Mückenfangspiel!
+• 📜 Entwicklungszweig:
+      - V1 (erste Stelle) | Hauptspiel
+      - .0 (zweite Stelle) | Major-Feature-Updates
+      - .0 (dritte Stelle) | Bug-Fixes und Änderungen
+• 🌐 Mehrsprachigkeit (Deutsch & Englisch bisher): Komplette Lokalisierung aller Menüs, Dialoge, Toasts, Statistiken, Erfolge und des Changelogs.
+• 🏆 Top-10-Highscore-System: Umstellung der Highscore-Speicherung auf eine absteigend sortierte Top-10-Liste je Spielmodus (Normal, Endlos, Blitz) inklusive automatischer Migration alter Einzel-Highscores und Medaillen-Ranganzeige (🥇, 🥈, 🥉).
+• ⚠️ Verlassens-Bestätigungsdialog: Neuer Sicherheitsdialog beim Verlassen des laufenden Spiels (Pause-Menü & Zurück-Taste/Geste) mit automatischer Spielpausierung und modus-abhängigen Hinweisen.
+• 🎮 Normal-Modus Overhaul: Zeitlos, Levelskalierung mit exakter 1.08f-Formel ab Level 1, dynamisches Ameisen-Hit-Limit, Unterdrückung von Ameisen in Level 1, sowie Boss-Königinnen-Sperre in Level 5 (kein Levelaufstieg bis die Königin besiegt ist).
+• ⚡ Neues Combo-HUD & Echtzeit-Timer: Neue Combo-Zähleranzeige oben links im Spielfeld mit integriertem, milchig-grauem Fortschrittsbalken und sekundengenauer Restzeitanzeige.
+• ♾️ Endlos-Modus Fixes & Skalierung: Speicherstand wird nun beim Pausieren, Verlassen und im Hauptmenü zuverlässig gesichert, korrekte Start-Initalisierung bei Level 1, exponentielle Zielskalierung.
+• 🛠️ Entwickler- & Debug-Menü Erweiterungen: 5 neue Optionen zum Verwalten von Ameisenhits (+1, +10, -1, -10, manuell eintippen), erzwungener Countdown mit Spam-Schutz und sofortige Sichtbarkeits-Updates für den Sandbox-Modus.
+• 🎨 HUD-Fixes & Animationen: Behebung des Text-Abschneide-Effekts beim Zoom der Punkteanzeige durch Deaktivierung von Child-Clipping und Anpassung des Skalierungs-Ankerpunkts.
+• 📊 Punkte- & Statistik-Korrektur: Korrekte Erfassung der Gesamtpunkte in den Endlos- und Normal-Modus-Statistiken sowie in der Game-Over-Anzeige.
+• 🐛 Bugfixes & Stabilität: Doppelter Sound beim Erwischen von Großameisen behoben, Pause-Menü-Overlay auf Elevation `50dp` erhöht, und Mücken-Einfrier-Bug nach dem Pausieren behoben.
+• 🥚 geheime Easter Eggs, kannst du sie herausfinden? :)
+
+📌 v1.0-prerelease-build24
+-----------------------------------------
+• 🌐 Sprachauswahl im Hauptmenü: Der neue Button „Sprache / Language“ öffnet eine Auswahl für Deutsch und Englisch.
+• 🔄 Sprachumschaltung: Die gesamte App aktualisiert sich nach der Auswahl direkt in der gewählten Sprache.
+
+📌 v1.0-prerelease-build23
+-----------------------------------------
+• 🔄 Umschaltbarer Entwicklermodus: Der Entwicklermodus kann nun durch erneutes 5-maliges Tippen auf die Versionsnummer im Hauptmenü wieder deaktiviert werden (inkl. Sofort-Aktualisierung via `recreate()`).
+
+📌 v1.0-prerelease-build22
+-----------------------------------------
+• 🛠️ Versteckter Entwicklermodus: Entwickler-Buttons und Debug-Funktionen sind in Release-Builds standardmäßig ausgeblendet. Durch 5-maliges schnelles Tippen auf die Versionsnummer im Hauptmenü lässt sich der Entwicklermodus aktivieren.
+
+📌 v1.0-prerelease-build21
+-----------------------------------------
+• 📖 Insekten-Lexikon: Neuer Hauptmenü-Menüpunkt mit detaillierten Erklärungen zu allen Mückenarten, Bossen, Ameisen, Power-Ups und Debuffs.
+• 🎓 Tutorial & Spielanleitung: Neuer Menüpunkt zur Erklärung aller Spielmodi (Normal, Blitz, Endlos) und Kernmechaniken (Combos, Ameisen-Strafen, Levelaufstieg).
+• 🛠️ Game-Over HUD-Fix: Der Mini-Musikplayer ragt beim Game-Over-Bildschirm nicht mehr störend in den Vordergrund.
+
+📌 v1.0-prerelease-build20
+-----------------------------------------
+• 📳 Verknüpfung der Haptik-Einstellungen: Ingame-Vibrationen berücksichtigen nun korrekt den Ein-/Ausschalter und die Vibrationsstärke aus den Einstellungen.
+• 🎯 Warnung bei kritischer Restzeit: In den letzten 10 Sekunden (Normal- & Blitz-Modus) warnt ein neuer "Tick-Tack"-Sound, ein rot aufblitzender Rahmen und kurze Haptik-Impulse vor dem Timeout.
+
+📌 v1.0-prerelease-build19
+-----------------------------------------
+• 🔊 Countdown-Soundeffekt 2: "LOS!" hat jetzt auch sein eigenes klares akutisches Startsignal.
+
+📌 v1.0-prerelease-build18
+-----------------------------------------
+• ⏱️ Animierter Spielstart- & Resume-Countdown: Neuer "3... 2... 1... LOS!" Countdown mit Zoom-Effekt, vergoldetem Text und lilafarbenem Leuchten beim Starten und nach dem Pausieren.
+• 🔊 Countdown-Soundeffekt: Neuer Sound Countdown Sound ertönt synchron bei jedem Schritt des Zählens für ein klares akustisches Startsignal.
+• 📏 Endlos-Modus Layout-Optimierung: Der Fortschrittsbalken wurde angehoben, damit er nicht mehr mit dem neuen Neon-Rahmeneffekt überlappt.
+
+📌 v1.0-prerelease-build17
+-----------------------------------------
+• 🌌 Animierter Neon-Rahmeneffekt: Neuer wellenförmig pulsierender Bildschirmrand (AnimatedBorderView) für alle Menüs und Spielmodi implementiert.
+• ✨ In-Depth Glanzstreifen: Zweistufiges Liniendesign mit kräftigem 28px Lila-Außenstreifen und mittig verlaufendem 4px weißem Neon-Glanzkern.
+
+📌 v1.0-prerelease-build16
+-----------------------------------------
+• 📜 Automatisches Changelog-System: Alle Versionsänderungen seit build1 werden nun zentral in einer Textdatei verwaltet und bei jedem Build automatisch in Projekt und APK eingebunden.
+
+📌 v1.0-prerelease-build15
+-----------------------------------------
+• 🔊 Lautstärke-Regler im Debug-Musikplayer: Integrierter Schieberegler mit Prozentanzeige direkt im HUD zum schnellen Einstellen der Musiklautstärke ohne Umweg über die Sound-Einstellungen.
+• 🌑 Darkness Overlay Fix: Das Licht-Aus-Debuff-Overlay sorgt nun dafür, dass der Mediaplayer nicht mehr in den Vordergrund rückt.
+
+📌 v1.0-prerelease-build14
+-----------------------------------------
+• ♾️ Eigener Endlos-Modus Speicherstand-Bildschirm: Neuer Zwischenbildschirm mit individueller Speicherstandsabfrage, der nicht mehr im Hintergrund vorab ein neues Spiel erstellt.
+• ⏸️ Pause-Menü & Debug-Player Optimierung: Der Mini-Musikplayer wird beim Pausieren ausgeblendet, anstatt dass er in den Vordergrund im Pause-Menü ragt.
+
+📌 v1.0-prerelease-build13
+-----------------------------------------
+• ♾️ Endlos-Modus Spiellogik-Anpassung: Konstante Geschwindigkeit und fester Mücken-Startwert über alle Level hinweg.
+• 💾 Speicherstand-System für Endlos-Modus: Automatisches Speichern und Dialog beim Start, ob man mit dem Spielstand fortfahren möchte oder einen neuen anfängt.
+
+📌 v1.0-prerelease-build12
+-----------------------------------------
+• ♾️ Endlos-Modus Overhaul: Keine Zeitbegrenzung mehr, multiplikativer Ziel-Anstieg, reine Mücken-/Goldmücken-Jagd ohne Ameisen/Bosse/Debuffs.
+• 🎨 Überarbeitung der Hintergrund-Karten.
+
+📌 v1.0-prerelease-build11
+-----------------------------------------
+• 📦 Einheitlicher HUD-Container: Alle oberen HUD-Elemente ('Punkte', 'Gesamt', 'Level', 'Ziel') wurden in einer einzigen milchig-weißen 50% transparenten Karte zusammengefasst.
+• ✨ Clipping-Schutz für Zoom-Animation: Punkte-Zahl-Vergrößerungsanimation wird an den Rändern nicht mehr abgeschnitten.
+• 🛠️ Allgemeine HUD-Hintergrundkarten Anpassung für ein moderneres Aussehen.
+
+📌 v1.0-prerelease-build10
+-----------------------------------------
+• 📻 Schwebender Mini-Musikplayer im Entwickler-Modus: Live-Songtitel-Anzeige, Play/Pause und Skip-Button oben rechts zum direkten Umschalten der Musikstücke.
+
+📌 v1.0-prerelease-build9
+-----------------------------------------
+• 🔊 Combo-Sound-Test im Entwickler-Debug-Menü hinzugefügt: Testoptionen für alle Combo-Stufen.
+• ⚡ Combo-Breaker & Toleranz-Optimierung: 5 Sekunden-Zeitfenster und zuverlässiger Abbruch der Kette bei Fehltipps ins Leere.
+• ⚖️ Blitz-Modus Balancing: Spawnrate an ein faires, flüssiges Endlos-Niveau angepasst.
+
+📌 v1.0-prerelease-build8
+-----------------------------------------
+• ⚡ Combo System & Floating Score Numbers: Ascending combo sounds (1x to 5x), glowing combo popups, and floating score numbers on every hit.
+
+📌 v1.0-prerelease-build7
+-----------------------------------------
+• 🔍 Suchleiste im Entwickler-Debug-Menü hinzugefügt: Filtert alle über 50 Debug-Optionen in Echtzeit beim Tippen.
+• 🔊 Erweitertes Audio-Management im Debug-Modus: inklusive Großameisen-Test und automatischem Stoppen überlappender Test-Audios.
+• 🐜 Überarbeitetes 360-Grad-Kopf-voran-Ausrichtung für alle Insekten und Königinnen im normalen Spiel und beim manuellen Drag & Drop.
+
+📌 v1.0-prerelease-build6
+-----------------------------------------
+• 🔊 Neuer Kamera-Wackel-Sound hinzugefügt: Ertönt nun synchron beim Wackeln des Spielfelds.
+• 🛠️ Neue Sound-Test-Option im Entwickler-Debug-Menü für den Kamera-Wackel-Sound ergänzt.
+
+📌 v1.0-prerelease-build5
+-----------------------------------------
+• 📳 Bildschirm-Wackeln & Haptik-Vibration bei Königinnen-Siegen, Panzer, Treffern, Großameisen und Schock-Debuffs für spürbare Wucht im Spiel hinzugefügt.
+
+📌 v1.0-prerelease-build4
+-----------------------------------------
+• 🏆 Live-Erfolgs-Popups im Spiel: Sobald im Spiel ein Meilenstein erreicht wird, schwebt oben ein vergoldetes Banner mit Fanfaren-Sound ein.
+• 💥 Lückenlose Live-Abdeckung aller 16 Insekten-, Boss-, Power-Up- und Debuff-Erfolgskategorien im Spiel.
+
+📌 v1.0-prerelease-build3
+-----------------------------------------
+• 🎵 Organisches Mikro-Pitching (±5% Tonhöhenvarianz) beim Mücken-Pop-Sound für ein realistischeres und befriedigenderes Klick-Feedback hinzugefügt.
+
+📌 v1.0-prerelease-build2
+-----------------------------------------
+• 🔊 New Sound Effect Test Options Added in Developer Debug Menu (mosquito, ant, queen, power-up, debuff, level-up, and game-over sounds).
+
+📌 v1.0-prerelease-build1
+-----------------------------------------
+• 📜 New 'Changelogs' Button Added in Main Menu: Displays important updates and new features going forward.

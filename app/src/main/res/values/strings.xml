@@ -1,0 +1,300 @@
+<resources>
+    <string name="app_name">Mückenfangspiel</string>
+    <string name="menu_title">Mückenfangspiel</string>
+    <string name="btn_start">Spiel starten</string>
+    <string name="btn_highscores">Highscores</string>
+    <string name="btn_achievements">Erfolge</string>
+    <string name="btn_stats">Statistik</string>
+    <string name="btn_settings">Einstellungen</string>
+    <string name="btn_lexicon">Insekten-Lexikon</string>
+    <string name="btn_tutorial">Tutorial</string>
+    <string name="btn_exit">Spiel beenden</string>
+    <string name="btn_changelog">📜 Changelogs</string>
+    <string name="settings_title">⚙️ Einstellungen</string>
+    <string name="settings_sound_vol">Sound-Lautstärke</string>
+    <string name="settings_advanced_audio">🔊 Spiele-Soundeinstellungen</string>
+    <string name="settings_music_vol">Musik-Lautstärke</string>
+    <string name="settings_bg_ambiance">Hintergrundkulisse aktivieren</string>
+    <string name="settings_vibration">Vibration aktivieren</string>
+    <string name="settings_bg_effect">Hintergrundeffekt aktivieren</string>
+    <string name="settings_fps">Bildrate (FPS):</string>
+    <string name="settings_save">Speichern &amp; Zurück</string>
+    <string name="btn_language">Sprache</string>
+    <string name="lang_dialog_title">Sprache wählen</string>
+    <string name="lexicon_title">📖 Insekten-Lexikon</string>
+    <string name="lexicon_insects_header">🦟 Insekten &amp; Gegner</string>
+    <string name="lexicon_insects_desc">🦟 Normale Mücke:\nDie Standard-Mücke. Fliegt friedlich herum und bringt 1 Punkt beim Fangen.\n\n⚡ Zickzack-Mücke:\nWeicht schnellen Fingerberührungen im Zickzack aus. Erfordert gutes Timing!\n\n🛡️ Panzer-Mücke:\nGeschützt durch einen harten Panzer. Benötigt 2 Treffer, um gefangen zu werden.\n\n⭐ Goldene Mücke:\nSeltene Mücke! Bringt viele Bonuspunkte und verfällt nicht nach Zeit.\n\n🐜 Ameise:\nKrabbelt am Spielfeldrand entlang. VORSICHT: Beim Berühren verlierst du Punkte!\n\n💥 Großameise:\nEine riesige, aggressive Ameise. Zieht bei Berührung noch mehr Punkte ab!\n\n👑 Boss-Königin:\nErscheint in Boss-Levels. Besitzt 10 Trefferpunkte und pulsiert bedrohlich.\n\n🌟 Mutierte Boss-Königin:\nExtrem starke Boss-Variante mit zusätzlichen Trefferpunkten und hoher Geschwindigkeit.</string>
+
+    <string name="lexicon_powerups_header">✨ Power-Ups</string>
+    <string name="lexicon_powerups_desc">❄️ Verlangsamung (Frost):\nBremst alle aktiven Insekten auf dem Feld für 5 Sekunden stark ab.\n\n⏱️ Zeit-Bonus:\nSchenkt dir sofort +10 Sekunden zusätzliche Spielzeit (im Normal- &amp; Blitz-Modus).\n\n⭐ Punkte-Doppler:\nVerdoppelt für 5 Sekunden alle erzielten Punkte pro Treffer.\n\n⚡ Blitz: Verschnellerung (Exklusiv im Blitz-Modus):\nErhöht dauerhaft die weltweite Mückengeschwindigkeit um 10 % und gewährt +1 Extra-Punkt pro Fang.\n\n⚡ Blitz: Spawnrate-Boost (Exklusiv im Blitz-Modus):\nErhöht die Spawn-Geschwindigkeit neuer Mücken um 10 % für rasante Action.\n\n⚡ Blitz: Spawnlimit-Boost (Exklusiv im Blitz-Modus):\nErhöht das maximale Mücken-Limit auf dem Spielfeld um 10 %.\n\n❓ Mystery-Power-Up:\nGewährt dir einen zufälligen Überraschungseffekt.</string>
+    <string name="lexicon_powerup_magnet">🧲 Magnet-Power-Up:\nZieht 5 Sekunden lang alle fliegenden Mücken sanft zu einem Punkt zusammen für riesige Combos.</string>
+    <string name="lexicon_powerup_bomb">💣 Bomben-Power-Up:\nLöst eine kreisförmige Druckwelle aus und fügt allen Mücken und Bossen auf dem Feld sofort 10 Schaden zu (Ameisen bleiben verschont).</string>
+    <string name="lexicon_powerup_blackhole">🌌 Schwarzes Loch:\nÖffnet sich in der Spielfeldmitte, saugt alle normalen &amp; speziellen Mücken spiralförmig ein, zieht die Boss-Königin an und verursacht bei ihr 15 Trefferschaden (Ameisen bleiben immun).</string>
+    <string name="lexicon_powerup_freeze">❄️ Mückeneinfrierer (Verfügbar im Normal- &amp; Endlos-Modus):\nFriert alle fliegenden Mücken für 5 Sekunden an ihrer aktuellen Position ein. Schützt deine Combo vor Fehlklicks. Ameisen sind immun und krabbeln normal weiter.</string>
+    <string name="lexicon_powerup_chain_lightning">⚡ Kettenblitz-Power-Up:\nAktiviert für 5 Sekunden den Kettenblitz-Modus. Jeder Mückentreffer löst einen unbegrenzten Zickzack-Blitz über alle Mücken auf dem Feld aus (Ameisen bleiben immun).</string>
+    <string name="lexicon_debuffs_header">❌ Debuffs</string>
+    <string name="lexicon_debuffs_desc">⚡ Schock-Debuff:\nLässt das Spielfeld unter Strom stehen und bringt die Kamera kurz zum Wackeln.\n\n❌ Keine-Punkte-Debuff:\nBlockiert für kurze Zeit das Erhalten von Punkten beim Mückenfangen.\n\n🌑 Licht-Aus-Debuff:\nHüllt das Spielfeld in Dunkelheit mit nur einem kleinen Taschenlampen-Kegel.</string>
+
+    <string name="tutorial_title">🎓 Tutorial</string>
+    <string name="tutorial_modes_header">🎮 Die Spielmodi</string>
+    <string name="tutorial_modes_desc">🏆 Normaler Modus:\nKlassischer Modus ohne Zeitlimit! Erreiche das Level-Ziel, um ins nächste Level aufzusteigen. Pass auf das du nicht zu viele Ameisen erwischst! \n\n⚡ Blitz-Modus:\nActionreich und schnell! Höhere Mückendichte und rasantes Tempo fordern deine Reflexe aufs Äußerste.\n\n♾️ Endlos-Modus:\nKein Zeitlimit! Spiele unbegrenzt weiter, vergleiche deinen Highscore und fordere deine Ausdauer heraus.</string>
+
+    <string name="tutorial_mechanics_header">⚡ Spielmechaniken &amp; Tipps</string>
+    <string name="tutorial_mechanics_desc">👆 Mücken antippen:\nTippe fliegende Mücken an, um Punkte zu erzielen, bevor sie vom Bildschirm verschwinden.\n\n🔥 Hyper-Combos (bis 5,0x):\nErreiche eine 10er-Combo, um den Hyper-Modus zu aktivieren! Dein Multiplikator skaliert fließend bis auf 5,0x (bei 50er-Combo).\n\n💥 Kritische Treffer (10 % Chance):\nJeder Mückentreffer hat eine 10%ige Chance auf einen kritischen Treffer, der 2x Schaden gegen Panzer &amp; Boss-Königinnen verursacht und die Punkte verdoppelt (2x)!\n\n🚫 Ameisen meiden:\nBerühre KEINE Ameisen oder Großameisen am Rand, da diese Punkte abziehen.\n\n⭐ Power-Ups &amp; Schwarzes Loch:\nSammle schwebende Icons ein, um dir den entscheidenden Vorteil zu sichern.</string>
+
+    <string name="btn_back">Zurück zum Menü</string>
+
+    <string name="achievements_title">🏆 Erfolge</string>
+    <string name="achievements_summary">🏆 Freigeschaltet: %1$d / %2$d (%3$d%%)</string>
+    <string name="btn_back_menu">Zurück zum Hauptmenü</string>
+
+    <string name="stats_title">📊 Allzeit-Statistik</string>
+
+    <string name="hud_score">Punkte: %d</string>
+    <string name="hud_total">Gesamt: %d</string>
+    <string name="hud_level">Level: %d</string>
+    <string name="hud_target">Ziel: %d</string>
+
+    <string name="pause_title">PAUSE</string>
+    <string name="btn_resume">Spiel fortsetzen</string>
+    <string name="btn_restart">Neu starten</string>
+    <string name="btn_pause_menu">Zurück zum Startbildschirm</string>
+    <string name="btn_debug_menu">🛠️ Entwickler-Debug-Menü</string>
+
+    <string name="game_over_title">GAME OVER</string>
+    <string name="game_over_score">Erreichte Punkte: %d</string>
+    <string name="btn_play_again">Nochmal spielen</string>
+    <string name="btn_debug_continue">🛠️ Weiterspielen (Debug)</string>
+    <string name="difficulty_title">Schwierigkeitsgrad</string>
+    <string name="difficulty_start">Los geht\'s!</string>
+    <string name="mode_selection_title">🎮 Spielmodus wählen</string>
+    <string name="mode_selection_prompt">Wähle deinen Spielmodus:</string>
+    <string name="mode_selection_continue">Weiter / Starten</string>
+    <string name="endless_title">♾️ Endlos-Modus</string>
+    <string name="endless_loading">Spielstand wird geladen...</string>
+    <string name="endless_resume">Fortsetzen</string>
+    <string name="endless_new">Neu beginnen</string>
+    <string name="highscore_mode_normal">Normal</string>
+    <string name="highscore_mode_endless">Endlos</string>
+    <string name="highscore_mode_blitz">Blitz</string>
+    <string name="highscore_title_normal">🏆 Normal-Modus Highscores</string>
+    <string name="highscore_title_endless">🏆 Endlos-Modus Highscores</string>
+    <string name="highscore_title_blitz">⚡ Blitz-Modus Highscores</string>
+    <string name="highscore_rank">Rang</string>
+    <string name="highscore_mode">Modus</string>
+    <string name="highscore_score">Punkte</string>
+    <string name="highscore_empty">Noch keine Einträge</string>
+    <string name="highscore_points">%1$d Pkt.</string>
+    <string name="advanced_audio_title">🔊 Weitere Soundeinstellungen</string>
+    <string name="advanced_audio_animals">🦟 Tier- &amp; Mückensounds: %1$d%%</string>
+    <string name="advanced_audio_powerups">✨ Power-Up &amp; Debuff-Sounds: %1$d%%</string>
+    <string name="advanced_audio_effects">💥 Plop- &amp; Effektsounds: %1$d%%</string>
+    <string name="advanced_audio_combos">🔥 Combo-Sounds: %1$d%%</string>
+    <string name="settings_sound_volume_value">Sound-Lautstärke: %1$d%%</string>
+    <string name="settings_music_volume_value">Musik-Lautstärke: %1$d%%</string>
+    <string name="settings_vibration_strength_value">Vibrationsstärke: %1$d%%</string>
+    <string name="easter_egg_submit">Absenden</string>
+    <string name="easter_egg_cancel">Abbrechen</string>
+    <string name="easter_egg_message">Du wurdest gebuggt, haha!</string>
+
+    <!-- Game Mode Selection dropdown items -->
+    <string-array name="mode_options">
+        <item>🎯 Normal-Modus</item>
+        <item>⚡ Blitz-Modus</item>
+        <item>♾️ Endlos-Modus</item>
+    </string-array>
+
+    <!-- Difficulty dropdown items -->
+    <string-array name="difficulty_options">
+        <item>Anfänger</item>
+        <item>Fortgeschritten</item>
+        <item>Profi</item>
+    </string-array>
+
+    <!-- Debug Menu options -->
+    <string-array name="debug_menu_options">
+        <item>🧪 Feld leeren &amp; Auto-Spawn anhalten (Sandbox-Modus)</item>
+        <item>▶️ Auto-Spawn neustarten</item>
+        <item>❄️ Zeit einfrieren</item>
+        <item>🔥 Zeit weiterlaufen lassen</item>
+        <item>➕ +10 Punkte hinzufügen</item>
+        <item>💯 +100 Punkte hinzufügen</item>
+        <item>✏️ Punkte manuell eintippen</item>
+        <item>🏆 Sofortiges Level-Up</item>
+        <item>🦟 Normale Mücke spawnen</item>
+        <item>🐜 Ameise spawnen</item>
+        <item>⚡ Zickzack-Mücke spawnen</item>
+        <item>🛡️ Panzer-Mücke spawnen</item>
+        <item>⭐ Goldene Mücke spawnen (Variante 1)</item>
+        <item>🌟 Große Goldene Mücke spawnen (Variante 2)</item>
+        <item>👑 Standard-Königin spawnen</item>
+        <item>🌟 Mutierte Königin spawnen</item>
+        <item>🔢 Level manuell eintippen</item>
+        <item>❄️ Verlangsamung-Power-Up spawnen</item>
+        <item>⏱️ Zeit-PowerUp spawnen (+10s)</item>
+        <item>⭐ Punkte-Doppler-PowerUp spawnen</item>
+        <item>⚡ Schock-Debuff spawnen</item>
+        <item>❌ keine-Punkte-Debuff spawnen</item>
+        <item>🌑 Licht-Aus-Debuff spawnen</item>
+        <item>⚡ Blitz: Verschnellerung (+10% Tempo &amp; Bonus-Punkte)</item>
+        <item>⏩ Blitz: Spawnrate-Boost (+10% Spawnrate)</item>
+        <item>🔢 Blitz: Spawnlimit-Boost (+Mücken-Limit)</item>
+        <item>❓ Mystery-Power-Up spawnen</item>
+        <item>💀 Game Over erzwingen</item>
+        <item>🎯 Hitboxen &amp; XYZ-Koordinaten (An/Aus)</item>
+        <item>⏱️ -10 Sekunden Zeit abziehen</item>
+        <item>⏱️ -30 Sekunden Zeit abziehen</item>
+        <item>🐜 Großameise spawnen</item>
+        <item>✋ Objekte frei verschieben &amp; halten (An/Aus)</item>
+        <item>⏱️ Zeit manuell eintippen</item>
+        <item>🎵 Test: Menu Music (Play/Pause)</item>
+        <item>🎵 Test: Normal Mode Music (Play/Pause)</item>
+        <item>🎵 Test: Blitz Mode Music (Play/Pause)</item>
+        <item>🎵 Test: Endless Mode Music (Play/Pause)</item>
+        <item>⏹️ Alle Test-Musikstücke stoppen</item>
+        <item>👆 Maus- &amp; Touch-Positionen (An/Aus)</item>
+        <item>🔊 Test: Mücken-Pop-Sound</item>
+        <item>🔊 Test: Ameisen-Sound</item>
+        <item>🔊 Test: Standard-Königin-Sound</item>
+        <item>🔊 Test: Mutierte-Königin-Sound</item>
+        <item>🔊 Test: PowerUp-Sound</item>
+        <item>🔊 Test: Debuff-Sound</item>
+        <item>🔊 Test: Mystery-Power-Up-Sound</item>
+        <item>🔊 Test: Level-Up-Sound</item>
+        <item>🔊 Test: Game-Over-Sound</item>
+        <item>🔊 Test: Kamera-Wackel-Sound</item>
+        <item>🔊 Test: Großameisen-Sound (Monster)</item>
+        <item>🔊 Test: Combo 1 Sound</item>
+        <item>🔊 Test: Combo 2 Sound</item>
+        <item>🔊 Test: Combo 3 Sound</item>
+        <item>🔊 Test: Combo 4 Sound</item>
+        <item>🔊 Test: Combo 5 Sound</item>
+        <item>🔊 Test: Combo Finished Sound</item>
+        <item>🐜 +1 Ameisenhit</item>
+        <item>🐜 +10 Ameisenhit</item>
+        <item>🐜 -1 Ameisenhit</item>
+        <item>🐜 -10 Ameisenhit</item>
+        <item>🐜 Ameisenhit manuell eintippen</item>
+        <item>🧲 Magnet-Power-Up spawnen</item>
+        <item>💣 Bomben-Power-Up spawnen</item>
+        <item>💥 Bombe sofort zünden (10 Schaden an allen Mücken &amp; Bossen)</item>
+        <item>🧲 Magnet sofort aktivieren (5s Saugkraft)</item>
+        <item>🛑 Magnet-Effekt sofort beenden</item>
+        <item>⚙️ Power-Up Spawnrate anpassen (0x bis 10x)</item>
+        <item>🧹 Alle aktiven Power-Ups auf dem Spielfeld löschen</item>
+        <item>⏳ Countdown erzwingen</item>
+        <item>🔊 Test: Bombe Spawn Sound</item>
+        <item>🔊 Test: Bombe Aktivierung Sound</item>
+        <item>🔊 Test: Magnet Spawn Sound</item>
+        <item>🔊 Test: Magnet Aktivierung Sound</item>
+        <item>🔥 Test: Combo auf 10 setzen (Hyper 1.5x)</item>
+        <item>🔥 Test: Combo auf 30 setzen (Hyper 3.0x)</item>
+        <item>🔥 Test: Combo auf 50 setzen (Hyper 5.0x)</item>
+        <item>🔊 Test: Hyper Combo Sound 1 (Stufe 10)</item>
+        <item>🔊 Test: Hyper Combo Sound 2 (Stufe 30)</item>
+        <item>🔊 Test: Hyper Combo Sound 3 (Stufe 50)</item>
+        <item>💥 100 % Kritische Treffer (Test: An/Aus)</item>
+        <item>🔊 Test: Kritischer Treffer Sound</item>
+        <item>🌌 Schwarzes Loch Power-Up spawnen</item>
+        <item>🌌 Schwarzes Loch sofort öffnen</item>
+        <item>🔊 Test: Black Hole Spawn Sound</item>
+        <item>🔊 Test: Black Hole Aktivierung Sound</item>
+        <item>⚡ Kettenblitz Power-Up spawnen</item>
+        <item>⚡ Kettenblitz sofort aktivieren</item>
+        <item>🔊 Test: Chain Lightning Spawn Sound</item>
+        <item>🔊 Test: Chain Lightning Aktivierung Sound</item>
+        <item>❄️ Mückeneinfrierer Power-Up spawnen</item>
+        <item>❄️ Mücken sofort einfrieren (5s Buff &amp; Schneefall)</item>
+        <item>🔊 Test: Freeze Spawn Sound</item>
+        <item>🔊 Test: Freeze Aktivierung Sound</item>
+    </string-array>
+
+    <string name="debug_search_hint">🔍 Option suchen (z.B. Mücke, Zeit, Sound)...</string>
+    <string name="debug_dialog_close">Schließen</string>
+    <string name="countdown_go">LOS!</string>
+    <string name="achievement_unlocked">🏆 Erfolg freigeschaltet!</string>
+
+    <string name="endless_dialog_title">🏆 Glückwunsch! Level 5 geschafft!</string>
+    <string name="endless_dialog_msg">Du hast alle regulären Level geschafft! Möchtest du in den Endlos-Modus einsteigen oder das Spiel beenden?</string>
+
+    <string name="endless_save_found">Letzter Spielstand: Level %1$d, Punkte: %2$d\n\nMöchtest du weiterspielen oder neu beginnen?</string>
+    <string name="endless_current_save">Aktueller Spielstand: Level %1$d, Punkte: %2$d</string>
+    <string name="endless_save_none">Kein Spielstand gefunden. Ein neues Spiel wird gestartet.</string>
+    <string name="endless_start">Starten</string>
+
+    <string name="normal_title">🎯 Normal-Modus</string>
+    <string name="normal_loading">Spielstand wird geladen...</string>
+    <string name="normal_resume">Fortsetzen</string>
+    <string name="normal_new">Neu beginnen</string>
+    <string name="normal_start">Starten</string>
+    <string name="normal_save_found">Letzter Spielstand: Level %1$d, Punkte: %2$d\n\nMöchtest du weiterspielen oder neu beginnen?</string>
+    <string name="normal_save_none">Kein Spielstand gefunden. Ein neues Spiel wird gestartet.</string>
+
+    <!-- Stat items -->
+    <string name="stat_mosquitos">🐝 Gefangene Mücken: %d</string>
+    <string name="stat_zigzag">⚡ Zickzack-Mücken: %d</string>
+    <string name="stat_panzer">🛡️ Panzer-Mücken: %d</string>
+    <string name="stat_golden">⭐ Goldene Mücken: %d</string>
+    <string name="stat_highest_combo">🔥 Höchster Combo: %1$d</string>
+    <string name="stat_ants">🐜 Erwischte Ameisen: %d</string>
+    <string name="stat_giant_ants">💥 Erwischte Großameisen: %d</string>
+    <string name="stat_bosses">👽 Besiegte Königinnen: %d</string>
+    <string name="stat_mutated_bosses">🌟 Besiegte Mutierte Königinnen: %d</string>
+    <string name="stat_games">🎮 Gespielte Runden: %d</string>
+    <string name="stat_slow">❄️ Verlangsamungen: %d</string>
+    <string name="stat_time">⏱️ Zeit-Boni: %d</string>
+    <string name="stat_double_score">⭐ Punkte-Doppler: %d</string>
+    <string name="stat_shock">⚡ Schock-Debuffs: %d</string>
+    <string name="stat_no_score">❌ Keine-Punkte-Debuffs: %d</string>
+    <string name="stat_darkness">🌑 Licht-Aus-Debuffs: %d</string>
+    <string name="stat_mystery">❓ Mystery-Power-Ups: %d</string>
+    <string name="stat_black_holes">🌌 Schwarze Löcher aktiviert: %d</string>
+    <string name="stat_freeze">❄️ Mückeneinfrierer aktiviert: %d</string>
+    <string name="stat_bombs">💣 Bomben gezündet: %d</string>
+    <string name="stat_magnets">🧲 Magnete aktiviert: %d</string>
+    <string name="stat_chain_lightning">⚡ Kettenblitze aktiviert: %d</string>
+    <string name="stat_total_time">⏳ Komplette Spielzeit: %s</string>
+    <string name="stat_max_time">⏱️ Längste Spielzeit: %s</string>
+    <string name="stat_highest_level">🏆 Höchste Runde: Level %d</string>
+    <string name="stat_time_hours_mins_secs">%1$d Std %2$d Min %3$d Sek</string>
+    <string name="stat_time_mins_secs">%1$d Min %2$d Sek</string>
+    <string name="stat_total_endless_points">♾️ Endlos-Gesamtpunkte: %d</string>
+    <string name="stat_total_normal_points">🎯 Normal-Modus-Gesamtpunkte: %d</string>
+    <string name="stat_total_blitz_points">⚡ Blitz-Modus-Gesamtpunkte: %d</string>
+    <string name="settings_export_backup">Spielstand exportieren (Backup)</string>
+    <string name="settings_import_backup">Spielstand importieren (Wiederherstellen)</string>
+
+    <!-- Update Strings -->
+    <string name="btn_check_update">🔄 Auf Updates überprüfen</string>
+    <string name="btn_check_update_desc">Manuell nach neuen Updates suchen</string>
+    <string name="update_checking">Suche nach Updates...</string>
+    <string name="update_up_to_date">Du nutzt bereits die aktuellste Version (%s)!</string>
+    <string name="update_error_http">Fehler beim Prüfen auf Updates (HTTP %d)</string>
+    <string name="update_error_network">Keine Verbindung zum Server. Bitte überprüfe deine Internetverbindung.</string>
+    <string name="update_dialog_title">🚀 Neues Update verfügbar (%s)</string>
+    <string name="update_dialog_message">Eine neue Version des Mückenfangspiels steht bereit.\n\nÄnderungen:\n%s</string>
+    <string name="update_dialog_default_notes">Performance-Optimierungen und Bugfixes.</string>
+    <string name="update_dialog_btn_now">Jetzt aktualisieren</string>
+    <string name="update_dialog_btn_later">Später</string>
+    <string name="update_download_title">Mückenfangspiel Update (%s)</string>
+    <string name="update_download_description">Herunterladen der neuesten Version...</string>
+    <string name="update_permission_title">Berechtigung erforderlich</string>
+    <string name="update_permission_message">Um das Update zu installieren, erlaube bitte das Installieren unbekannter Apps für das Mückenfangspiel.</string>
+    <string name="update_permission_btn_settings">Zu den Einstellungen</string>
+    <string name="update_permission_btn_cancel">Abbrechen</string>
+
+    <string name="backup_toast_ok">Spielstand im Dokumente-Ordner gesichert (%s)</string>
+    <string name="backup_toast_none">Noch kein automatisches Backup erstellt.</string>
+    <string name="backup_desc">Backup-Status (Antippen für Details)</string>
+
+    <string name="new_highscore_banner">Neuer Rekord! 🏆</string>
+    <string name="save_overwrite_title">Neues Spiel beginnen?</string>
+    <string name="save_overwrite_msg">Möchtest du wirklich ein neues Spiel beginnen? Dein aktueller Fortsetzen-Spielstand geht dabei verloren.</string>
+    <string name="save_overwrite_confirm">Ja, neu beginnen</string>
+    <string name="lexicon_hyper_header">🔥 Hyper-Modus (Combo-Overdrive)</string>
+    <string name="lexicon_hyper_desc">🔥 Hyper-Modus (Ab Combo 10):\nErreiche eine 10er-Combo, um den Hyper-Modus zu entfesseln! Dein Punkte-Multiplikator steigt fließend von 1,5x bis auf unaufhaltsame 5,0x (bei 50er-Combo) an.\n\n⚠️ VORSICHT: Wenn der Combo-Timer abläuft oder du eine Ameise berührst, erlischt der Hyper-Modus sofort!</string>
+    <string name="lexicon_crit_header">💥 Kritische Treffer (10 % Crit-Chance)</string>
+    <string name="lexicon_crit_desc">💥 Kritische Treffer (10 % Wahrscheinlichkeit):\nBei jedem Insekten-Treffer besteht eine Chance von 10 %, einen kritischen Treffer auszulösen.\n\n✨ EFFEKTE:\n• 2x Schaden gegen Boss-Königinnen und Panzer-Mücken.\n• 2x Punkte für den Fang (kombiniert mit dem Hyper-Modus!).\n• Vergrößertes Punkte-Popup &amp; knackiges Sound-Feedback.</string>
+    <string name="lexicon_blackhole_header">🌌 Schwarzes Loch (Black Hole Power-Up)</string>
+    <string name="lexicon_blackhole_desc">🌌 Schwarzes Loch (Power-Up):\nÖffnet im Zentrum des Spielfelds einen gewaltigen Vortex, der alle fliegenden Insekten in einer spiralförmigen Umlaufbahn einsaugt und automatisch besiegt!\n\n✨ EFFEKTE:\n• Saugt normale und spezielle Mücken (Gold, Zickzack, Panzer) ein und sammelt Punkte &amp; Combos.\n• Zieht Boss-Königinnen an und fügt ihnen massiven Gravitationsschaden (15 HP) zu.\n• Ameisen sind immun und werden vom Schwarzen Loch ignoriert.</string>
+</resources>

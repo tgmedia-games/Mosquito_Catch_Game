@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 3D Chromatische Aberration Hintergründe -->
+    <ImageView
+        android:id="@+id/bg_cyan"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Hintergrund Blau"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mueckenstarthintergrund"
+        app:tint="#4000FFFF"
+        app:tintMode="screen" />
+
+    <ImageView
+        android:id="@+id/bg_red"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="4dp"
+        android:contentDescription="Hintergrund Rot"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mueckenstarthintergrund"
+        app:tint="#40FF0000"
+        app:tintMode="screen" />
+
+    <!-- Titel -->
+
+    <TextView
+        android:id="@+id/tv_mode_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dp"
+        android:text="@string/mode_selection_title"
+        android:textColor="#333333"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Schwebendes Mückenlogo LINKS (weiter unten positioniert) -->
+    <ImageView
+        android:id="@+id/image_muecke_left"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="24dp"
+        android:src="@drawable/mueckeicon"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tv_mode_title" />
+
+    <!-- Schwebendes Mückenlogo RECHTS (weiter unten positioniert) -->
+    <ImageView
+        android:id="@+id/image_muecke_right"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_marginTop="24dp"
+        android:layout_marginEnd="24dp"
+        android:src="@drawable/mueckeicon"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tv_mode_title" />
+
+    <!-- Auswahltabelle / Menü-Karte -->
+    <LinearLayout
+        android:id="@+id/container_mode_selection"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:background="@drawable/menu_card_background"
+        android:orientation="vertical"
+        android:padding="24dp"
+        app:layout_constraintBottom_toTopOf="@+id/btn_confirm_mode"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tv_mode_title">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/mode_selection_prompt"
+            android:textColor="#000000"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- Dropdown-Menü (Spinner) -->
+        <!-- Dropdown-Menü (Spinner) -->
+        <Spinner
+            android:id="@+id/spinner_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/spinner_background" />
+
+    </LinearLayout>
+
+    <!-- Schwebendes Mückenlogo UNTEN LINKS (um 180° nach unten gedreht, nicht spiegelverkehrt) -->
+    <ImageView
+        android:id="@+id/image_muecke_bottom_left"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginBottom="16dp"
+        android:src="@drawable/mueckeicon"
+        app:layout_constraintBottom_toTopOf="@+id/btn_confirm_mode"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Schwebendes Mückenlogo UNTEN RECHTS (um 180° nach unten gedreht, nicht spiegelverkehrt) -->
+    <ImageView
+        android:id="@+id/image_muecke_bottom_right"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="16dp"
+        android:src="@drawable/mueckeicon"
+        app:layout_constraintBottom_toTopOf="@+id/btn_confirm_mode"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Weiter / Starten Button -->
+    <Button
+        android:id="@+id/btn_confirm_mode"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:layout_marginBottom="12dp"
+        android:backgroundTint="#4CAF50"
+        android:text="@string/mode_selection_continue"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp"
+        app:layout_constraintBottom_toTopOf="@+id/btn_back_mode"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Zurück Button -->
+    <Button
+        android:id="@+id/btn_back_mode"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:layout_marginBottom="32dp"
+        android:text="@string/btn_back_menu"
+        android:textSize="16sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Organische animierte Rahmenlinie -->
+    <com.example.mueckenfangspiel.AnimatedBorderView
+        android:id="@+id/animated_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="20dp" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,235 @@
+📌 v1.2.0-b1
+-----------------------------------------
+• 🌌 New Black Hole Power-Up: Massive rotating vortex in the center of the play area with procedural canvas rendering (suction rings & swirling energy particles), spiral suction of all insects, 15 HP gravitational damage against boss queens, 5s duration with instant spawn refill upon completion.
+• ⚡ New Chain Lightning Power-Up: Unlimited nearest-neighbor chain lightning across all living insects on screen per hit, featuring dynamic zigzag canvas rendering (cyan glow & white core).
+• ❄️ New Mosquito Freeze Power-Up: Freezes all flying mosquitoes in place for 5 seconds (ants remain immune), featuring falling snowflakes, ice-blue screen border, combo miss-protection during freeze, and instant spawn refill upon completion.
+• 🛠️ UI, Statistics & Developer Menu: Hidden pause menu "Restart" button in Endless mode, new achievements for Black Hole, Bomb, and Magnet, expanded insect lexicon, tutorial additions, and comprehensive debug test options.
+
+📌 v1.1.2-b1
+-----------------------------------------
+• 🔥 Hyper Mode & Combo Overdrive: Scaling score multiplier from 1.5x up to 5.0x at high combos, multi-tier soft vignette borders (gold & crimson red) with 3-stop gradients, smooth fade-in/out animations, and tiered dynamic camera shakes with non-blocking animator cancellation.
+• 💥 Critical Hits (Crit Chance): 10% chance for critical hits on insect catches with 2x damage against armored mosquitoes and boss queens, 2x points (combining with Hyper Mode), enlarged crit popups, spark particle effects, and critical hit sound.
+• 🎵 Audio & Shake Decoupling: Separated general camera shake audio from standard hits; screen shakes now operate purely visually without audio clutter and cleanly trigger only from Combo 10+ (with subtle micro-feedback between milestones for optimal playability).
+• 🛠️ Developer & Sandbox Menu Enhancements: Complete debug options for Hyper Combo tiers, Hyper Combo sounds, 100% crit toggle, and critical hit sound test.
+
+📌 v1.1.1-b1
+-----------------------------------------
+• 🏗️ Game Mode Architecture: Implementation of GameModeManager and mode strategy classes for clean code decoupling.
+• ⚡ Blitz Mode Ants & Round Statistics: Ant counter display enabled in Blitz mode, ant hits deduct points and trigger Game Over when reaching 0 remaining ants.
+• 📐 UI Layout & Pause Menu Fixes: Uniform button widths for all pause menu buttons and correction of the vertical ordering of the debug music player and combo HUD in Blitz mode.
+• 🎵 Bilingual Track Names: Song titles in the debug music player dynamically adapt to the current in-game language.
+• 🧹 Comprehensive Code Cleanup: Removal of redundant dead code, unused methods, and orphaned variables.
+
+📌 v1.1.0-b2
+-----------------------------------------
+• 🎵 Debug Music Player Fixes: Resolved wrong "Stopped" toast when switching tracks in the mini player and added localized feedback.
+
+📌 v1.1.0-b1
+-----------------------------------------
+• 🧲 New Magnet Power-Up: Gently attracts and holds all flying mosquitoes to a single spot for 5 seconds for massive combos.
+• 💣 New Bomb Power-Up: Triggers a circular 360-degree camera shake upon tap, dealing 10 damage to all mosquitoes and bosses on the field (sparing ants).
+• 🏗️ Centralized PowerUpSpawnManager: Decoupled spawn management with mode-dependent rules for clean architecture.
+
+📌 v1.0.10-b1
+-----------------------------------------
+• 📊 Progress Bars & Percentage Display for Achievements: Locked achievements now feature a clean progress bar with a centered percentage text and exact score progress.
+• 🔔 Periodic Background Update Check: Automatic check periodically checks for new GitHub releases in the background and posts system notifications.
+
+📌 v1.0.9-b3
+-----------------------------------------
+• ♾️ Endless Mode Menu Streamlined: The "Start New" button in Endless mode has been removed, ensuring seamless continuation of your persistent save state.
+• 🎵 Normal Mode Music Fix: In higher levels (>5), Normal mode now correctly plays Normal mode music instead of Endless music.
+• 📊 Normal & Blitz Total Score Stats: Added highscore recording for total run scores and new statistics entries for Normal and Blitz total points.
+• 🏆 Achievements Cleanup: Redundant Endless Mode achievements have been removed, ensuring Endless Mode total score achievements are now correctly displayed without UI glitches.
+
+📌 v1.0.9-b2
+-----------------------------------------
+• 🔔 Android System Notifications for Updates: New updates are now subtly posted as system notifications in the status bar during automatic background checks.
+• 🎮 Game Over Menu Navigation Fix: The "Back to Main Menu" button on the Game Over screen now works reliably again.
+
+📌 v1.0.9-b1
+-----------------------------------------
+• ⭐ Golden Mosquitoes Glow Effect: Golden mosquitoes now also feature a pulsing golden border (analogous to giant ants) with a rich dark gold inner fill.
+• 🐛 Normal Mode Game Over Fix: After a loss (Game Over) in Normal mode, the save state is now correctly cleared when returning to the main menu (no unwanted resumption of lost matches).
+
+📌 v1.0.8-b1
+-----------------------------------------
+• 🌈 RGB Combo Milestone Wave: Starting from a 10x combo, both the HUD combo display and floating combo text glow in a smooth, animated rainbow wave (incl. haptic vibration pulse at 10x, 20x, etc.).
+• ⚡ Power-Ups Exclusive to Blitz Mode: Power-ups now spawn exclusively in Blitz mode for maximum action (power-ups no longer appear in Normal and Endless mode).
+
+📌 v1.0.7-b2
+-----------------------------------------
+• ♾️ Endless Mode Direct Start & Protection: Endless mode now launches directly into gameplay without an intermediate menu, and its save state is permanently protected upon Game Over (progress is not wiped).
+• ⚠️ Normal Mode Overwrite Confirmation: Starting a new game in Normal mode now requires confirmation, ensuring accidental cancellations leave the existing save game intact.
+• 🐜 Combo Reset on Ant Tap: Tapping an ant now also immediately resets the current combo counter to 0 (1x).
+
+📌 v1.0.7-b1
+-----------------------------------------
+• 🏆 Live "New Record!" Celebration Effect: Starting from the second round (once a highscore from a previous run exists), a golden celebration banner and special sound effect appear in real-time during gameplay as soon as the previous highscore is surpassed.
+
+📌 v1.0.6-b1
+-----------------------------------------
+• ☁️ Subtle Backup Status Indicator in Main Menu: A new status icon (☁️ / ⚠️) right next to the version number indicates whether the automatic background backup is up-to-date and successfully saved in the Documents folder (incl. tap for timestamp details).
+
+📌 v1.0.5-b1
+-----------------------------------------
+• 🚀 GitHub In-App Update System: Automatic update check on app launch and new manual update button in the main menu for direct downloading and installing of new APK releases.
+• 🌐 Complete Debug Localization: Reliable detection of the selected app language (including Android 13+) for all developer debug menu toasts and actions.
+
+📌 v1.0.4-b1
+-----------------------------------------
+• ☁️ Automatic Background Backup: The game automatically saves a backup file (savegame.json) to the public Documents folder (via MediaStore API) after every round and highscore update.
+• 🔄 Automatic Restore: Upon first launch after a reinstallation, the game detects empty local data and automatically restores all save games, highscores, and settings from the Documents backup.
+
+📌 v1.0.3-b1
+-----------------------------------------
+• 💾 JSON Backup Export & Import: New option in Settings to manually backup and restore all save games, highscores, statistics, and settings as a JSON file (via Storage Access Framework).
+
+📌 v1.0.2-b1
+-----------------------------------------
+• 🎯 Touch Hitbox Enlargement: Increased touch hitboxes of all insects, debuffs, and power-ups by 14 pixels for much more precise and comfortable touch controls (visual sprite sizes remain unchanged).
+
+📌 v1.0.1-b2
+-----------------------------------------
+• 🎯 120Hz & FPS Hardware Limit Fix: Precise display mode matching that resolves 90Hz caps on 120Hz devices.
+
+📌 v1.0.1-b1
+-----------------------------------------
+• 🎨 Dark Mode & Text Color Fix: Enforced Light Theme and custom Spinner item layouts for crystal clear black text on Samsung One UI and all devices in System Dark Mode.
+• 🔊 Audio Lifecycle & Background Fixes: Menu music, in-game music, and sound loops now pause reliably when leaving the app (Home button, app switcher, screen lock), automatically pausing game state.
+• 🎯 FPS Limiting & 120Hz Fix: Dynamic frame pacing in Choreographer loop to strictly maintain target FPS (30, 60, 90, 120 FPS) on high refresh rate displays.
+• 📱 Immersive Fullscreen Mode: Fullscreen mode in all menus and gameplay with hidden status & navigation bars (transient swipe to reveal).
+
+📌 v1.0.0-b1
+-----------------------------------------
+• 📜 First official release of Mosquito Catch Game!
+• 📜 Development branch structure:
+      - V1 (first digit) | Main game
+      - .0 (second digit) | Major feature updates
+      - .0 (third digit) | Bug fixes and changes
+• 🌐 Multilingual Support (German & English for now): Complete localization of all menus, dialogs, toasts, statistics, achievements, the changelog, and the secret Easter egg.
+• 🏆 Top 10 Highscore System: Upgraded highscore storage to a descending top 10 list per game mode (Normal, Endless, Blitz) with automatic migration for legacy single highscores and medal rank indicators (🥇, 🥈, 🥉).
+• ⚠️ Exit Confirmation Dialog: Added a confirmation dialog when exiting an ongoing game (pause menu & back button/gesture) with automatic game pause and mode-specific warnings.
+• 🎮 Normal Mode Overhaul: Untimed, level scaling with exact 1.08f formula starting from Level 1, dynamic ant hit limit, suppression of ants in Level 1, and Boss Queen gate in Level 5 (no level-up until the queen is defeated).
+• ⚡ New Combo HUD & Real-Time Timer: New combo counter display in the top-left of the play area with integrated progress bar and second-accurate countdown timer.
+• ♾️ Endless Mode Fixes & Scaling: Save state is now reliably preserved when pausing, exiting, and returning to the main menu, correct start initialization at Level 1, exponential target scaling.
+• 🛠️ Developer & Debug Menu Enhancements: 5 new options to manage ant hits (+1, +10, -1, -10, manual input), forced countdown with spam protection, and immediate visibility updates for Sandbox mode.
+• 🎨 HUD Fixes & Animations: Fixed text clipping issue during score zoom animation by disabling child clipping and adjusting scale pivot.
+• 📊 Score & Statistics Fix: Corrected total score recording in Endless and Normal mode highscore statistics and the Game Over display.
+• 🐛 Bugfixes & Stability: Fixed double sound on giant ant hit, increased pause menu overlay elevation to 50dp, and fixed mosquito freeze bug after pausing.
+• 🥚 Secret Easter eggs, can you figure them out? :)
+
+📌 v1.0-prerelease-build24
+-----------------------------------------
+• 🌐 Language selection in main menu: The new "Language / Sprache" button opens a selection for German and English.
+• 🔄 Language switching: The entire app updates directly in the selected language upon selection.
+
+📌 v1.0-prerelease-build23
+-----------------------------------------
+• 🔄 Toggable Developer Mode: Developer mode can now be deactivated again by tapping the version number 5 times in the main menu (incl. instant update via `recreate()`).
+
+📌 v1.0-prerelease-build22
+-----------------------------------------
+• 🛠️ Hidden Developer Mode: Developer buttons and debug features are hidden by default in release builds. Tapping the version number 5 times quickly in the main menu activates developer mode.
+
+📌 v1.0-prerelease-build21
+-----------------------------------------
+• 📖 Insect Lexicon: New main menu item with detailed explanations of all mosquito types, bosses, ants, power-ups, and debuffs.
+• 🎓 Tutorial & Game Guide: New menu item explaining all game modes (Normal, Blitz, Endless) and core mechanics (combos, ant penalties, level-ups).
+• 🛠️ Game-Over HUD Fix: The mini music player no longer overlaps the game-over screen.
+
+📌 v1.0-prerelease-build20
+-----------------------------------------
+• 📳 Haptics Settings Integration: In-game vibrations now correctly respect the toggle switch and vibration strength from settings.
+• 🎯 Critical Time Warning: In the last 10 seconds (Normal & Blitz mode), a new "tick-tock" sound, flashing red border, and short haptic pulses warn of timeout.
+
+📌 v1.0-prerelease-build19
+-----------------------------------------
+• 🔊 Countdown Sound Effect 2: "GO!" now has its own clear acoustic start signal.
+
+📌 v1.0-prerelease-build18
+-----------------------------------------
+• ⏱️ Animated Game Start & Resume Countdown: New "3... 2... 1... GO!" countdown with zoom effect, gold text, and purple glow when starting and after pausing.
+• 🔊 Countdown Sound Effect: New countdown sound plays synchronously at each step of the count for a clear acoustic start signal.
+• 📏 Endless Mode Layout Optimization: The progress bar has been moved up to prevent overlapping with the new neon border effect.
+
+📌 v1.0-prerelease-build17
+-----------------------------------------
+• 🌌 Animated Neon Border Effect: Implemented a new wavy pulsing screen border (AnimatedBorderView) for all menus and game modes.
+• ✨ In-Depth Gloss Stripe: Two-stage line design with a bold 28px purple outer stripe and a centered 4px white neon gloss core.
+
+📌 v1.0-prerelease-build16
+-----------------------------------------
+• 📜 Automatic Changelog System: All version changes since build 1 are now centrally managed in a text file and automatically bundled into the project and APK on every build.
+
+📌 v1.0-prerelease-build15
+-----------------------------------------
+• 🔊 Volume Slider in Debug Music Player: Integrated slider with percentage display directly in the HUD for quickly adjusting music volume without navigating to sound settings.
+• 🌑 Darkness Overlay Fix: The blackout debuff overlay now ensures the media player no longer moves to the foreground.
+
+📌 v1.0-prerelease-build14
+-----------------------------------------
+• ♾️ Dedicated Endless Mode Save Screen: New intermediate screen with individual save query, no longer creating a new game in the background beforehand.
+• ⏸️ Pause Menu & Debug Player Optimization: The mini music player is hidden when pausing instead of overlapping the pause menu.
+
+📌 v1.0-prerelease-build13
+-----------------------------------------
+• ♾️ Endless Mode Game Logic Adjustment: Constant speed and fixed mosquito start value across all levels.
+• 💾 Save Game System for Endless Mode: Automatic saving and dialog on start asking whether to resume or start a new game.
+
+📌 v1.0-prerelease-build12
+-----------------------------------------
+• ♾️ Endless Mode Overhaul: No time limit, multiplicative target increase, pure mosquito/golden mosquito hunt without ants/bosses/debuffs.
+• 🎨 Redesign of background cards.
+
+📌 v1.0-prerelease-build11
+-----------------------------------------
+• 📦 Unified HUD Container: All top HUD elements ('Score', 'Total', 'Level', 'Target') combined into a single milky-white 50% transparent transparent card.
+• ✨ Clipping Protection for Zoom Animation: Score enlargement animation is no longer clipped at the edges.
+• 🛠️ General HUD background card adjustment for a more modern appearance.
+
+📌 v1.0-prerelease-build10
+-----------------------------------------
+• 📻 Floating Mini Music Player in Developer Mode: Live song title display, play/pause, and skip button in top right to directly switch music tracks.
+
+📌 v1.0-prerelease-build9
+-----------------------------------------
+• 🔊 Combo Sound Test Added in Developer Debug Menu: Test options for all combo tiers.
+• ⚡ Combo Breaker & Tolerance Optimization: 5-second window and reliable chain break on misses into empty space.
+• ⚖️ Blitz Mode Balancing: Spawn rate adjusted to a fair, fluid endless level.
+
+📌 v1.0-prerelease-build8
+-----------------------------------------
+• ⚡ Combo System & Floating Score Numbers: Ascending combo sounds (1x to 5x), glowing combo popups, and floating score numbers on every hit.
+
+📌 v1.0-prerelease-build7
+-----------------------------------------
+• 🔍 Suchleiste im Entwickler-Debug-Menü hinzugefügt: Filtert alle über 50 Debug-Optionen in Echtzeit beim Tippen.
+• 🔊 Erweitertes Audio-Management im Debug-Modus: inklusive Großameisen-Test und automatischem Stoppen überlappender Test-Audios.
+• 🐜 Überarbeitetes 360-Grad-Kopf-voran-Ausrichtung für alle Insekten und Königinnen im normalen Spiel und beim manuellen Drag & Drop.
+
+📌 v1.0-prerelease-build6
+-----------------------------------------
+• 🔊 Neuer Kamera-Wackel-Sound hinzugefügt: Ertönt nun synchron beim Wackeln des Spielfelds.
+• 🛠️ Neue Sound-Test-Option im Entwickler-Debug-Menü für den Kamera-Wackel-Sound ergänzt.
+
+📌 v1.0-prerelease-build5
+-----------------------------------------
+• 📳 Bildschirm-Wackeln & Haptik-Vibration bei Königinnen-Siegen, Panzer, Treffern, Großameisen und Schock-Debuffs für spürbare Wucht im Spiel hinzugefügt.
+
+📌 v1.0-prerelease-build4
+-----------------------------------------
+• 🏆 Live-Erfolgs-Popups im Spiel: Sobald im Spiel ein Meilenstein erreicht wird, schwebt oben ein vergoldetes Banner mit Fanfaren-Sound ein.
+• 💥 Lückenlose Live-Abdeckung aller 16 Insekten-, Boss-, Power-Up- und Debuff-Erfolgskategorien im Spiel.
+
+📌 v1.0-prerelease-build3
+-----------------------------------------
+• 🎵 Organisches Mikro-Pitching (±5% Tonhöhenvarianz) beim Mücken-Pop-Sound für ein realistischeres und befriedigenderes Klick-Feedback hinzugefügt.
+
+📌 v1.0-prerelease-build2
+-----------------------------------------
+• 🔊 New Sound Effect Test Options Added in Developer Debug Menu (mosquito, ant, queen, power-up, debuff, level-up, and game-over sounds).
+
+📌 v1.0-prerelease-build1
+-----------------------------------------
+• 📜 New 'Changelogs' Button Added in Main Menu: Displays important updates and new features going forward.
