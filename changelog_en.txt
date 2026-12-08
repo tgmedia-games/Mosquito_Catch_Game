@@ -3,7 +3,6 @@
 • 🌌 New Black Hole Power-Up: Massive rotating vortex in the center of the play area with procedural canvas rendering (suction rings & swirling energy particles), spiral suction of all insects, 15 HP gravitational damage against boss queens, 5s duration with instant spawn refill upon completion.
 • ⚡ New Chain Lightning Power-Up: Unlimited nearest-neighbor chain lightning across all living insects on screen per hit, featuring dynamic zigzag canvas rendering (cyan glow & white core).
 • ❄️ New Mosquito Freeze Power-Up: Freezes all flying mosquitoes in place for 5 seconds (ants remain immune), featuring falling snowflakes, ice-blue screen border, combo miss-protection during freeze, and instant spawn refill upon completion.
-• 🔥 Hyper Mode & Combo Overdrive: Scaling score multiplier from 1.5x up to 5.0x, multi-tier soft vignette borders (gold & crimson red), smooth fade-in/out animations, and tiered dampened camera shakes from Combo 10+.
 • 🛠️ UI, Statistics & Developer Menu: Hidden pause menu "Restart" button in Endless mode, new achievements for Black Hole, Bomb, and Magnet, expanded insect lexicon, tutorial additions, and comprehensive debug test options.
 
 📌 v1.1.2-b1
