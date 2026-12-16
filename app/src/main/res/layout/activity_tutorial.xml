@@ -108,6 +108,25 @@
                 android:textSize="14sp"
                 android:lineSpacingExtra="4dp" />
 
+            <!-- KATEGORIE: PUNKTE-MULTIPLIKATOR -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/tutorial_multiplier_header"
+                android:textColor="#F57F17"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/tutorial_multiplier_desc"
+                android:textColor="#333333"
+                android:textSize="14sp"
+                android:lineSpacingExtra="4dp" />
+
+
         </LinearLayout>
     </ScrollView>
 

@@ -78,6 +78,15 @@ public class NormalModeStrategy implements GameModeStrategy {
         editor.putInt("normal_saved_total", activity.getTotalRunScore());
         editor.putInt("normal_saved_ants", activity.getCurrentLevelAntHits());
 
+        // Multiplikator-Zustand abspeichern
+        MultiplierManager mm = activity.getMultiplierManager();
+        if (mm != null) {
+            editor.putInt("normal_saved_multiplier_tier", mm.getTier());
+            editor.putInt("normal_saved_multiplier_progress", mm.getProgress());
+            editor.putBoolean("normal_saved_multiplier_overcharging", mm.isOvercharging());
+            editor.putInt("normal_saved_multiplier_misses", mm.getConsecutiveMisses());
+        }
+
         // Schwierigkeitsgrad abspeichern
         String currentDiff = activity.getIntent().getStringExtra("DIFFICULTY");
         if (currentDiff != null) {

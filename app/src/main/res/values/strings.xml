@@ -23,7 +23,7 @@
     <string name="lang_dialog_title">Sprache wählen</string>
     <string name="lexicon_title">📖 Insekten-Lexikon</string>
     <string name="lexicon_insects_header">🦟 Insekten &amp; Gegner</string>
-    <string name="lexicon_insects_desc">🦟 Normale Mücke:\nDie Standard-Mücke. Fliegt friedlich herum und bringt 1 Punkt beim Fangen.\n\n⚡ Zickzack-Mücke:\nWeicht schnellen Fingerberührungen im Zickzack aus. Erfordert gutes Timing!\n\n🛡️ Panzer-Mücke:\nGeschützt durch einen harten Panzer. Benötigt 2 Treffer, um gefangen zu werden.\n\n⭐ Goldene Mücke:\nSeltene Mücke! Bringt viele Bonuspunkte und verfällt nicht nach Zeit.\n\n🐜 Ameise:\nKrabbelt am Spielfeldrand entlang. VORSICHT: Beim Berühren verlierst du Punkte!\n\n💥 Großameise:\nEine riesige, aggressive Ameise. Zieht bei Berührung noch mehr Punkte ab!\n\n👑 Boss-Königin:\nErscheint in Boss-Levels. Besitzt 10 Trefferpunkte und pulsiert bedrohlich.\n\n🌟 Mutierte Boss-Königin:\nExtrem starke Boss-Variante mit zusätzlichen Trefferpunkten und hoher Geschwindigkeit.</string>
+    <string name="lexicon_insects_desc">🦟 Normale Mücke:\nDie Standard-Mücke. Fliegt friedlich herum und bringt 1 Punkt beim Fangen.\n\n⚡ Zickzack-Mücke:\nWeicht schnellen Fingerberührungen im Zickzack aus. Erfordert gutes Timing!\n\n🛡️ Panzer-Mücke:\nGeschützt durch einen harten Panzer. Benötigt 2 Treffer, um gefangen zu werden.\n\n⭐ Goldene Mücke:\nSeltene Mücke! Bringt viele Bonuspunkte und verfällt nicht nach Zeit.\n\n🐜 Ameise:\nKrabbelt am Spielfeldrand entlang. VORSICHT: Beim Berühren verlierst du Punkte!\n\n💥 Großameise:\nEine riesige, aggressive Ameise. Zieht bei Berührung noch mehr Punkte ab!\n\n👑 Boss-Königin:\nErscheint in Boss-Levels. Besitzt 10 Trefferpunkte und pulsiert bedrohlich.\n\n🌟 Mutierte Boss-Königin:\nExtrem starke Boss-Variante mit zusätzlichen Trefferpunkten und hoher Geschwindigkeit.\n\n🌈 Regenbogen-Mücke:\nExtrem seltene Bonus-Mücke! Spawnt nur, wenn der Multiplikator auf der Maximalstufe x10 durch 10 weitere Fänge vollständig überladen wurde. Erfordert schnelle Reflexe, leuchtet in bunten Regenbogenfarben und belohnt dich beim Fangen sofort mit satten 500 Bonuspunkten (direkt ohne erneute Multiplikation)!</string>
 
     <string name="lexicon_powerups_header">✨ Power-Ups</string>
     <string name="lexicon_powerups_desc">❄️ Verlangsamung (Frost):\nBremst alle aktiven Insekten auf dem Feld für 5 Sekunden stark ab.\n\n⏱️ Zeit-Bonus:\nSchenkt dir sofort +10 Sekunden zusätzliche Spielzeit (im Normal- &amp; Blitz-Modus).\n\n⭐ Punkte-Doppler:\nVerdoppelt für 5 Sekunden alle erzielten Punkte pro Treffer.\n\n⚡ Blitz: Verschnellerung (Exklusiv im Blitz-Modus):\nErhöht dauerhaft die weltweite Mückengeschwindigkeit um 10 % und gewährt +1 Extra-Punkt pro Fang.\n\n⚡ Blitz: Spawnrate-Boost (Exklusiv im Blitz-Modus):\nErhöht die Spawn-Geschwindigkeit neuer Mücken um 10 % für rasante Action.\n\n⚡ Blitz: Spawnlimit-Boost (Exklusiv im Blitz-Modus):\nErhöht das maximale Mücken-Limit auf dem Spielfeld um 10 %.\n\n❓ Mystery-Power-Up:\nGewährt dir einen zufälligen Überraschungseffekt.</string>
@@ -41,6 +41,9 @@
 
     <string name="tutorial_mechanics_header">⚡ Spielmechaniken &amp; Tipps</string>
     <string name="tutorial_mechanics_desc">👆 Mücken antippen:\nTippe fliegende Mücken an, um Punkte zu erzielen, bevor sie vom Bildschirm verschwinden.\n\n🔥 Hyper-Combos (bis 5,0x):\nErreiche eine 10er-Combo, um den Hyper-Modus zu aktivieren! Dein Multiplikator skaliert fließend bis auf 5,0x (bei 50er-Combo).\n\n💥 Kritische Treffer (10 % Chance):\nJeder Mückentreffer hat eine 10%ige Chance auf einen kritischen Treffer, der 2x Schaden gegen Panzer &amp; Boss-Königinnen verursacht und die Punkte verdoppelt (2x)!\n\n🚫 Ameisen meiden:\nBerühre KEINE Ameisen oder Großameisen am Rand, da diese Punkte abziehen.\n\n⭐ Power-Ups &amp; Schwarzes Loch:\nSammle schwebende Icons ein, um dir den entscheidenden Vorteil zu sichern.</string>
+
+    <string name="tutorial_multiplier_header">⭐ Punkte-Multiplikator (x1 bis x10)</string>
+    <string name="tutorial_multiplier_desc">Jeder gefangene Treffer vervielfacht deine Punkte entsprechend der aktuellen Multiplikator-Stufe (von x1 bis x10).\n\n• Stufenaufstieg: Um von x1 auf x2 aufzusteigen, sind 5 Mücken nötig; für x2 auf x3 genau 7 Mücken; ab x3 (bis x10) jeweils exakt 10 Mücken pro Stufe.\n• Fehlklick-Strafsystem: Ein Fehlklick ins Leere leert zunächst nur die Fortschrittsleiste auf 0. Erfolgt ein erneuter Fehlklick bevor eine Mücke gefangen wird, sinkt der Multiplikator um 1 Stufe ab (min. x1).\n• Level-Ups: Bei einem regulären Levelaufstieg bleiben Multiplikator-Stufe und Fortschritt vollständig erhalten.</string>
 
     <string name="btn_back">Zurück zum Menü</string>
 
@@ -207,6 +210,13 @@
         <item>❄️ Mücken sofort einfrieren (5s Buff &amp; Schneefall)</item>
         <item>🔊 Test: Freeze Spawn Sound</item>
         <item>🔊 Test: Freeze Aktivierung Sound</item>
+        <item>⭐ Multiplikator: Stufe manuell setzen (x1 bis x10)</item>
+        <item>🔊 Test: Multiplier Progress Sound</item>
+        <item>🔊 Test: Multiplier Up Sound 1 (x1)</item>
+        <item>🔊 Test: Multiplier Up Sound 2 (x2)</item>
+        <item>🔊 Test: Multiplier Up Sound 3 (x3)</item>
+        <item>🔊 Test: Multiplier Up Sound 4 (x4-x10)</item>
+        <item>🔊 Test: Multiplier Down Sound</item>
     </string-array>
 
     <string name="debug_search_hint">🔍 Option suchen (z.B. Mücke, Zeit, Sound)...</string>

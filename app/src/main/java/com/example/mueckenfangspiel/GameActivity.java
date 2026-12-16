@@ -14,6 +14,8 @@ import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -26,6 +28,7 @@ import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.text.InputType;
@@ -135,6 +138,14 @@ public class GameActivity extends AppCompatActivity {
     private int soundCountdownTick;
     private int soundNewHighscore = 0;
 
+    // Multiplikator Sounds
+    private int soundMultiplierProgress;
+    private int soundMultiplierUp1;
+    private int soundMultiplierUp2;
+    private int soundMultiplierUp3;
+    private int soundMultiplierUp4;
+    private int soundMultiplierDown;
+
     // Sound-IDs für Bombe & Magnet
     private int soundBombSpawn;
     private int soundBombActivate;
@@ -190,6 +201,12 @@ public class GameActivity extends AppCompatActivity {
     private int blitzMosquitoBonusPoints = 0; // Extra Punkte pro Mücke im Blitz-Modus
     private float blitzSpawnRateMultiplier = 1.0f; // Erhöht die Spawn-Geschwindigkeit im Blitz-Modus
     private float blitzMaxMosquitosLimit = 15.0f; // Anzahl an Mücken im Blitz-Modus
+
+    // Multiplikator-Anzeige Variablen
+    private MultiplierManager multiplierManager = new MultiplierManager();
+    private TextView tvMultiplierDisplay;
+    private ProgressBar progressMultiplier;
+    private ValueAnimator multiplierRainbowAnimator = null;
 
     private int currentLevelNum = 1;
     private int targetScore = 10;
@@ -329,6 +346,12 @@ public class GameActivity extends AppCompatActivity {
             targetScore = prefs.getInt("normal_saved_target", 10);
             totalRunScore = prefs.getInt("normal_saved_total", 0);
             currentLevelAntHits = prefs.getInt("normal_saved_ants", 0);
+
+            // Multiplikator-Zustand wiederherstellen
+            multiplierManager.setTier(prefs.getInt("normal_saved_multiplier_tier", 1));
+            multiplierManager.setProgress(prefs.getInt("normal_saved_multiplier_progress", 0));
+            multiplierManager.setOvercharging(prefs.getBoolean("normal_saved_multiplier_overcharging", false));
+            multiplierManager.setConsecutiveMisses(prefs.getInt("normal_saved_multiplier_misses", 0));
 
             // Schwierigkeitsgrad laden und als Extra setzen
             String savedDiff = prefs.getString("normal_saved_difficulty", "Fortgeschritten");
@@ -632,12 +655,38 @@ public class GameActivity extends AppCompatActivity {
                     if (hitAny) {
                         return true; // Hitbox getroffen = Event konsumieren
                     } else {
-                        // Wenn der Frier-Effekt (isFreezeActive) aktiv ist -> Schonfrist! Kein Combo-Reset bei Daneben-Klicks.
+                        // Fehlklick-Logik für den Multiplikator (Bejeweled Twist Stil)
+                        boolean droppedTier = multiplierManager.onMissClicked();
+                        if (droppedTier) {
+                            playSound(soundMultiplierDown);
+                            if (tvMultiplierDisplay != null) {
+                                tvMultiplierDisplay.animate().cancel();
+                                tvMultiplierDisplay.setRotation(0f);
+                                tvMultiplierDisplay.setScaleX(1.0f);
+                                tvMultiplierDisplay.setScaleY(1.0f);
+                                tvMultiplierDisplay.animate().rotationBy(12f).setDuration(100).withEndAction(() -> {
+                                    if (tvMultiplierDisplay != null) {
+                                        tvMultiplierDisplay.animate().cancel();
+                                        tvMultiplierDisplay.animate().rotationBy(-12f).setDuration(100).withEndAction(() -> {
+                                            if (tvMultiplierDisplay != null) {
+                                                tvMultiplierDisplay.animate().cancel();
+                                                tvMultiplierDisplay.setRotation(0f);
+                                                tvMultiplierDisplay.setScaleX(1.0f);
+                                                tvMultiplierDisplay.setScaleY(1.0f);
+                                            }
+                                        }).start();
+                                    }
+                                }).start();
+                            }
+                        }
+                        updateMultiplierHud();
+
+                        // Wenn der Frier-Effekt aktiv ist = Schonfrist, Kein Combo-Reset bei Daneben-Klicks
                         if (isFreezeActive) {
                             return false;
                         }
 
-                        // Klick ins Leere! Combo & Hyper-Modus sofort zurücksetzen
+                        // Klick ins Leere, Combo & Hyper-Modus sofort zurücksetzen
                         if (comboCount > 1) {
                             playComboSound(soundComboFinished);
                         }
@@ -813,6 +862,16 @@ public class GameActivity extends AppCompatActivity {
         soundChainLightningActivate = soundPool.load(this, R.raw.chain_lightning_powerup_activate_sound, 1);
         soundFreezeSpawn = soundPool.load(this, R.raw.freeze_powerup_spawn_sound, 1);
         soundFreezeActivate = soundPool.load(this, R.raw.freeze_powerup_activate_sound, 1);
+        soundMultiplierProgress = soundPool.load(this, R.raw.multiplier_progress_sound, 1);
+        soundMultiplierUp1 = soundPool.load(this, R.raw.multiplier_up_sound1, 1);
+        soundMultiplierUp2 = soundPool.load(this, R.raw.multiplier_up_sound2, 1);
+        soundMultiplierUp3 = soundPool.load(this, R.raw.multiplier_up_sound3, 1);
+        soundMultiplierUp4 = soundPool.load(this, R.raw.multiplier_up_sound4, 1);
+        soundMultiplierDown = soundPool.load(this, R.raw.multiplier_down_sound, 1);
+
+        tvMultiplierDisplay = findViewById(R.id.tv_multiplier_display);
+        progressMultiplier = findViewById(R.id.progress_multiplier);
+        updateMultiplierHud();
 
         startBackgroundAmbiance();
 
@@ -889,13 +948,20 @@ public class GameActivity extends AppCompatActivity {
                         SharedPreferences endlessPrefs = getSharedPreferences("EndlessSavePrefs", MODE_PRIVATE);
                         currentLevelNum = endlessPrefs.getInt("endless_saved_level", 1);
                         currentScore = endlessPrefs.getInt("endless_saved_score", 0);
-                        targetScore = endlessPrefs.getInt("endless_saved_target", 10);
+                        targetScore = endlessPrefs.getInt("endless_saved_target", currentLevelNum * 50);
                         totalRunScore = endlessPrefs.getInt("endless_saved_total", 0);
+
+                        // Multiplikator-Zustand wiederherstellen
+                        multiplierManager.setTier(endlessPrefs.getInt("endless_saved_multiplier_tier", 1));
+                        multiplierManager.setProgress(endlessPrefs.getInt("endless_saved_multiplier_progress", 0));
+                        multiplierManager.setOvercharging(endlessPrefs.getBoolean("endless_saved_multiplier_overcharging", false));
+                        multiplierManager.setConsecutiveMisses(endlessPrefs.getInt("endless_saved_multiplier_misses", 0));
                     } else {
                         currentLevelNum = 1;
-                        targetScore = 10;
+                        targetScore = 50;
                         currentScore = 0;
                         totalRunScore = 0;
+                        multiplierManager.reset();
                     }
                     waitForSoundAndStart(() -> startCountdownAndRun(() -> GameModeManager.getInstance().getActiveStrategy().startEndlessGameplay(this)));
                 } else if (isBlitzMode) {
@@ -2824,7 +2890,11 @@ public class GameActivity extends AppCompatActivity {
         } else {
             playSound(soundPopMuecke);
         }
-        addScore(calculatePoints(1), gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
+
+        float splashX = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f;
+        float splashY = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f;
+
+        addScore(calculatePoints(1), splashX, splashY, isCrit);
 
         if (isCrit) {
             showToast("💥 CRIT! Mücke erwischt! +2 Punkte!", "💥 CRIT! Mosquito caught! +2 points!");
@@ -2956,6 +3026,8 @@ public class GameActivity extends AppCompatActivity {
     }
 
     public void executeGameOver() {
+        multiplierManager.reset();
+        updateMultiplierHud();
         stopBlackHoleEffect();
         stopFreezeEffect();
         updateTimeAndLevelStats();
@@ -4340,6 +4412,48 @@ public class GameActivity extends AppCompatActivity {
                     playDebugSound(soundFreezeActivate);
                     showToast("🔊 Test: Freeze Activate Sound", "🔊 Freeze Activate Sound");
                     break;
+                case 94: // Multiplikator Stufe manuell setzen
+                    AlertDialog.Builder builder = new AlertDialog.Builder(GameActivity.this);
+                    builder.setTitle("⭐ Multiplikator Stufe wählen (x1 - x10)");
+                    String[] tiers = {"x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10"};
+                    builder.setItems(tiers, (dialog, which) -> {
+                        int chosenTier = which + 1;
+                        // Stufe direkt im MultiplierManager setzen (Fortschritt auf 0)
+                        while (multiplierManager.getTier() < chosenTier) {
+                            multiplierManager.onMosquitoCaught();
+                        }
+                        while (multiplierManager.getTier() > chosenTier) {
+                            multiplierManager.onMissClicked();
+                        }
+                        updateMultiplierHud();
+                        showToast("Multiplikator auf x" + chosenTier + " gesetzt!", "Multiplier set to x" + chosenTier + "!");
+                    });
+                    builder.show();
+                    break;
+                case 95: // Test: Multiplier Progress Sound
+                    playDebugSound(soundMultiplierProgress);
+                    showToast("🔊 Multiplier Progress Sound", "🔊 Multiplier Progress Sound");
+                    break;
+                case 96: // Test: Multiplier Up Sound 1
+                    playDebugSound(soundMultiplierUp1);
+                    showToast("🔊 Multiplier Up Sound 1", "🔊 Multiplier Up Sound 1");
+                    break;
+                case 97: // Test: Multiplier Up Sound 2
+                    playDebugSound(soundMultiplierUp2);
+                    showToast("🔊 Multiplier Up Sound 2", "🔊 Multiplier Up Sound 2");
+                    break;
+                case 98: // Test: Multiplier Up Sound 3
+                    playDebugSound(soundMultiplierUp3);
+                    showToast("🔊 Multiplier Up Sound 3", "🔊 Multiplier Up Sound 3");
+                    break;
+                case 99: // Test: Multiplier Up Sound 4
+                    playDebugSound(soundMultiplierUp4);
+                    showToast("🔊 Multiplier Up Sound 4", "🔊 Multiplier Up Sound 4");
+                    break;
+                case 100: // Test: Multiplier Down Sound
+                    playDebugSound(soundMultiplierDown);
+                    showToast("🔊 Multiplier Down Sound", "🔊 Multiplier Down Sound");
+                    break;
             }
         });
 
@@ -4680,7 +4794,7 @@ public class GameActivity extends AppCompatActivity {
         tvCombo.setEnabled(false);
 
         ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
-                ConstraintLayout.LayoutParams.WRAP_CONTENT, 
+                ConstraintLayout.LayoutParams.WRAP_CONTENT,
                 ConstraintLayout.LayoutParams.WRAP_CONTENT
         );
         tvCombo.setLayoutParams(params);
@@ -4741,6 +4855,60 @@ public class GameActivity extends AppCompatActivity {
                     })
                     .start();
         }
+    }
+
+    // Spezieller, großer Regenbogen-Punkte-Text für die Regenbogen-Mücke (+500 Bonuspunkte)
+    private void showRainbowScorePopup(float x, float y, int points) {
+        if (gamePlayArea == null) {
+            return;
+        }
+
+        TextView tvPop = new TextView(this);
+        tvPop.setText("\uD83C\uDF08 +" + points + "!");
+        tvPop.setTextSize(40f); // Doppelt so groß wie normale Mücken (40sp statt 20sp)
+        tvPop.setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD);
+        tvPop.setShadowLayer(8f,3f,3f,Color.BLACK); // Markante dunkle Kontur / Schlagschatten
+        tvPop.setClickable(false);
+        tvPop.setEnabled(false);
+
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.WRAP_CONTENT, ConstraintLayout.LayoutParams.WRAP_CONTENT);
+        tvPop.setLayoutParams(params);
+        tvPop.setX(x - 50f);
+        tvPop.setY(y - 30f);
+
+        // Lebendiger Regenbogen-Farbverlauf (LinearGradient mit bewegter Shader-Matrix)
+        tvPop.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        float gradientWidth = 400f;
+        int[] rainbowColors = {Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED};
+        LinearGradient shader = new LinearGradient(0,0,gradientWidth,0,rainbowColors,null,Shader.TileMode.REPEAT);
+        tvPop.getPaint().setShader(shader);
+
+        gamePlayArea.addView(tvPop);
+
+        // Schwebe- und Ausblend-Animation nach oben mit durchlaufendem HSV/Regenbogen-Farbwechsel
+        tvPop.animate()
+                .translationYBy(-140f)
+                .scaleX(1.5f)
+                .scaleY(1.5f)
+                .alpha(0.0f)
+                .setDuration(1200)
+                .setUpdateListener(animation -> {
+                    long now = SystemClock.uptimeMillis();
+                    float translate = (now % 1500) * (gradientWidth / 1500f);
+                    Matrix matrix = new Matrix();
+                    matrix.setTranslate(translate, 0);
+                    shader.setLocalMatrix(matrix);
+                    tvPop.invalidate();
+                })
+                .withEndAction(() -> {
+                    if (gamePlayArea != null) {
+                        gamePlayArea.removeView(tvPop);
+                    }
+                })
+                .start();
+
+        // Zusätzliche visuelle Sternen-Funken an der Klickstelle
+        spawnHyperSparkParticles(x,y,4.0f);
     }
 
     private void applyAtrributesForLevel(int targetLevel) {
@@ -5762,6 +5930,173 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    private void updateMultiplierHud() {
+        if (tvMultiplierDisplay != null && progressMultiplier != null) {
+            tvMultiplierDisplay.setText("x" + multiplierManager.getTier());
+
+            if (multiplierManager.getTier() >= 10 && multiplierManager.isOvercharging()) {
+                progressMultiplier.setMax(10); // 10 Fänge für Überladung in Phase 2
+                progressMultiplier.setProgress(multiplierManager.getProgress());
+
+                // Phase 2: Lebendiger Regenbogen-Farbverlauf für den Überladungsring bei x10
+                if (multiplierRainbowAnimator == null || !multiplierRainbowAnimator.isRunning()) {
+                    float[] hsv = new float[]{0f, 1f, 1f};
+                    multiplierRainbowAnimator = ValueAnimator.ofFloat(0f, 360f);
+                    multiplierRainbowAnimator.setDuration(2500);
+                    multiplierRainbowAnimator.setRepeatCount(ValueAnimator.INFINITE);
+                    multiplierRainbowAnimator.setInterpolator(new LinearInterpolator());
+                    multiplierRainbowAnimator.addUpdateListener(animation -> {
+                        float hue = (float) animation.getAnimatedValue();
+                        hsv[0] = hue;
+                        int rainbowColor = Color.HSVToColor(hsv);
+                        if (progressMultiplier.getProgressDrawable() != null) {
+                            progressMultiplier.getProgressDrawable().setColorFilter(new PorterDuffColorFilter(rainbowColor, PorterDuff.Mode.SRC_IN));
+                        }
+                    });
+                    multiplierRainbowAnimator.start();
+                }
+            } else {
+                // Phase 1 (Gold x10) oder Stufen x1-x9: Regenbogen-Filter stoppen & zurücksetzen
+                if (multiplierRainbowAnimator != null) {
+                    multiplierRainbowAnimator.cancel();
+                    multiplierRainbowAnimator = null;
+                }
+                if (progressMultiplier.getProgressDrawable() != null) {
+                    progressMultiplier.getProgressDrawable().clearColorFilter();
+                }
+                progressMultiplier.setMax(multiplierManager.getMaxProgressForCurrentTier());
+                progressMultiplier.setProgress(multiplierManager.getProgress());
+            }
+        }
+    }
+
+    // Partikel-Flug von Trefferposition zum Multiplikator-HUD
+    private void animateMultiplierSpark(float startX, float startY, Runnable onArrival) {
+        if (mainLayout == null || tvMultiplierDisplay == null) {
+            if (onArrival != null) {
+                onArrival.run();
+            }
+            return;
+        }
+
+        mainLayout.post(() -> {
+            View spark = new View(this);
+            spark.setLayoutParams(new ViewGroup.LayoutParams(32, 32));
+            spark.setBackgroundResource(android.R.drawable.presence_online);
+            spark.setElevation(250f);
+            mainLayout.addView(spark);
+
+            spark.setX(startX);
+            spark.setY(startY);
+
+            int[] hudLoc = new int[2];
+            if (progressMultiplier != null) {
+                progressMultiplier.getLocationOnScreen(hudLoc);
+            } else if (tvMultiplierDisplay != null) {
+                tvMultiplierDisplay.getLocationOnScreen(hudLoc);
+            }
+            int[] mainLoc = new int[2];
+            mainLayout.getLocationOnScreen(mainLoc);
+
+            float targetWidth = progressMultiplier != null ? progressMultiplier.getWidth() : 38f;
+            float targetHeight = progressMultiplier != null ? progressMultiplier.getHeight() : 38f;
+
+            float targetX = hudLoc[0] - mainLoc[0] + (targetWidth / 2f) - 16f;
+            float targetY = hudLoc[1] - mainLoc[1] + (targetHeight / 2f) - 16f;
+
+            spark.animate()
+                    .x(targetX)
+                    .y(targetY)
+                    .scaleX(2.0f)
+                    .scaleY(2.0f)
+                    .setDuration(350)
+                    .withEndAction(() -> {
+                        if (mainLayout != null) {
+                            mainLayout.removeView(spark);
+                        }
+                        if (onArrival != null) {
+                            onArrival.run();
+                        }
+                    })
+                    .start();
+        });
+    }
+
+    private void spawnRainbowMosquito() {
+        if (gamePlayArea == null || isGameOver) {
+            return;
+        }
+
+        ImageView rainbowView = new ImageView(this);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110,110);
+        rainbowView.setLayoutParams(params);
+        rainbowView.setImageResource(R.drawable.muecke);
+
+        int validWidth = areaWidth > 120 ? areaWidth : 800;
+        int validHeight = areaHeight > 120 ? areaHeight : 1200;
+        float startX = random.nextInt(Math.max(100, validWidth - 150));
+        float startY = random.nextInt(Math.max(100, validHeight - 150));
+
+        rainbowView.setX(startX);
+        rainbowView.setY(startY);
+
+        MueckeData data = new MueckeData();
+        data.view = rainbowView;
+        data.x = startX;
+        data.y = startY;
+        data.maxLifeTicks = 450; // 7,5 Sekunden Lebensdauer
+        data.angleOffset = 90f; // Exakt wie bei normalen Mücken, Panzer, Zickzack & Gold Mücken!
+
+        float angle = random.nextFloat() * 2 * (float) Math.PI;
+        data.vx = (float) Math.cos(angle) * (baseSpeed * 1.4f);
+        data.vy = (float) Math.sin(angle) * (baseSpeed * 1.4f);
+        data.rotation = (float) Math.toDegrees(angle) + data.angleOffset; // Sofortige Ausrichtung in Flugrichtung
+
+        // Regenbogen-Farbwechsel-Animation für das Sprite
+        float[] hsv = new float[]{0f, 1f, 1f};
+        ValueAnimator colorAnim = ValueAnimator.ofFloat(0f, 360f);
+        colorAnim.setDuration(1500);
+        colorAnim.setRepeatCount(ValueAnimator.INFINITE);
+        colorAnim.setInterpolator(new LinearInterpolator());
+        colorAnim.addUpdateListener(animation -> {
+            hsv[0] = (float) animation.getAnimatedValue();
+            int color = Color.HSVToColor(hsv);
+            rainbowView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+        });
+        colorAnim.start();
+
+        Background3DHelper.applyGlowPulseAnimation(rainbowView);
+
+        rainbowView.setOnClickListener(v -> {
+            if (isGameOver) {
+                return;
+            }
+            colorAnim.cancel();
+
+            float splashX = gamePlayArea.getX() + rainbowView.getX() + (rainbowView.getWidth() / 2f);
+            float splashY = gamePlayArea.getY() + rainbowView.getY() + (rainbowView.getHeight() / 2f);
+            showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
+
+            playSound(soundGoldenMuecke); // Edler Sound beim Fang
+            showToast("\uD83C\uDF08 REGENBOGEN-MÜCKE GEFANGEN! +500 Punkte!", "\uD83C\uDF08 RAINBOW MOSQUITO CAUGHT! +500 points!");
+
+            // Aufrufen des großen Regenbogen-Punkte-Popups direkt an der Trefferposition
+            showRainbowScorePopup(splashX, splashY, 500);
+
+            activeMosquitos.remove(data);
+            animateCatchAndRemove(rainbowView, () -> {
+                // Exakt 500 Bonuspunkte direkt vergeben (ohne erneute x10 Multiplikationen)
+                currentScore += 500;
+                totalRunScore += 500;
+                updateScoreDisplay();
+                checkNewHighscoreLive();
+            });
+        });
+
+        gamePlayArea.addView(rainbowView);
+        activeMosquitos.add(data);
+    }
+
     // Goldene Fade-In / Fade-Out Animation für den Fortschrittsbalken ab 75%
     private void updateProgressLevelGoldenPulse() {
         if (progressLevel == null ||targetScore <= 0) {
@@ -6173,6 +6508,48 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void addScore(int points, float touchX, float touchY, boolean isCrit) {
+        int finalPoints = multiplierManager.applyMultiplier(points);
+
+        // Partikeleffekt nun auch bei x10 aktiv, um den Regenbogen-Ring aufzuladen
+        animateMultiplierSpark(touchX, touchY, () -> {
+            playSound(soundMultiplierProgress);
+            int leveledUpTier = multiplierManager.onMosquitoCaught();
+
+            // Prüfen, ob x10 Überladung (10 Fänge) voll ist = Regenbogen-Mücke spawnen
+            if (multiplierManager.getTier() >= 10 && multiplierManager.isOverchargeReady()) {
+                spawnRainbowMosquito();
+                showToast("🌈 ÜBERLADUNG! Regenbogen-Mücke gespawnt!", "🌈 OVERCHARGE! Rainbow mosquito spawned!");
+            }
+
+            if (leveledUpTier > 1) {
+                if (leveledUpTier == 2) {
+                    playSound(soundMultiplierUp2);
+                } else if (leveledUpTier == 3) {
+                    playSound(soundMultiplierUp3);
+                } else {
+                    playSound(soundMultiplierUp4);
+                }
+
+                if (tvMultiplierDisplay != null) {
+                    tvMultiplierDisplay.animate().cancel();
+                    tvMultiplierDisplay.setRotation(0f);
+                    tvMultiplierDisplay.setScaleX(1.0f);
+                    tvMultiplierDisplay.setScaleY(1.0f);
+                    tvMultiplierDisplay.animate().scaleX(1.3f).scaleY(1.3f).setDuration(150).withEndAction(() -> {
+                        if (tvMultiplierDisplay != null) {
+                            tvMultiplierDisplay.animate().cancel();
+                            tvMultiplierDisplay.setScaleX(1.0f);
+                            tvMultiplierDisplay.setScaleY(1.0f);
+                            tvMultiplierDisplay.setRotation(0f);
+                        }
+                    }).start();
+                }
+            } else if (multiplierManager.getTier() == 1 && multiplierManager.getProgress() == 1) {
+                playSound(soundMultiplierUp1);
+            }
+            updateMultiplierHud();
+        });
+
         long now = System.currentTimeMillis();
         if (now - lastCatchTimeMs <= 5000) { // 5 Sekunden großzügiges Zeitfenster für Combos
             comboCount++;
@@ -6212,7 +6589,7 @@ public class GameActivity extends AppCompatActivity {
             if (comboCount >= 2) {
                 // Exklusiv im Blitz-Modus unendliche Skalierung, sonst auf max +5 gedeckelt
                 int comboBonus = isBlitzMode ? comboCount : Math.min(5, comboCount);
-                points += comboBonus;
+                finalPoints += comboBonus;
                 showComboPopup(touchX, touchY, comboCount);
             }
         } else {
@@ -6227,19 +6604,19 @@ public class GameActivity extends AppCompatActivity {
 
         // 2x Punkte bei kritischem Treffer
         if (isCrit) {
-            points *= 2;
+            finalPoints *= 2;
         }
 
-        points *= scoreMultiplier; // Multipliziert sowohl Basispunkte als auch Combo-Bonus mit dem Punkte-Doppler
+        finalPoints *= scoreMultiplier; // Multipliziert sowohl Basispunkte als auch Combo-Bonus mit dem Punkte-Doppler
 
         // Hyper-Modus Multiplikator (1.5x bis 5x ab Combo >= 10) anwenden
         float hyperMult = getHyperMultiplier();
         if (hyperMult > 1.0f) {
-            points = Math.round(points * hyperMult);
+            finalPoints = Math.round(finalPoints * hyperMult);
         }
 
-        currentScore += points;
-        totalRunScore += points;
+        currentScore += finalPoints;
+        totalRunScore += finalPoints;
         updateScoreDisplay();
 
         if (isEndlessMode) {
@@ -6258,7 +6635,7 @@ public class GameActivity extends AppCompatActivity {
             triggerScreenShake();
         }
 
-        showFloatingScorePopup(touchX, touchY, points, true, isCrit);
+        showFloatingScorePopup(touchX, touchY, finalPoints, true, isCrit);
     }
 
     private void subScore(int points) {
@@ -6726,6 +7103,10 @@ public class GameActivity extends AppCompatActivity {
 
     public int getCurrentLevelNum() {
         return currentLevelNum;
+    }
+
+    public MultiplierManager getMultiplierManager() {
+        return multiplierManager;
     }
 
     public int getCurrentLevelAntHits() {

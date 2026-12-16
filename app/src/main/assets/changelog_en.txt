@@ -1,3 +1,10 @@
+📌 v1.3.0-b1
+-----------------------------------------
+• ⭐ Global Score Multiplier (x1 to x10): New HUD element featuring a circular progress ring, tier progression, penalty system (two-tier reset on misclicks), and flying spark particles.
+• 🌈 x10 Overcharge & Rainbow Mosquito: Two-phase x10 system (Gold Phase & Rainbow Overcharge ring); 100% overcharge spawns the rare Rainbow Mosquito, awarding a massive +500 bonus points and a giant animated rainbow score popup upon catch.
+• ♾️ Endless Mode Balancing: Linear target scaling adjusted, fixed mosquito speed (again), and full save state & multiplier persistence across level-ups.
+• 📖 Insect Lexicon & Tutorial: New lexicon entry for the Rainbow Mosquito and expanded tutorial guide covering the multiplier mechanics (in German & English).
+
 📌 v1.2.0-b2
 -----------------------------------------
 • ♾️ Endless Mode Overhaul & Balancing: Transition to a linear score progression system, fixed mosquito speed, and a strict cap of max. 5 active mosquitoes on screen (preventing uncontrolled mass spawns).
@@ -127,82 +134,82 @@
 
 📌 v1.0-prerelease-build24
 -----------------------------------------
-• 🌐 Language selection in main menu: The new "Language / Sprache" button opens a selection for German and English.
-• 🔄 Language switching: The entire app updates directly in the selected language upon selection.
+• 🌐 Sprachauswahl im Hauptmenü: Der neue Button „Sprache / Language“ öffnet eine Auswahl für Deutsch und Englisch.
+• 🔄 Sprachumschaltung: Die gesamte App aktualisiert sich nach der Auswahl direkt in der gewählten Sprache.
 
 📌 v1.0-prerelease-build23
 -----------------------------------------
-• 🔄 Toggable Developer Mode: Developer mode can now be deactivated again by tapping the version number 5 times in the main menu (incl. instant update via `recreate()`).
+• 🔄 Umschaltbarer Entwicklermodus: Der Entwicklermodus kann nun durch erneutes 5-maliges Tippen auf die Versionsnummer im Hauptmenü wieder deaktiviert werden (inkl. Sofort-Aktualisierung via `recreate()`).
 
 📌 v1.0-prerelease-build22
 -----------------------------------------
-• 🛠️ Hidden Developer Mode: Developer buttons and debug features are hidden by default in release builds. Tapping the version number 5 times quickly in the main menu activates developer mode.
+• 🛠️ Versteckter Entwicklermodus: Entwickler-Buttons und Debug-Funktionen sind in Release-Builds standardmäßig ausgeblendet. Durch 5-maliges schnelles Tippen auf die Versionsnummer im Hauptmenü lässt sich der Entwicklermodus aktivieren.
 
 📌 v1.0-prerelease-build21
 -----------------------------------------
-• 📖 Insect Lexicon: New main menu item with detailed explanations of all mosquito types, bosses, ants, power-up descriptions, and debuffs.
-• 🎓 Tutorial & Game Guide: New menu item explaining all game modes (Normal, Blitz, Endless) and core mechanics (combos, ant penalties, level-ups).
-• 🛠️ Game-Over HUD Fix: The mini music player no longer overlaps the game-over screen.
+• 📖 Insekten-Lexikon: Neuer Hauptmenü-Menüpunkt mit detaillierten Erklärungen zu allen Mückenarten, Bossen, Ameisen, Power-Ups und Debuffs.
+• 🎓 Tutorial & Spielanleitung: Neuer Menüpunkt zur Erklärung aller Spielmodi (Normal, Blitz, Endlos) und Kernmechaniken (Combos, Ameisen-Strafen, Levelaufstieg).
+• 🛠️ Game-Over HUD-Fix: Der Mini-Musikplayer ragt beim Game-Over-Bildschirm nicht mehr störend in den Vordergrund.
 
 📌 v1.0-prerelease-build20
 -----------------------------------------
-• 📳 Haptics Settings Integration: In-game vibrations now correctly respect the toggle switch and vibration strength from settings.
-• 🎯 Critical Time Warning: In the last 10 seconds (Normal & Blitz mode), a new "tick-tock" sound, flashing red border, and short haptic pulses warn of timeout.
+• 📳 Verknüpfung der Haptik-Einstellungen: Ingame-Vibrationen berücksichtigen nun korrekt den Ein-/Ausschalter und die Vibrationsstärke aus den Einstellungen.
+• 🎯 Warnung bei kritischer Restzeit: In den letzten 10 Sekunden (Normal- & Blitz-Modus) warnt ein neuer "Tick-Tack"-Sound, ein rot aufblitzender Rahmen und kurze Haptik-Impulse vor dem Timeout.
 
 📌 v1.0-prerelease-build19
 -----------------------------------------
-• 🔊 Countdown Sound Effect 2: "GO!" now has its own clear acoustic start signal.
+• 🔊 Countdown-Soundeffekt 2: "LOS!" hat jetzt auch sein eigenes klares akustisches Startsignal.
 
 📌 v1.0-prerelease-build18
 -----------------------------------------
-• ⏱️ Animated Game Start & Resume Countdown: New "3... 2... 1... GO!" countdown with zoom effect, gold text, and purple glow when starting and after pausing.
-• 🔊 Countdown Sound Effect: New countdown sound plays synchronously at each step of the count for a clear acoustic start signal.
-• 📏 Endless Mode Layout Optimization: The progress bar has been moved up to prevent overlapping with the new neon border effect.
+• ⏱️ Animierter Spielstart- & Resume-Countdown: Neuer "3... 2... 1... LOS!" Countdown mit Zoom-Effekt, vergoldetem Text und lilafarbenem Leuchten beim Starten und nach dem Pausieren.
+• 🔊 Countdown-Soundeffekt: Neuer Sound Countdown Sound ertönt synchron bei jedem Schritt des Zählens für ein klares akustisches Startsignal.
+• 📏 Endlos-Modus Layout-Optimierung: Der Fortschrittsbalken wurde angehoben, damit er nicht mehr mit dem neuen Neon-Rahmeneffekt überlappt.
 
 📌 v1.0-prerelease-build17
 -----------------------------------------
-• 🌌 Animated Neon Border Effect: Implemented a new wavy pulsing screen border (AnimatedBorderView) for all menus and game modes.
-• ✨ In-Depth Gloss Stripe: Two-stage line design with a bold 28px purple outer stripe and a centered 4px white neon gloss core.
+• 🌌 Animierter Neon-Rahmeneffekt: Neuer wellenförmig pulsierender Bildschirmrand (AnimatedBorderView) für alle Menüs und Spielmodi implementiert.
+• ✨ In-Depth Glanzstreifen: Zweistufiges Liniendesign mit kräftigem 28px Lila-Außenstreifen und mittig verlaufendem 4px weißem Neon-Glanzkern.
 
 📌 v1.0-prerelease-build16
 -----------------------------------------
-• 📜 Automatic Changelog System: All version changes since build 1 are now centrally managed in a text file and automatically bundled into the project and APK on every build.
+• 📜 Automatisches Changelog-System: Alle Versionsänderungen seit build1 werden nun zentral in einer Textdatei verwaltet und bei jedem Build automatisch in Projekt und APK eingebunden.
 
 📌 v1.0-prerelease-build15
 -----------------------------------------
-• 🔊 Volume Slider in Debug Music Player: Integrated slider with percentage display directly in the HUD for quickly adjusting music volume without navigating to sound settings.
-• 🌑 Darkness Overlay Fix: The blackout debuff overlay now ensures the media player no longer moves to the foreground.
+• 🔊 Lautstärke-Regler im Debug-Musikplayer: Integrierter Schieberegler mit Prozentanzeige direkt im HUD zum schnellen Einstellen der Musiklautstärke ohne Umweg über die Sound-Einstellungen.
+• 🌑 Darkness Overlay Fix: Das Licht-Aus-Debuff-Overlay sorgt nun dafür, dass der Mediaplayer nicht mehr in den Vordergrund rückt.
 
 📌 v1.0-prerelease-build14
 -----------------------------------------
-• ♾️ Dedicated Endless Mode Save Screen: New intermediate screen with individual save query, no longer creating a new game in the background beforehand.
-• ⏸️ Pause Menu & Debug Player Optimization: The mini music player is hidden when pausing instead of overlapping the pause menu.
+• ♾️ Eigener Endlos-Modus Speicherstand-Bildschirm: Neuer Zwischenbildschirm mit individueller Speicherstandsabfrage, der nicht mehr im Hintergrund vorab ein neues Spiel erstellt.
+• ⏸️ Pause-Menü & Debug-Player Optimierung: Der Mini-Musikplayer wird beim Pausieren ausgeblendet, anstatt dass er in den Vordergrund im Pause-Menü ragt.
 
 📌 v1.0-prerelease-build13
 -----------------------------------------
-• ♾️ Endless Mode Game Logic Adjustment: Constant speed and fixed mosquito start value across all levels.
-• 💾 Save Game System for Endless Mode: Automatic saving and dialog on start asking whether to resume or start a new game.
+• ♾️ Endlos-Modus Spiellogik-Anpassung: Konstante Geschwindigkeit und fester Mücken-Startwert über alle Level hinweg.
+• 💾 Speicherstand-System für Endlos-Modus: Automatisches Speichern und Dialog beim Start, ob man mit dem Spielstand fortfahren möchte oder einen neuen anfängt.
 
 📌 v1.0-prerelease-build12
 -----------------------------------------
-• ♾️ Endless Mode Overhaul: No time limit, multiplicative target increase, pure mosquito/golden mosquito hunt without ants/bosses/debuffs.
-• 🎨 Redesign of background cards.
+• ♾️ Endlos-Modus Overhaul: Keine Zeitbegrenzung mehr, multiplikativer Ziel-Anstieg, reine Mücken-/Goldmücken-Jagd ohne Ameisen/Bosse/Debuffs.
+• 🎨 Überarbeitung der Hintergrund-Karten.
 
 📌 v1.0-prerelease-build11
 -----------------------------------------
-• 📦 Unified HUD Container: All top HUD elements ('Score', 'Total', 'Level', 'Target') combined into a single milky-white 50% transparent transparent card.
-• ✨ Clipping Protection for Zoom Animation: Score enlargement animation is no longer clipped at the edges.
-• 🛠️ General HUD background card adjustment for a more modern appearance.
+• 📦 Einheitlicher HUD-Container: Alle oberen HUD-Elemente ('Punkte', 'Gesamt', 'Level', 'Ziel') wurden in einer einzigen milchig-weißen 50% transparenten Karte zusammengefasst.
+• ✨ Clipping-Schutz für Zoom-Animation: Punkte-Zahl-Vergrößerungsanimation wird an den Rändern nicht mehr abgeschnitten.
+• 🛠️ Allgemeine HUD-Hintergrundkarten Anpassung für ein moderneres Aussehen.
 
 📌 v1.0-prerelease-build10
 -----------------------------------------
-• 📻 Floating Mini Music Player in Developer Mode: Live song title display, play/pause, and skip button in top right to directly switch music tracks.
+• 📻 Schwebender Mini-Musikplayer im Entwickler-Modus: Live-Songtitel-Anzeige, Play/Pause und Skip-Button oben rechts zum direkten Umschalten der Musikstücke.
 
 📌 v1.0-prerelease-build9
 -----------------------------------------
-• 🔊 Combo Sound Test Added in Developer Debug Menu: Test options for all combo tiers.
-• ⚡ Combo Breaker & Tolerance Optimization: 5-second window and reliable chain break on misses into empty space.
-• ⚖️ Blitz Mode Balancing: Spawn rate adjusted to a fair, fluid endless level.
+• 🔊 Combo-Sound-Test im Entwickler-Debug-Menü hinzugefügt: Testoptionen für alle Combo-Stufen.
+• ⚡ Combo-Breaker & Toleranz-Optimierung: 5 Sekunden-Zeitfenster und zuverlässiger Abbruch der Kette bei Fehltipps ins Leere.
+• ⚖️ Blitz-Modus Balancing: Spawnrate an ein faires, flüssiges Endlos-Niveau angepasst.
 
 📌 v1.0-prerelease-build8
 -----------------------------------------

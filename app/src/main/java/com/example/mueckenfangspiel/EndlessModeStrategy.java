@@ -96,6 +96,16 @@ public class EndlessModeStrategy implements GameModeStrategy {
         editor.putInt("endless_saved_score", activity.getCurrentScore());
         editor.putInt("endless_saved_target", activity.getTargetScore());
         editor.putInt("endless_saved_total", activity.getTotalRunScore());
+
+        // Multiplikator-Zustand abspeichern
+        MultiplierManager mm = activity.getMultiplierManager();
+        if (mm != null) {
+            editor.putInt("endless_saved_multiplier_tier", mm.getTier());
+            editor.putInt("endless_saved_multiplier_progress", mm.getProgress());
+            editor.putBoolean("endless_saved_multiplier_overcharging", mm.isOvercharging());
+            editor.putInt("endless_saved_multiplier_misses", mm.getConsecutiveMisses());
+        }
+
         editor.apply();
 
         // Allzeit-Endlos-Gesamtpunkte in StatsPrefs aktualisieren
@@ -123,7 +133,7 @@ public class EndlessModeStrategy implements GameModeStrategy {
     public void proceedToNextLevel(GameActivity activity) {
         activity.setCurrentLevelNum(activity.getCurrentLevelNum() + 1);
 
-        int newTarget = activity.getCurrentLevelNum() * 10;
+        int newTarget = activity.getCurrentLevelNum() * 50;
         activity.setTargetScore(newTarget);
         activity.setCurrentScore(0);
         activity.updateScoreDisplay();

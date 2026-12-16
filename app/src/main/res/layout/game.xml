@@ -285,6 +285,17 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Globale Multiplikator-Anzeige (Rechte Bildschirmseite gegenüber der Combo-Anzeige) -->
+    <include
+        android:id="@+id/include_multiplier_hud"
+        layout="@layout/view_multiplier_hud"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        app:layout_constraintEnd_toEndOf="@+id/game_play_area"
+        app:layout_constraintTop_toTopOf="@+id/game_play_area" />
+
     <!-- Spielfeld: Bereich auf dem Bildschirm -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/game_play_area"
@@ -309,6 +320,8 @@
         android:layout_marginTop="16dp"
         android:elevation="10dp"
         android:orientation="vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         app:layout_constraintStart_toStartOf="@+id/game_play_area"
         app:layout_constraintTop_toTopOf="@+id/game_play_area">
 
