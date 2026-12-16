@@ -1,3 +1,9 @@
+📌 v1.2.0-b2
+-----------------------------------------
+• ♾️ Endless Mode Overhaul & Balancing: Transition to a linear score progression system, fixed mosquito speed, and a strict cap of max. 5 active mosquitoes on screen (preventing uncontrolled mass spawns).
+• 🛡️ Stability & Freeze Fixes: Resolution of critical UI thread hangups (ANRs) during simultaneous expiration of Freeze and Black Hole effects using robust, safe loop structures.
+• 🔒 Level-Up Guards: Implementation of a level-up guard preventing cascading multiple level-ups during rapid chain lightning or bomb detonations.
+
 📌 v1.2.0-b1
 -----------------------------------------
 • 🌌 New Black Hole Power-Up: Massive rotating vortex in the center of the play area with procedural canvas rendering (suction rings & swirling energy particles), spiral suction of all insects, 15 HP gravitational damage against boss queens, 5s duration with instant spawn refill upon completion.
@@ -134,7 +140,7 @@
 
 📌 v1.0-prerelease-build21
 -----------------------------------------
-• 📖 Insect Lexicon: New main menu item with detailed explanations of all mosquito types, bosses, ants, power-ups, and debuffs.
+• 📖 Insect Lexicon: New main menu item with detailed explanations of all mosquito types, bosses, ants, power-up descriptions, and debuffs.
 • 🎓 Tutorial & Game Guide: New menu item explaining all game modes (Normal, Blitz, Endless) and core mechanics (combos, ant penalties, level-ups).
 • 🛠️ Game-Over HUD Fix: The mini music player no longer overlaps the game-over screen.
 
@@ -202,34 +208,6 @@
 -----------------------------------------
 • ⚡ Combo System & Floating Score Numbers: Ascending combo sounds (1x to 5x), glowing combo popups, and floating score numbers on every hit.
 
-📌 v1.0-prerelease-build7
------------------------------------------
-• 🔍 Suchleiste im Entwickler-Debug-Menü hinzugefügt: Filtert alle über 50 Debug-Optionen in Echtzeit beim Tippen.
-• 🔊 Erweitertes Audio-Management im Debug-Modus: inklusive Großameisen-Test und automatischem Stoppen überlappender Test-Audios.
-• 🐜 Überarbeitetes 360-Grad-Kopf-voran-Ausrichtung für alle Insekten und Königinnen im normalen Spiel und beim manuellen Drag & Drop.
-
-📌 v1.0-prerelease-build6
------------------------------------------
-• 🔊 Neuer Kamera-Wackel-Sound hinzugefügt: Ertönt nun synchron beim Wackeln des Spielfelds.
-• 🛠️ Neue Sound-Test-Option im Entwickler-Debug-Menü für den Kamera-Wackel-Sound ergänzt.
-
-📌 v1.0-prerelease-build5
------------------------------------------
-• 📳 Bildschirm-Wackeln & Haptik-Vibration bei Königinnen-Siegen, Panzer, Treffern, Großameisen und Schock-Debuffs für spürbare Wucht im Spiel hinzugefügt.
-
-📌 v1.0-prerelease-build4
------------------------------------------
-• 🏆 Live-Erfolgs-Popups im Spiel: Sobald im Spiel ein Meilenstein erreicht wird, schwebt oben ein vergoldetes Banner mit Fanfaren-Sound ein.
-• 💥 Lückenlose Live-Abdeckung aller 16 Insekten-, Boss-, Power-Up- und Debuff-Erfolgskategorien im Spiel.
-
-📌 v1.0-prerelease-build3
------------------------------------------
-• 🎵 Organisches Mikro-Pitching (±5% Tonhöhenvarianz) beim Mücken-Pop-Sound für ein realistischeres und befriedigenderes Klick-Feedback hinzugefügt.
-
-📌 v1.0-prerelease-build2
------------------------------------------
-• 🔊 New Sound Effect Test Options Added in Developer Debug Menu (mosquito, ant, queen, power-up, debuff, level-up, and game-over sounds).
-
-📌 v1.0-prerelease-build1
+📌 v1.0.1-b1
 -----------------------------------------
 • 📜 New 'Changelogs' Button Added in Main Menu: Displays important updates and new features going forward.

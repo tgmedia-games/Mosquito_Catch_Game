@@ -232,6 +232,7 @@ public class GameActivity extends AppCompatActivity {
     private int areaWidth = 0;
     private int areaHeight = 0;
     private boolean isGameOver = false;
+    private boolean isLevelUpInProgress = false;
     private boolean isEndlessMode = false;
     private boolean isDebugSandbox = false; // Steuert den manuellen Test-Modus
     private boolean isBlitzMode = false;
@@ -1136,6 +1137,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     public void startLevelGameplay() {
+        isLevelUpInProgress = false;
         if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (currentLevelNum == 1) {
             incrementStat("total_games_played");
@@ -1240,9 +1242,6 @@ public class GameActivity extends AppCompatActivity {
                     toDespawn.add(muecke); // Für Despawn vormerken
                     continue;
                 }
-            }
-            if (muecke.maxLifeTicks > 0) {
-                muecke.ageTicks += deltaFactor;
             }
 
             // Im gameLoop für den Boss
@@ -1392,7 +1391,7 @@ public class GameActivity extends AppCompatActivity {
             if (spawnTimerTicks >= spawnThreshold) {
                 spawnTimerTicks = 0f;
 
-                int maxMuesqeLimit = isBlitzMode ? 16 : (isEndlessMode ? 10 : 12); // Endlos entspannt (10 max)
+                int maxMuesqeLimit = isBlitzMode ? 16 : maxMosquitos;
                 if (activeMosquitos.size() < maxMuesqeLimit) {
                     spawnMuecke();
                 }
@@ -1676,7 +1675,10 @@ public class GameActivity extends AppCompatActivity {
 
     public void spawnMuecke() {
         if (isBlitzMode && isBlitzCountdownRunning) return;
-        if (gamePlayArea == null || isGameOver || isFreezeActive || isBlackHoleActive) {
+        if (gamePlayArea == null || isGameOver || isFreezeActive || isBlackHoleActive || isLevelUpInProgress) {
+            return;
+        }
+        if (!isDebugSandbox && !isBlitzMode && activeMosquitos.size() >= maxMosquitos) {
             return;
         }
 
@@ -2889,6 +2891,11 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void triggerLevelUp() {
+        if (isLevelUpInProgress || isGameOver) {
+            return;
+        }
+        isLevelUpInProgress = true;
+
         stopBlackHoleEffect();
         stopFreezeEffect();
         // Blitz-Modus Level-Up Check
@@ -6990,12 +6997,13 @@ public class GameActivity extends AppCompatActivity {
         }
 
         // Sofortiges Nachspawnen: Spielfeld ohne Verzögerung sofort wieder auffüllen
-        if (!isDebugSandbox) {
-            while (activeMosquitos.size() < maxMosquitos) {
+        if (!isDebugSandbox && !isGameOver && gamePlayArea != null && !isFreezeActive) {
+            int needed = Math.max(0, maxMosquitos - activeMosquitos.size());
+            for (int i = 0; i < needed; i++) {
                 spawnMuecke();
             }
         }
-    }
+        }
 
     private void spawnSnowfallVisualEffect() {
         if (gamePlayArea == null) {
@@ -7024,17 +7032,19 @@ public class GameActivity extends AppCompatActivity {
 
         // Bewegung für alle lebenden Mücken (außer Ameisen) wiederherstellen
         for (MueckeData m : activeMosquitos) {
-            if (m != null && !m.isAnt && !m.isGiantAnt && m.vx == 0f && m.vy == 0f) {
-                float angle = random.nextFloat() * 2 * (float) Math.PI;
-                float speed = baseSpeed;
-                if (m.goldenVariant > 0) {
-                    speed *= 1.5f;
-                } else if (m.isZigZag) {
-                    speed *= 1.3f;
-                }
+            if (m != null && !m.isAnt && !m.isGiantAnt) {
+                if (m.vx == 0f && m.vy == 0f) {
+                    float angle = random.nextFloat() * 2 * (float) Math.PI;
+                    float speed = baseSpeed;
+                    if (m.goldenVariant > 0) {
+                        speed *= 1.5f;
+                    } else if (m.isZigZag) {
+                        speed *= 1.3f;
+                    }
 
-                m.vx = (float) Math.cos(angle) * speed;
-                m.vy = (float) Math.sin(angle) * speed;
+                    m.vx = (float) Math.cos(angle) * speed;
+                    m.vy = (float) Math.sin(angle) * speed;
+                }
             }
         }
 
@@ -7052,9 +7062,10 @@ public class GameActivity extends AppCompatActivity {
                     .start();
         }
 
-        // Sofortiges Nachspawnen: Spielfeld ohne Verzögerung sofort wieder auffüllen
-        if (!isDebugSandbox) {
-            while (activeMosquitos.size() < maxMosquitos) {
+        // Sicheres Nachspawnen: Zählende For-Schleife verhindert unendliche Blockaden des UI-Threads
+        if (!isDebugSandbox && !isGameOver && gamePlayArea != null && !isBlackHoleActive) {
+            int needed = Math.max(0, maxMosquitos - activeMosquitos.size());
+            for (int i = 0; i < needed; i++) {
                 spawnMuecke();
             }
         }

@@ -1,3 +1,9 @@
+📌 v1.2.0-b2
+-----------------------------------------
+• ♾️ Endlos-Modus Überarbeitung & Balancing: Umstellung auf ein lineares Punkteskalierungs-System, feste Mückengeschwindigkeit und eine strikte Obergrenze von max. 5 gleichzeitig aktiven Mücken auf dem Spielfeld (verhindert unkontrollierte Massen-Spawns).
+• 🛡️ Stabilität & Freeze-Fixes: Beseitigung kritischer UI-Thread-Blockaden (ANRs) beim gleichzeitigen Ablauf von Freeze- und Black-Hole-Effekten durch robuste, sichere Schleifenstrukturen.
+• 🔒 Level-Up-Sicherungen: Implementierung eines Level-Up-Guards zur Verhinderung von kaskadierenden Mehrfach-Level-Ups bei schnellen Kletterzügen oder Kettenblitzen/Bomben.
+
 📌 v1.2.0-b1
 -----------------------------------------
 • 🌌 Neues Schwarzes Loch Power-Up (Black Hole): Riesiger, rotierender Vortex in der Spielfeldmitte mit prozeduralem Canvas-Rendering (Sog-Ringe & wirbelnde Energie-Partikel), spiralförmigem Einsaugen aller Insekten, 15 HP Gravitationsschaden gegen Boss-Königinnen, 5s Dauer mit Sofort-Spawn-Refill nach Ablauf.
@@ -44,8 +50,8 @@
 
 📌 v1.0.9-b2
 -----------------------------------------
-• 🔔 Android-Systembenachrichtigungen für Updates: Neue Updates werden bei automatischen Hintergrund-Prüfungen dezent als Systembenachrichtigung in der Statusleiste angezeigt.
-• 🎮 Game-Over Menü-Navigation Fix: Der „Zurück zum Hauptmenü“-Button im Game-Over-Screen funktioniert nun wieder zuverlässig.
+• 🔔 Android-Systembenachrichtigungen für Updates: New updates are now subtly posted as system notifications in the status bar during automatic background checks.
+• 🎮 Game Over Menu Navigation Fix: Der „Zurück zum Hauptmenü“-Button im Game-Over-Screen funktioniert nun wieder zuverlässig.
 
 📌 v1.0.9-b1
 -----------------------------------------
@@ -102,7 +108,7 @@
 
 📌 v1.0.0-b1
 -----------------------------------------
-• 📜 erste offizielle (Vorstellungs-)Version für das Mückenfangspiel!
+• 📜 Erste offizielle (Vorstellungs-)Version für das Mückenfangspiel!
 • 📜 Entwicklungszweig:
       - V1 (erste Stelle) | Hauptspiel
       - .0 (zweite Stelle) | Major-Feature-Updates
@@ -117,7 +123,7 @@
 • 🎨 HUD-Fixes & Animationen: Behebung des Text-Abschneide-Effekts beim Zoom der Punkteanzeige durch Deaktivierung von Child-Clipping und Anpassung des Skalierungs-Ankerpunkts.
 • 📊 Punkte- & Statistik-Korrektur: Korrekte Erfassung der Gesamtpunkte in den Endlos- und Normal-Modus-Statistiken sowie in der Game-Over-Anzeige.
 • 🐛 Bugfixes & Stabilität: Doppelter Sound beim Erwischen von Großameisen behoben, Pause-Menü-Overlay auf Elevation `50dp` erhöht, und Mücken-Einfrier-Bug nach dem Pausieren behoben.
-• 🥚 geheime Easter Eggs, kannst du sie herausfinden? :)
+• 🥚 Geheime Easter Eggs, kannst du sie herausfinden? :)
 
 📌 v1.0-prerelease-build24
 -----------------------------------------
@@ -145,7 +151,7 @@
 
 📌 v1.0-prerelease-build19
 -----------------------------------------
-• 🔊 Countdown-Soundeffekt 2: "LOS!" hat jetzt auch sein eigenes klares akutisches Startsignal.
+• 🔊 Countdown-Soundeffekt 2: "LOS!" hat jetzt auch sein eigenes klares akustisches Startsignal.
 
 📌 v1.0-prerelease-build18
 -----------------------------------------

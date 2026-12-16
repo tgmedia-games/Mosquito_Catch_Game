@@ -28,8 +28,8 @@ public class EndlessModeStrategy implements GameModeStrategy {
 
     @Override
     public void startEndlessGameplay(GameActivity activity) {
-        activity.setBaseSpeed(6.0f);
-        activity.setMaxMosquitos(4);
+        activity.setBaseSpeed(4.5f);
+        activity.setMaxMosquitos(5); // Standardmäßig exakt 5 Mücken zu Beginn
 
         activity.setupLevel();
 
@@ -123,7 +123,7 @@ public class EndlessModeStrategy implements GameModeStrategy {
     public void proceedToNextLevel(GameActivity activity) {
         activity.setCurrentLevelNum(activity.getCurrentLevelNum() + 1);
 
-        int newTarget = (int) Math.round(10.0 * Math.pow(1.08, activity.getCurrentLevelNum()));
+        int newTarget = activity.getCurrentLevelNum() * 10;
         activity.setTargetScore(newTarget);
         activity.setCurrentScore(0);
         activity.updateScoreDisplay();
@@ -136,19 +136,11 @@ public class EndlessModeStrategy implements GameModeStrategy {
         String enMsg = "♾️ ENDLESS MODE! Level " + activity.getCurrentLevelNum() + " | Target: " + newTarget;
         activity.showToast(deMsg, enMsg);
 
-        String difficulty = activity.getIntent().getStringExtra("DIFFICULTY");
-        boolean isEasy = "Anfänger".equals(difficulty);
-        boolean isProfi = "Profi".equals(difficulty);
+        // Mückenanzahl fest auf 5 belassen, damit bei jedem Levelaufstieg exakt 5 Mücken spawnen
+        activity.setMaxMosquitos(5);
 
-        if (activity.getCurrentLevelNum() <= 5) {
-            int inc = isEasy ? 1 : (isProfi ? 2 : 1);
-            activity.setMaxMosquitos(activity.getMaxMosquitos() + inc);
-        }
-
-        float startSpeed = isEasy ? 4.0f : (isProfi ? 9.0f : 5.5f);
-        float maxSpeed = startSpeed * 2.2f;
-        float newSpeed = activity.getBaseSpeed() * 1.02f;
-        activity.setBaseSpeed(Math.min(newSpeed, maxSpeed));
+        // Feste Geschwindigkeit von exakt 1.5f für jedes Level im Endlos-Modus (wird nicht überschrieben)
+        activity.setBaseSpeed(4.5f);
 
         GameModeManager.getInstance().saveProgress(activity);
         activity.setupLevel();
