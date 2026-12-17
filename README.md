@@ -28,7 +28,7 @@ I built this Android game in **Java** from scratch to dive into mobile game deve
 ### Game Modes
 * **Normal Mode:** Classic gameplay without a time limit, featuring level goals and boss levels where the Queen must be defeated first.  
 * **Blitz Mode:** Fast-paced, high-speed action with a strict 60-second time limit.  
-* **Endless Mode:** Unlimited hunting with auto-save and exponentially scaling goals (level scaling).
+* **Endless Mode:** Unlimited hunting with linear-progressively scaling goals (level scaling).
 
 ### Swipe Modes
 * **Normal Swipe:** Classic gameplay; same rules apply, but instead of tapping mosquitoes, you can swipe-catch them.
@@ -36,9 +36,9 @@ I built this Android game in **Java** from scratch to dive into mobile game deve
 * **Endless Swipe:** Unlimited hunting; same core mechanics as the traditional Endless Mode, you can swipe-catch the mosquitoes.
 
 ### Core Gameplay Features
-* **Combo System:** Rewards fast mosquito catching with ascending sound effects and a live timer bar on the playing field.  
-* **Mosquito Variety:** Different insects such as Golden Mosquitoes, Zigzag Mosquitoes, Tanks, and Boss Queens challenge player reflexes.  
-* **Sensory Feedback:** Haptic vibrations, screen shake, and organic sound effects provide direct hit feedback.  
+* **Combo System:** Rewards fast mosquito catching with ascending sound effects, a compact combo counter, a live timer ring, and smooth score count-up animations on the playing field.
+* **Mosquito Variety:** Different insects such as **Rainbow & Ultra Rainbow Mosquitoes**, Golden Mosquitoes, Zigzag Mosquitoes, Tanks, and Boss Queens challenge player reflexes.
+* **Sensory Feedback:** Haptic vibrations, toggleable screen shake, custom UI button clicks, and organic sound effects provide direct hit feedback.
 * **Sandbox Mode:** Allows free testing and control of all game parameters with no risk of a game over.
 
 ---
