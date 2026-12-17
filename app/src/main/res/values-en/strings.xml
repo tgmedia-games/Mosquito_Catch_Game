@@ -40,7 +40,7 @@
 
     <string name="tutorial_title">🎓 Tutorial &amp; Guide</string>
     <string name="tutorial_modes_header">🎮 Game Modes</string>
-    <string name="tutorial_modes_desc">🏆 Normal Mode:\nClassic mode without a time limit! Reach the level goal to advance to the next level. Be careful of catching not too many ants!\n\n⚡ Blitz Mode:\nAction-packed and fast! Higher mosquito density and rapid pace test your reflexes to the max.\n\n♾️ Endless Mode:\nNo time limit! Play indefinitely, chase your highscore, and test your endurance.</string>
+    <string name="tutorial_modes_desc">🏆 Normal Mode:\nClassic mode without a time limit! Reach the level goal to advance to the next level. Be careful of catching not too many ants!\n\n🎯 Normal – Swipe:\nThe classic Normal Mode powered by smooth swipe controls and slightly larger mosquito waves! Reach level goals with no time limit, grab power-ups plus Multi-Swipe combo bonuses for 3+ mosquitoes per sweep, and avoid ants as well as empty swipes — complete with its own savegame and highscore.\n\n⚡ Blitz Mode:\nAction-packed and fast! Higher mosquito density and rapid pace test your reflexes to the max.\n\n🖐️ Swipe Mode (Blitz-Swipe):\nSwipe across the playfield instead of tapping to catch multiple mosquitoes and power-ups in a single sweep! Catching 3 or more mosquitoes in one swipe awards a hefty Multi-Swipe combo bonus. Keep an eye on the time limit, avoid ants, and do not lift your finger after an empty swipe without a catch, as it resets your multiplier progress or drops its tier.\n\n♾️ Endless Mode:\nNo time limit! Play indefinitely, chase your highscore, and test your endurance.\n\n♾️ Endless – Swipe:\nRelaxed, endless swiping with no time limit, no lives, and zero ants! Advance through levels every Level × 50 points, chain Multi-Swipe combo bonuses, and save your progress anytime for your own dedicated highscore chase separate from classic Endless Mode.</string>
     <string name="tutorial_mechanics_header">⚡ Game Mechanics &amp; Tips</string>
     <string name="tutorial_mechanics_desc">👆 Tap Mosquitoes:\nTap flying mosquitoes to score points before they disappear from the screen.\n\n🔥 Hyper Combos (up to 5.0x):\nReach a 10x combo to unleash Hyper Mode! Your score multiplier scales smoothly up to 5.0x (at 50x combo).\n\n💥 Critical Hits (10% Chance):\nEvery insect tap has a 10% chance to trigger a critical hit, dealing 2x damage against armored mosquitoes and boss queens while doubling points (2x)!\n\n🚫 Avoid Ants:\nDo NOT touch ants or giant ants along the edges, as they deduct points.\n\n⭐ Power-Ups &amp; Black Hole:\nCollect floating icons to gain the ultimate advantage.</string>
     <string name="tutorial_multiplier_header">⭐ Score Multiplier (x1 to x10)</string>
@@ -75,6 +75,7 @@
     <string name="mode_selection_prompt">Choose your game mode:</string>
     <string name="mode_selection_continue">Continue / Start</string>
     <string name="endless_title">♾️ Endless Mode</string>
+    <string name="endless_swipe_title">♾️ Endless – Swipe</string>
     <string name="endless_loading">Loading saved game...</string>
     <string name="endless_resume">Resume</string>
     <string name="endless_new">Start New</string>
@@ -104,8 +105,11 @@
     <!-- Game Mode Selection dropdown items -->
     <string-array name="mode_options">
         <item>🎯 Normal Mode</item>
+        <item>🎯 Normal – Swipe</item>
         <item>⚡ Blitz Mode</item>
+        <item>🖐️ Swipe Mode</item>
         <item>♾️ Endless Mode</item>
+        <item>♾️ Endless – Swipe</item>
     </string-array>
 
     <!-- Difficulty dropdown items -->
@@ -234,6 +238,7 @@
     <string name="endless_start">Start</string>
 
     <string name="normal_title">🎯 Normal Mode</string>
+    <string name="normal_swipe_title">🎯 Normal – Swipe</string>
     <string name="normal_loading">Loading saved game...</string>
     <string name="normal_resume">Resume</string>
     <string name="normal_new">Start New</string>
@@ -270,7 +275,9 @@
     <string name="stat_time_hours_mins_secs">%1$d hrs %2$d min %3$d sec</string>
     <string name="stat_time_mins_secs">%1$d min %2$d sec</string>
     <string name="stat_total_endless_points">♾️ Endless Total Score: %d</string>
+    <string name="stat_total_endless_swipe_points">♾️ Endless-Swipe Total Score: %d</string>
     <string name="stat_total_normal_points">🎯 Normal Mode Total Score: %d</string>
+    <string name="stat_total_normal_swipe_points">🎯 Normal-Swipe Total Score: %d</string>
     <string name="stat_total_blitz_points">⚡ Blitz Mode Total Score: %d</string>
     <string name="settings_export_backup">Export Save Game (Backup)</string>
     <string name="settings_import_backup">Import Save Game (Restore)</string>

@@ -26,6 +26,14 @@ public class NormalSaveActivity extends AppCompatActivity {
             Background3DHelper.stopSwayAnimation(bgCyan);
         }
 
+        String mode = getIntent().getStringExtra("MODE");
+        boolean isNormalSwipe = "NORMAL_SWIPE".equals(mode);
+
+        TextView tvTitle = findViewById(R.id.tv_normal_title);
+        if (tvTitle != null) {
+            tvTitle.setText(isNormalSwipe ? R.string.normal_swipe_title : R.string.normal_title);
+        }
+
         TextView tvInfo = findViewById(R.id.tv_normal_save_info);
         Button btnResume = findViewById(R.id.btn_normal_resume);
         Button btnNew = findViewById(R.id.btn_normal_new);
@@ -34,9 +42,13 @@ public class NormalSaveActivity extends AppCompatActivity {
         if (btnBack != null) {
             btnBack.setOnClickListener(v -> finish());
         }
-        SharedPreferences prefs = getSharedPreferences("NormalSavePrefs", MODE_PRIVATE);
-        int savedLevel = prefs.getInt("normal_saved_level", 0);
-        int savedScore = prefs.getInt("normal_saved_score", -1);
+
+        String prefsName = isNormalSwipe ? "NormalSwipeSavePrefs" : "NormalSavePrefs";
+        String prefix = isNormalSwipe ? "normal_swipe_saved_" : "normal_saved_";
+
+        SharedPreferences prefs = getSharedPreferences(prefsName, MODE_PRIVATE);
+        int savedLevel = prefs.getInt(prefix + "level", 0);
+        int savedScore = prefs.getInt(prefix + "score", -1);
 
         boolean hasSave = savedLevel > 0 || savedScore > 0;
 
@@ -59,6 +71,7 @@ public class NormalSaveActivity extends AppCompatActivity {
         if (btnResume != null) {
             btnResume.setOnClickListener(v -> {
                 Intent intent = new Intent(NormalSaveActivity.this, GameActivity.class);
+                intent.putExtra("MODE", isNormalSwipe ? "NORMAL_SWIPE" : "NORMAL");
                 intent.putExtra("NORMAL_ACTION", "RESUME");
                 startActivity(intent);
                 finish();
@@ -74,6 +87,7 @@ public class NormalSaveActivity extends AppCompatActivity {
                             .setPositiveButton(R.string.save_overwrite_confirm, (dialog, which) -> {
                                 prefs.edit().clear().apply(); // Erst beim echten Bestätigen löschen!
                                 Intent intent = new Intent(NormalSaveActivity.this, DifficultyActivity.class);
+                                intent.putExtra("MODE", isNormalSwipe ? "NORMAL_SWIPE" : "NORMAL");
                                 startActivity(intent);
                                 finish();
                             })
@@ -82,6 +96,7 @@ public class NormalSaveActivity extends AppCompatActivity {
                 } else {
                     prefs.edit().clear().apply();
                     Intent intent = new Intent(NormalSaveActivity.this, DifficultyActivity.class);
+                    intent.putExtra("MODE", isNormalSwipe ? "NORMAL_SWIPE" : "NORMAL");
                     startActivity(intent);
                     finish();
                 }

@@ -37,7 +37,7 @@
 
     <string name="tutorial_title">🎓 Tutorial</string>
     <string name="tutorial_modes_header">🎮 Die Spielmodi</string>
-    <string name="tutorial_modes_desc">🏆 Normaler Modus:\nKlassischer Modus ohne Zeitlimit! Erreiche das Level-Ziel, um ins nächste Level aufzusteigen. Pass auf das du nicht zu viele Ameisen erwischst! \n\n⚡ Blitz-Modus:\nActionreich und schnell! Höhere Mückendichte und rasantes Tempo fordern deine Reflexe aufs Äußerste.\n\n♾️ Endlos-Modus:\nKein Zeitlimit! Spiele unbegrenzt weiter, vergleiche deinen Highscore und fordere deine Ausdauer heraus.</string>
+    <string name="tutorial_modes_desc">🏆 Normaler Modus:\nKlassischer Modus ohne Zeitlimit! Erreiche das Level-Ziel, um ins nächste Level aufzusteigen. Pass auf das du nicht zu viele Ameisen erwischst! \n\n🎯 Normal – Swipe:\nDer klassische Normal-Modus mit flüssiger Wisch-Steuerung und leicht größeren Mückenschwärmen! Erreiche die Level-Ziele ohne Zeitlimit, sammle Power-Ups sowie Multi-Swipe-Kombo-Boni ab 3 Mücken pro Schwung und meide Ameisen sowie leere Wischgesten – inklusive eigenem Spielstand und Highscore.\n\n⚡ Blitz-Modus:\nActionreich und schnell! Höhere Mückendichte und rasantes Tempo fordern deine Reflexe aufs Äußerste.\n\n🖐️ Swipe-Modus (Blitz-Swipe):\nWische statt zu tippen über das Spielfeld, um mehrere Mücken und Power-Ups in einem einzigen Schwung einzufangen! Ab 3 gefangenen Mücken pro Wisch winkt ein fetter Multi-Swipe-Kombo-Bonus. Achte auf das Zeitlimit, weiche Ameisen aus und vermeide leere Wischgesten ohne Fang, da diese deinen Multiplikator-Fortschritt zurücksetzen oder seine Stufe senken.\n\n♾️ Endlos-Modus:\nKein Zeitlimit! Spiele unbegrenzt weiter, vergleiche deinen Highscore und fordere deine Ausdauer heraus.\n\n♾️ Endlos – Swipe:\nEntspanntes, unendliches Wischen ohne Zeitlimit, ohne Leben und ganz ohne Ameisen! Steige alle Level × 50 Punkte ins nächste Level auf, nutze den Multi-Swipe-Kombo-Bonus und speichere deinen Fortschritt jederzeit für deine eigene Highscore-Jagd getrennt vom klassischen Endlos-Modus.</string>
 
     <string name="tutorial_mechanics_header">⚡ Spielmechaniken &amp; Tipps</string>
     <string name="tutorial_mechanics_desc">👆 Mücken antippen:\nTippe fliegende Mücken an, um Punkte zu erzielen, bevor sie vom Bildschirm verschwinden.\n\n🔥 Hyper-Combos (bis 5,0x):\nErreiche eine 10er-Combo, um den Hyper-Modus zu aktivieren! Dein Multiplikator skaliert fließend bis auf 5,0x (bei 50er-Combo).\n\n💥 Kritische Treffer (10 % Chance):\nJeder Mückentreffer hat eine 10%ige Chance auf einen kritischen Treffer, der 2x Schaden gegen Panzer &amp; Boss-Königinnen verursacht und die Punkte verdoppelt (2x)!\n\n🚫 Ameisen meiden:\nBerühre KEINE Ameisen oder Großameisen am Rand, da diese Punkte abziehen.\n\n⭐ Power-Ups &amp; Schwarzes Loch:\nSammle schwebende Icons ein, um dir den entscheidenden Vorteil zu sichern.</string>
@@ -74,6 +74,7 @@
     <string name="mode_selection_prompt">Wähle deinen Spielmodus:</string>
     <string name="mode_selection_continue">Weiter / Starten</string>
     <string name="endless_title">♾️ Endlos-Modus</string>
+    <string name="endless_swipe_title">♾️ Endlos – Swipe</string>
     <string name="endless_loading">Spielstand wird geladen...</string>
     <string name="endless_resume">Fortsetzen</string>
     <string name="endless_new">Neu beginnen</string>
@@ -103,8 +104,11 @@
     <!-- Game Mode Selection dropdown items -->
     <string-array name="mode_options">
         <item>🎯 Normal-Modus</item>
+        <item>🎯 Normal – Swipe</item>
         <item>⚡ Blitz-Modus</item>
+        <item>🖐️ Swipe-Modus</item>
         <item>♾️ Endlos-Modus</item>
+        <item>♾️ Endlos – Swipe</item>
     </string-array>
 
     <!-- Difficulty dropdown items -->
@@ -233,6 +237,7 @@
     <string name="endless_start">Starten</string>
 
     <string name="normal_title">🎯 Normal-Modus</string>
+    <string name="normal_swipe_title">🎯 Normal – Swipe</string>
     <string name="normal_loading">Spielstand wird geladen...</string>
     <string name="normal_resume">Fortsetzen</string>
     <string name="normal_new">Neu beginnen</string>
@@ -269,7 +274,9 @@
     <string name="stat_time_hours_mins_secs">%1$d Std %2$d Min %3$d Sek</string>
     <string name="stat_time_mins_secs">%1$d Min %2$d Sek</string>
     <string name="stat_total_endless_points">♾️ Endlos-Gesamtpunkte: %d</string>
+    <string name="stat_total_endless_swipe_points">♾️ Endlos-Swipe-Gesamtpunkte: %d</string>
     <string name="stat_total_normal_points">🎯 Normal-Modus-Gesamtpunkte: %d</string>
+    <string name="stat_total_normal_swipe_points">🎯 Normal-Swipe-Gesamtpunkte: %d</string>
     <string name="stat_total_blitz_points">⚡ Blitz-Modus-Gesamtpunkte: %d</string>
     <string name="settings_export_backup">Spielstand exportieren (Backup)</string>
     <string name="settings_import_backup">Spielstand importieren (Wiederherstellen)</string>

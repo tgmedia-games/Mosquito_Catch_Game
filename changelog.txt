@@ -1,3 +1,9 @@
+📌 v1.4.0-b1
+-----------------------------------------
+• ⚡ Multiplikator-Energie- & Blitzeffekte: Neue prozedurale Hochspannungs-Blitze direkt unter Text und Fortschrittsring inklusive stufenweiser Vibrations- und Leucht-Animationen ab x2 bis x10.
+• 👆 Neue Wisch-Spielmodi (Swipe, Normal – Swipe & Endlos – Swipe): Flüssige Wisch-Steuerung mit verblassender Lichtspur, Linien-Kollision für Mehrfach-Fänge, Kombo-Boni ab 3 Mücken pro Schwung sowie eigener Savestate- und Highscore-Trennung.
+• ⚖️ Spielmodus-Balancing & Power-Up-Fixes: Kontrollierte Spawn-Limits im Blitz- und Endlos-Swipe-Modus (inklusive erhöhter Schwarmgröße und dynamischer Geschwindigkeit), geringeres Ameisen-Aufkommen sowie volle +500-Bonuspunkte der Regenbogen-Mücke bei Kettenblitz-, Bombe- und Schwarzes-Loch-Treffern.
+
 📌 v1.3.0-b1
 -----------------------------------------
 • ⭐ Globaler Punkte-Multiplikator (x1 bis x10): Neues HUD-Element mit kreisförmiger Fortschrittsanzeige, Stufenprogression, Strafsystem (zweistufiger Reset bei Fehlklicks), und fliegenden Lichtfunken-Partikeln.

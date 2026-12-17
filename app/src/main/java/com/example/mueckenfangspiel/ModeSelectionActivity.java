@@ -69,17 +69,28 @@ public class ModeSelectionActivity extends AppCompatActivity {
                 int selectedPosition = spinnerMode != null ? spinnerMode.getSelectedItemPosition() : 0;
 
                 if (selectedPosition == 0) {
-                    // Normal-Modus = Öffnet zuerst die Schwierigkeitsgrad-Auswahl
                     Intent intent = new Intent(ModeSelectionActivity.this, NormalSaveActivity.class);
+                    intent.putExtra("MODE", "NORMAL");
                     startActivity(intent);
                 } else if (selectedPosition == 1) {
-                    // Blitz-Modus = Startet das Blitz-Spiel
+                    Intent intent = new Intent(ModeSelectionActivity.this, NormalSaveActivity.class);
+                    intent.putExtra("MODE", "NORMAL_SWIPE");
+                    startActivity(intent);
+                } else if (selectedPosition == 2) {
                     Intent intent = new Intent(ModeSelectionActivity.this, GameActivity.class);
                     intent.putExtra("MODE", "BLITZ");
                     startActivity(intent);
-                } else {
-                    // Endlos-Modus = Öffnet den Endlos-Speicherstand-Bildschirm (Fortsetzen / Neu beginnen)
+                } else if (selectedPosition == 3) {
+                    Intent intent = new Intent(ModeSelectionActivity.this, GameActivity.class);
+                    intent.putExtra("MODE", "SWIPE");
+                    startActivity(intent);
+                } else if (selectedPosition == 4) {
                     Intent intent = new Intent(ModeSelectionActivity.this, EndlessSaveActivity.class);
+                    intent.putExtra("MODE", "ENDLESS");
+                    startActivity(intent);
+                } else {
+                    Intent intent = new Intent(ModeSelectionActivity.this, EndlessSaveActivity.class);
+                    intent.putExtra("MODE", "ENDLESS_SWIPE");
                     startActivity(intent);
                 }
             });

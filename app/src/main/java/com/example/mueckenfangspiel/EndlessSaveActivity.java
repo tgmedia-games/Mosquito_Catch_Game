@@ -27,6 +27,14 @@ public class EndlessSaveActivity extends AppCompatActivity {
             Background3DHelper.stopSwayAnimation(bgCyan);
         }
 
+        String mode = getIntent().getStringExtra("MODE");
+        boolean isEndlessSwipe = "ENDLESS_SWIPE".equals(mode);
+
+        TextView tvTitle = findViewById(R.id.tv_endless_title);
+        if (tvTitle != null) {
+            tvTitle.setText(isEndlessSwipe ? R.string.endless_swipe_title : R.string.endless_title);
+        }
+
         TextView tvInfo = findViewById(R.id.tv_endless_save_info);
         Button btnResume = findViewById(R.id.btn_endless_resume);
         Button btnNew = findViewById(R.id.btn_endless_new);
@@ -36,11 +44,14 @@ public class EndlessSaveActivity extends AppCompatActivity {
             btnBack.setOnClickListener(v -> finish());
         }
 
-        SharedPreferences prefs = getSharedPreferences("EndlessSavePrefs", MODE_PRIVATE);
-        int savedLevel = prefs.getInt("endless_saved_level", 0);
-        int savedScore = prefs.getInt("endless_saved_score", -1);
+        String prefsName = isEndlessSwipe ? "EndlessSwipeSavePrefs" : "EndlessSavePrefs";
+        String prefix = isEndlessSwipe ? "endless_swipe_saved_" : "endless_saved_";
 
-        boolean hasSave = prefs.contains("endless_saved_level") || savedLevel > 0 || savedScore >= 0;
+        SharedPreferences prefs = getSharedPreferences(prefsName, MODE_PRIVATE);
+        int savedLevel = prefs.getInt(prefix + "level", 0);
+        int savedScore = prefs.getInt(prefix + "score", -1);
+
+        boolean hasSave = prefs.contains(prefix + "level") || savedLevel > 0 || savedScore >= 0;
 
         if (hasSave) {
             tvInfo.setText(getString(R.string.endless_current_save, savedLevel, savedScore));
@@ -57,7 +68,7 @@ public class EndlessSaveActivity extends AppCompatActivity {
 
         btnResume.setOnClickListener(v -> {
             Intent intent = new Intent(EndlessSaveActivity.this, GameActivity.class);
-            intent.putExtra("MODE", "ENDLESS");
+            intent.putExtra("MODE", isEndlessSwipe ? "ENDLESS_SWIPE" : "ENDLESS");
             intent.putExtra("ENDLESS_ACTION", hasSave ? "RESUME" : "NEW");
             startActivity(intent);
             finish();

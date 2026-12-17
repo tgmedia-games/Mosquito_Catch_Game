@@ -20,9 +20,7 @@ import java.util.Map;
 public class AutoBackupManager {
     private static final String FOLDER_NAME = "Mueckenfangspiel";
     private static final String FILE_NAME = "savegame.json";
-    private static final String[] PREFS_FILES = {"SettingsPrefs", "HighscorePrefs", "StatsPrefs", "NormalSavePrefs", "EndlessSavePrefs"};
-
-    public static boolean exportToStream(Context context, OutputStream os) {
+    private static final String[] PREFS_FILES = {"SettingsPrefs", "HighscorePrefs", "StatsPrefs", "NormalSavePrefs", "NormalSwipeSavePrefs", "EndlessSavePrefs", "EndlessSwipeSavePrefs"};    public static boolean exportToStream(Context context, OutputStream os) {
         try {
             JSONObject root = new JSONObject();
             for (String name : PREFS_FILES) {

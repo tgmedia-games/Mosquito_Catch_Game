@@ -51,7 +51,9 @@ public class StatsActivity extends AppCompatActivity {
         TextView tvMaxTime = findViewById(R.id.tv_stat_max_time);
         TextView tvHighestLevel = findViewById(R.id.tv_stat_highest_level);
         TextView tvTotalEndless = findViewById(R.id.tv_stat_total_endless_points);
+        TextView tvTotalEndlessSwipe = findViewById(R.id.tv_stat_total_endless_swipe_points);
         TextView tvTotalNormal = findViewById(R.id.tv_stat_total_normal_points);
+        TextView tvTotalNormalSwipe = findViewById(R.id.tv_stat_total_normal_swipe_points);
         TextView tvTotalBlitz = findViewById(R.id.tv_stat_total_blitz_points);
 
         Button btnBack = findViewById(R.id.btn_back_stats);
@@ -87,7 +89,9 @@ public class StatsActivity extends AppCompatActivity {
         int maxTimeSec = getSafeInt(prefs, "max_playtime_seconds", 0);
         int highestLevel = getSafeInt(prefs, "highest_level_reached", 0);
         int totalEndless = getSafeInt(prefs, "total_endless_points", 0);
+        int totalEndlessSwipe = getSafeInt(prefs, "total_endless_swipe_points", 0);
         int totalNormal = getSafeInt(prefs, "total_normal_points", 0);
+        int totalNormalSwipe = getSafeInt(prefs, "total_normal_swipe_points", 0);
         int totalBlitz = getSafeInt(prefs, "total_blitz_points", 0);
 
         // Texte füllen
@@ -169,8 +173,14 @@ public class StatsActivity extends AppCompatActivity {
         if (tvTotalEndless != null) {
             tvTotalEndless.setText(getString(R.string.stat_total_endless_points, totalEndless));
         }
+        if (tvTotalEndlessSwipe != null) {
+            tvTotalEndlessSwipe.setText(getString(R.string.stat_total_endless_swipe_points, totalEndlessSwipe));
+        }
         if (tvTotalNormal != null) {
             tvTotalNormal.setText(getString(R.string.stat_total_normal_points, totalNormal));
+        }
+        if (tvTotalNormalSwipe != null) {
+            tvTotalNormalSwipe.setText(getString(R.string.stat_total_normal_swipe_points, totalNormalSwipe));
         }
         if (tvTotalBlitz != null) {
             tvTotalBlitz.setText(getString(R.string.stat_total_blitz_points, totalBlitz));

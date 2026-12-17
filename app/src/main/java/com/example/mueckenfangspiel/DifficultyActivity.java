@@ -41,6 +41,8 @@ public class DifficultyActivity extends AppCompatActivity {
             spinner.setSelection(1); // Standardmäßig auf "Fortgeschritten"
         }
 
+        String mode = getIntent().getStringExtra("MODE");
+
         // Spiel mit gewähltem Schwierigkeitsgrad starten
         if (btnStart != null) {
             btnStart.setOnClickListener(v -> {
@@ -48,6 +50,9 @@ public class DifficultyActivity extends AppCompatActivity {
                 String[] difficultyInternal = {"Anfänger", "Fortgeschritten", "Profi"};
                 String chosenDifficulty = (selectedPos >= 0 && selectedPos < difficultyInternal.length) ? difficultyInternal[selectedPos] : "Fortgeschritten";
                 Intent intent = new Intent(DifficultyActivity.this, GameActivity.class);
+                if (mode != null) {
+                    intent.putExtra("MODE", mode);
+                }
                 intent.putExtra("DIFFICULTY", chosenDifficulty);
                 startActivity(intent);
                 finish();

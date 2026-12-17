@@ -40,8 +40,10 @@ public class BlitzModeStrategy implements GameModeStrategy {
             return;
         }
 
-        activity.showToast("⚡ Ameise im Blitz getroffen! -" + penalty + " Pkt (" + activity.getCurrentLevelAntHits() + "/" + maxAnts + ")",
-                "⚡ Ant hit in Blitz! -" + penalty + " pts (" + activity.getCurrentLevelAntHits() + "/" + maxAnts + ")");
+        String modeDe = activity.isSwipeMode() ? "🖐️ Ameise im Swipe getroffen! -" : "⚡ Ameise im Blitz getroffen! -";
+        String modeEn = activity.isSwipeMode() ? "🖐️ Ant hit in Swipe! -" : "⚡ Ant hit in Blitz! -";
+        activity.showToast(modeDe + penalty + " Pkt (" + activity.getCurrentLevelAntHits() + "/" + maxAnts + ")",
+                modeEn + penalty + " pts (" + activity.getCurrentLevelAntHits() + "/" + maxAnts + ")");
 
         if (!activity.isDebugSandbox()) {
             activity.spawnMuecke();
@@ -156,10 +158,7 @@ public class BlitzModeStrategy implements GameModeStrategy {
         boolean isEasy = "Anfänger".equals(difficulty);
         boolean isProfi = "Profi".equals(difficulty);
 
-        if (activity.getCurrentLevelNum() <= 5) {
-            int inc = isEasy ? 1 : (isProfi ? 2 : 1);
-            activity.setMaxMosquitos(activity.getMaxMosquitos() + inc);
-            activity.setBaseSpeed(activity.getBaseSpeed() * 1.02f);
-        }
+        // Mücken-Obergrenze im Blitz-Modus fest auf 5 Mücken halten
+        activity.setMaxMosquitos(5);
     }
 }

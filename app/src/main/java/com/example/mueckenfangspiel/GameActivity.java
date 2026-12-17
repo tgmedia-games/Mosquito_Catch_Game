@@ -203,10 +203,13 @@ public class GameActivity extends AppCompatActivity {
     private float blitzMaxMosquitosLimit = 15.0f; // Anzahl an Mücken im Blitz-Modus
 
     // Multiplikator-Anzeige Variablen
+    private MultiplierLightningDrawable multiplierLightningDrawable = new MultiplierLightningDrawable();
     private MultiplierManager multiplierManager = new MultiplierManager();
     private TextView tvMultiplierDisplay;
     private ProgressBar progressMultiplier;
+    private View containerMultiplierDisplay;
     private ValueAnimator multiplierRainbowAnimator = null;
+    private ValueAnimator multiplierEnergyAnimator = null;
 
     private int currentLevelNum = 1;
     private int targetScore = 10;
@@ -253,6 +256,8 @@ public class GameActivity extends AppCompatActivity {
     private boolean isEndlessMode = false;
     private boolean isDebugSandbox = false; // Steuert den manuellen Test-Modus
     private boolean isBlitzMode = false;
+    private boolean isSwipeMode = false;
+    private SwipeTrailOverlayView swipeTrailView = null;
     private boolean isBlitzCountdownRunning = false;
     private final Handler countdownHandler = new Handler(Looper.getMainLooper());
     private boolean isTimeFrozen = false; // Steuert das Einfrieren der Spielzeit
@@ -276,10 +281,12 @@ public class GameActivity extends AppCompatActivity {
         int type; // 1 - Verlangsamung, 2 = Zeit-Bonus, 3 = Punkte-Doppler, etc.
         float ageTicks = 0f;
         int maxLifeTicks = 300; // 5 Sekunden Lebensdauer
+        boolean isCollected = false;
     }
 
     private final List<PowerUpData> activePowerUps = new ArrayList<>();
     private float powerUpTimerTicks = 0f;
+
     private static class MueckeData {
         ImageView view;
         TextView debugArrowView; // Debug Entwickler-Pfeil
@@ -289,6 +296,8 @@ public class GameActivity extends AppCompatActivity {
         boolean isGiantAnt;
         int goldenVariant; // 0 - keine, 1 = goldene Mücke, 2 = Große goldene Mücke
         boolean isBoss = false; // Ist es die Königin?
+        boolean isMutatedBoss = false;
+        String bossTitle = null;
         boolean isZigZag = false; // Flag für Zickzack-Mücke
         boolean isPanzer = false; // Flag für Panzer-Mücke
         int hp = 1; // Trefferpunkte (10 für den Boss bei Level 5)
@@ -299,6 +308,9 @@ public class GameActivity extends AppCompatActivity {
         float rotationSpeed = 0.0f; // Drehgeschwindigkeit (z.B. 4 Grad pro Frame)
         int pointsReward = 20; // Default: 20 Punkte für normale Königin
         float angleOffset = 0f;
+        boolean isRainbow = false;
+        boolean isCaught = false;
+        ValueAnimator colorAnimator = null;
     }
 
     private MueckeData getActiveBoss() {
@@ -326,35 +338,43 @@ public class GameActivity extends AppCompatActivity {
         } else if ("ENDLESS".equals(mode)) {
             isEndlessMode = true;
             GameModeManager.getInstance().setMode(new EndlessModeStrategy());
+        } else if ("ENDLESS_SWIPE".equals(mode)) {
+            isEndlessMode = true;
+            isSwipeMode = true;
+            GameModeManager.getInstance().setMode(new EndlessSwipeModeStrategy());
+        } else if ("SWIPE".equals(mode)) {
+            setContentView(R.layout.game_blitz);
+            isBlitzMode = true; // Nutzt Blitz-Basis (Timer & Limits)
+            isSwipeMode = true;
+            GameModeManager.getInstance().setMode(new SwipeModeStrategy());
+        } else if ("NORMAL_SWIPE".equals(mode)) {
+            isSwipeMode = true;
+            GameModeManager.getInstance().setMode(new NormalSwipeModeStrategy());
         } else {
             GameModeManager.getInstance().setMode(new NormalModeStrategy());
         }
-        View bgRed = findViewById(R.id.bg_red);
-        View bgCyan = findViewById(R.id.bg_cyan);
-        if (getSharedPreferences("SettingsPrefs", MODE_PRIVATE).getBoolean("background_effect_enabled", true)) {
-            Background3DHelper.startPrismChromaticAberration(bgRed, bgCyan);
-        } else {
-            Background3DHelper.stopSwayAnimation(bgRed);
-            Background3DHelper.stopSwayAnimation(bgCyan);
-        }
+
+        applyBackgroundEffectSetting();
 
         String normalAction = getIntent().getStringExtra("NORMAL_ACTION");
         if ("RESUME".equals(normalAction)) {
-            SharedPreferences prefs = getSharedPreferences("NormalSavePrefs", MODE_PRIVATE);
-            currentLevelNum = prefs.getInt("normal_saved_level", 1);
-            currentScore = prefs.getInt("normal_saved_score", 0);
-            targetScore = prefs.getInt("normal_saved_target", 10);
-            totalRunScore = prefs.getInt("normal_saved_total", 0);
-            currentLevelAntHits = prefs.getInt("normal_saved_ants", 0);
+            String prefsName = isSwipeMode ? "NormalSwipeSavePrefs" : "NormalSavePrefs";
+            String prefix = isSwipeMode ? "normal_swipe_saved_" : "normal_saved_";
+            SharedPreferences prefs = getSharedPreferences(prefsName, MODE_PRIVATE);
+            currentLevelNum = prefs.getInt(prefix + "level", 1);
+            currentScore = prefs.getInt(prefix + "score", 0);
+            targetScore = prefs.getInt(prefix + "target", 10);
+            totalRunScore = prefs.getInt(prefix + "total", 0);
+            currentLevelAntHits = prefs.getInt(prefix + "ants", 0);
 
             // Multiplikator-Zustand wiederherstellen
-            multiplierManager.setTier(prefs.getInt("normal_saved_multiplier_tier", 1));
-            multiplierManager.setProgress(prefs.getInt("normal_saved_multiplier_progress", 0));
-            multiplierManager.setOvercharging(prefs.getBoolean("normal_saved_multiplier_overcharging", false));
-            multiplierManager.setConsecutiveMisses(prefs.getInt("normal_saved_multiplier_misses", 0));
+            multiplierManager.setTier(prefs.getInt(prefix + "multiplier_tier", 1));
+            multiplierManager.setProgress(prefs.getInt(prefix + "multiplier_progress", 0));
+            multiplierManager.setOvercharging(prefs.getBoolean(prefix + "multiplier_overcharging", false));
+            multiplierManager.setConsecutiveMisses(prefs.getInt(prefix + "multiplier_misses", 0));
 
             // Schwierigkeitsgrad laden und als Extra setzen
-            String savedDiff = prefs.getString("normal_saved_difficulty", "Fortgeschritten");
+            String savedDiff = prefs.getString(prefix + "difficulty", "Fortgeschritten");
             getIntent().putExtra("DIFFICULTY", savedDiff);
         }
 
@@ -367,6 +387,31 @@ public class GameActivity extends AppCompatActivity {
         tvComboCount = findViewById(R.id.tv_combo_count);
         progressComboTime = findViewById(R.id.progress_combo_time);
         tvComboTime = findViewById(R.id.tv_combo_time);
+
+        containerMultiplierDisplay = findViewById(R.id.container_multiplier_display);
+        View lightningOverlay = findViewById(R.id.view_lightning_overlay);
+        if (lightningOverlay != null) {
+            lightningOverlay.setBackground(multiplierLightningDrawable);
+        }
+        if (containerMultiplierDisplay != null && containerMultiplierDisplay.getParent() instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) containerMultiplierDisplay.getParent();
+            parent.setClipChildren(false);
+            parent.setClipToPadding(false);
+
+            containerMultiplierDisplay.post(() -> {
+                if (progressMultiplier != null && tvMultiplierDisplay != null && multiplierLightningDrawable != null) {
+                    float ringCx = progressMultiplier.getX() + progressMultiplier.getWidth() / 2f;
+                    float ringCy = progressMultiplier.getY() + progressMultiplier.getHeight() / 2f;
+                    float ringRadius = (progressMultiplier.getWidth() / 2f) + (3f * getResources().getDisplayMetrics().density);
+                    multiplierLightningDrawable.setRingMetrics(ringCx, ringCy, ringRadius);
+
+                    float textCx = tvMultiplierDisplay.getX() + tvMultiplierDisplay.getWidth() / 2f;
+                    float textCy = tvMultiplierDisplay.getY() + tvMultiplierDisplay.getHeight() / 2f;
+                    multiplierLightningDrawable.setTextMetrics(textCx, textCy);
+                }
+            });
+        }
+
         tvLevel = findViewById(R.id.tv_level);
         tvTarget = findViewById(R.id.tv_target);
         tvAntsCounter = findViewById(R.id.tv_ants_counter);
@@ -408,7 +453,7 @@ public class GameActivity extends AppCompatActivity {
 
         // Persönlichen Highscore des aktuellen Modus beim Start laden
         SharedPreferences prefsInit = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
-        String initScoreKey = isBlitzMode ? "highscore_blitz" : (isEndlessMode ? "highscore_endless" : "highscore");
+        String initScoreKey = (isEndlessMode && isSwipeMode) ? "highscore_endless_swipe" : ((isBlitzMode && isSwipeMode) ? "highscore_swipe" : (isSwipeMode ? "highscore_normal_swipe" : (isBlitzMode ? "highscore_blitz" : (isEndlessMode ? "highscore_endless" : "highscore"))));
         currentPersonalBest = prefsInit.getInt(initScoreKey, 0);
         hasTriggeredNewHighscore = false;
 
@@ -596,7 +641,7 @@ public class GameActivity extends AppCompatActivity {
         if (gamePlayArea != null) {
             gamePlayArea.setOnHoverListener(hoverListener);
             gamePlayArea.setOnTouchListener((v, event) -> {
-                if (isGameOver || isPaused) return false;
+                if (isGameOver || isPaused || isSwipeMode) return false;
 
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
                     long now = System.currentTimeMillis();
@@ -622,7 +667,7 @@ public class GameActivity extends AppCompatActivity {
                             if (h <= 0) h = 110;
 
                             if (clickX >= x - bufferPx && clickX <= x + w + bufferPx &&
-                                clickY >= y - bufferPx && clickY <= y + h + bufferPx) {
+                                    clickY >= y - bufferPx && clickY <= y + h + bufferPx) {
                                 p.view.performClick();
                                 hitAny = true;
                                 break;
@@ -643,7 +688,7 @@ public class GameActivity extends AppCompatActivity {
                                 if (h <= 0) h = 100;
 
                                 if (clickX >= x - bufferPx && clickX <= x + w + bufferPx &&
-                                    clickY >= y - bufferPx && clickY <= y + h + bufferPx) {
+                                        clickY >= y - bufferPx && clickY <= y + h + bufferPx) {
                                     m.view.performClick();
                                     hitAny = true;
                                     break; // Sofort nach dem ersten Treffer abbrechen
@@ -712,7 +757,7 @@ public class GameActivity extends AppCompatActivity {
             });
 
             gamePlayArea.setOnClickListener(v -> {
-                if (isGameOver) return;
+                if (isGameOver || isSwipeMode) return;
                 // Klick ins Leere (Hintergrund) = Combo gebrochen
                 if (comboCount > 1) {
                     playComboSound(soundComboFinished);
@@ -925,11 +970,13 @@ public class GameActivity extends AppCompatActivity {
                 break;
         }
 
-        // Feinabstimmung für Blitz- und Endlos-Modus
+        // Feinabstimmung für Blitz-, Endlos- und Normal-Swipe-Modus
         if (isBlitzMode) {
             baseSpeed = 6.0f; // Angenehme, balancierte Geschwindigkeit für den Blitz-Modus
         } else if (isEndlessMode) {
             baseSpeed = 5.5f; // Balancierter Start für den Endlos-Modus
+        } else if (isSwipeMode) {
+            maxMosquitos += 2; // Im Normal – Swipe-Modus +2 Mücken pro Welle für flüssiges Wischen
         }
 
         // Spielfeld starten – nach erstem Layout-Pass, damit areaWidth/areaHeight korrekt sind
@@ -945,17 +992,19 @@ public class GameActivity extends AppCompatActivity {
                 if (isEndlessMode) {
                     String action = getIntent().getStringExtra("ENDLESS_ACTION");
                     if ("RESUME".equals(action)) {
-                        SharedPreferences endlessPrefs = getSharedPreferences("EndlessSavePrefs", MODE_PRIVATE);
-                        currentLevelNum = endlessPrefs.getInt("endless_saved_level", 1);
-                        currentScore = endlessPrefs.getInt("endless_saved_score", 0);
-                        targetScore = endlessPrefs.getInt("endless_saved_target", currentLevelNum * 50);
-                        totalRunScore = endlessPrefs.getInt("endless_saved_total", 0);
+                        String prefsName = isSwipeMode ? "EndlessSwipeSavePrefs" : "EndlessSavePrefs";
+                        String prefix = isSwipeMode ? "endless_swipe_saved_" : "endless_saved_";
+                        SharedPreferences endlessPrefs = getSharedPreferences(prefsName, MODE_PRIVATE);
+                        currentLevelNum = endlessPrefs.getInt(prefix + "level", 1);
+                        currentScore = endlessPrefs.getInt(prefix + "score", 0);
+                        targetScore = endlessPrefs.getInt(prefix + "target", currentLevelNum * 50);
+                        totalRunScore = endlessPrefs.getInt(prefix + "total", 0);
 
                         // Multiplikator-Zustand wiederherstellen
-                        multiplierManager.setTier(endlessPrefs.getInt("endless_saved_multiplier_tier", 1));
-                        multiplierManager.setProgress(endlessPrefs.getInt("endless_saved_multiplier_progress", 0));
-                        multiplierManager.setOvercharging(endlessPrefs.getBoolean("endless_saved_multiplier_overcharging", false));
-                        multiplierManager.setConsecutiveMisses(endlessPrefs.getInt("endless_saved_multiplier_misses", 0));
+                        multiplierManager.setTier(endlessPrefs.getInt(prefix + "multiplier_tier", 1));
+                        multiplierManager.setProgress(endlessPrefs.getInt(prefix + "multiplier_progress", 0));
+                        multiplierManager.setOvercharging(endlessPrefs.getBoolean(prefix + "multiplier_overcharging", false));
+                        multiplierManager.setConsecutiveMisses(endlessPrefs.getInt(prefix + "multiplier_misses", 0));
                     } else {
                         currentLevelNum = 1;
                         targetScore = 50;
@@ -1286,6 +1335,24 @@ public class GameActivity extends AppCompatActivity {
             }
         }
 
+        // Mikro-Vibrations-Jitter für die Multiplikator-Anzeige je nach Stufe
+        if (multiplierManager != null && tvMultiplierDisplay != null) {
+            int tier = multiplierManager.getTier();
+            if (tier >= 2 && tvMultiplierDisplay.animate().getDuration() <= 0) {
+                float intensity = (tier - 1) * 0.35f; // 0.35px bei x2 bis 3.15x bei x10
+                if (multiplierManager.isOvercharging()) {
+                    intensity = 4.2f;
+                }
+                float jitterX = (random.nextFloat() - 0.5f) * intensity;
+                float jitterY = (random.nextFloat() - 0.5f) * intensity;
+                tvMultiplierDisplay.setTranslationX(jitterX);
+                tvMultiplierDisplay.setTranslationY(jitterY);
+            } else if (tvMultiplierDisplay != null) {
+                tvMultiplierDisplay.setTranslationX(0f);
+                tvMultiplierDisplay.setTranslationY(0f);
+            }
+        }
+
         if (!isDebugSandbox) {
             runTimeTicks += deltaFactor;
             if (runTimeTicks >= 60) {
@@ -1457,9 +1524,14 @@ public class GameActivity extends AppCompatActivity {
             if (spawnTimerTicks >= spawnThreshold) {
                 spawnTimerTicks = 0f;
 
-                int maxMuesqeLimit = isBlitzMode ? 16 : maxMosquitos;
-                if (activeMosquitos.size() < maxMuesqeLimit) {
-                    spawnMuecke();
+                if (isBlitzMode) {
+                    if (getActiveFlyingMosquitosCount() < 5 || getActiveAntsCount() < 3) {
+                        spawnMuecke();
+                    }
+                } else {
+                    if (activeMosquitos.size() < maxMosquitos) {
+                        spawnMuecke();
+                    }
                 }
             }
 
@@ -1571,15 +1643,7 @@ public class GameActivity extends AppCompatActivity {
                                 }
                                 activeMosquitos.remove(m);
                                 animateCatchAndRemove(m.view, () -> {
-                                    if (m.isPanzer) {
-                                        onPanzerMueckeCaught();
-                                    } else if (m.isZigZag) {
-                                        onZigzagMueckeCaught();
-                                    } else if (m.goldenVariant > 0) {
-                                        onGoldenMueckeCaught(m.goldenVariant);
-                                    } else {
-                                        onMueckeCaught();
-                                    }
+                                    handleMosquitoElimination(m);
                                 });
                             } else {
                                 float spiralAngle = (float) Math.atan2(dy, dx) + 0.4f;
@@ -1700,9 +1764,9 @@ public class GameActivity extends AppCompatActivity {
             // Live-Maus/Touch- & Klickpositionen anzeigen
             if (isTouchPositionDebugEnabled) {
                 sb.append("👆 Live-Touch/Maus: X: ").append((int) debugCurrentTouchX)
-                  .append(" | Y: ").append((int) debugCurrentTouchY).append("\n")
-                  .append("💥 Letzter Klick: X: ").append((int) debugLastClickX)
-                  .append(" | Y: ").append((int) debugLastClickY).append("\n");
+                        .append(" | Y: ").append((int) debugCurrentTouchY).append("\n")
+                        .append("💥 Letzter Klick: X: ").append((int) debugLastClickX)
+                        .append(" | Y: ").append((int) debugLastClickY).append("\n");
             }
 
             if (tvDebugCoordsHud != null) {
@@ -1721,15 +1785,15 @@ public class GameActivity extends AppCompatActivity {
                     m.debugArrowView.setVisibility(View.GONE);
                 }
             }
-                // Auch Power-Up- & Debuff-Pfeile ausblenden
-                for (PowerUpData p : activePowerUps) {
-                    if (p.debugArrowView != null) {
-                        p.debugArrowView.setVisibility(View.GONE);
-                    }
-            }
-                if (tvDebugCoordsHud != null) {
-                    tvDebugCoordsHud.setVisibility(View.GONE);
+            // Auch Power-Up- & Debuff-Pfeile ausblenden
+            for (PowerUpData p : activePowerUps) {
+                if (p.debugArrowView != null) {
+                    p.debugArrowView.setVisibility(View.GONE);
                 }
+            }
+            if (tvDebugCoordsHud != null) {
+                tvDebugCoordsHud.setVisibility(View.GONE);
+            }
         }
 
         // Mini-Musikplayer im Debug-Modus oben rechts anzeigen (nur wenn nicht, pausiert oder Game Over)
@@ -1744,8 +1808,14 @@ public class GameActivity extends AppCompatActivity {
         if (gamePlayArea == null || isGameOver || isFreezeActive || isBlackHoleActive || isLevelUpInProgress) {
             return;
         }
-        if (!isDebugSandbox && !isBlitzMode && activeMosquitos.size() >= maxMosquitos) {
-            return;
+        if (!isDebugSandbox) {
+            if (isBlitzMode) {
+                if (getActiveFlyingMosquitosCount() >= 5 && getActiveAntsCount() >= 3) {
+                    return; // Sowohl Mücken- (5) als auch Ameisen-Limit (3) voll
+                }
+            } else if (activeMosquitos.size() >= maxMosquitos) {
+                return;
+            }
         }
 
         // Verwende feste, sichere Werte für die Mitte, falls das Layout noch nicht vermessen ist
@@ -1857,54 +1927,70 @@ public class GameActivity extends AppCompatActivity {
                 insektView.setPadding(6, 6, 6, 6); // Innenabstand
 
             } else if (!isEndlessMode && chance < 0.215f) {
-                // 5% für Großameise (NUR im Normal-Modus!)
-                data.goldenVariant = 0;
-                data.isAnt = false;
-                data.isGiantAnt = true;
-                insektView.setImageResource(R.drawable.ant);
+                // 5% Chance für Großameise
+                if (isBlitzMode && getActiveAntsCount() >= 3) {
+                    // Ameisen-Limit (3) voll -> Auf normale Mücke umleiten (falls Mücken < 5)
+                    data.goldenVariant = 0;
+                    data.isAnt = false;
+                    data.isGiantAnt = false;
+                    insektView.setImageResource(R.drawable.muecke);
+                } else {
+                    data.goldenVariant = 0;
+                    data.isAnt = false;
+                    data.isGiantAnt = true;
+                    insektView.setImageResource(R.drawable.ant);
+                    params.width = 160;
+                    params.height = 160;
+                    insektView.setLayoutParams(params);
 
-                // Größer als normale Ameisen
-                params.width = 160;
-                params.height = 160;
-
-                insektView.setLayoutParams(params);
-
-                // Rötlicher Pulsier-Glow-Effekt
-                GradientDrawable redGlow = new GradientDrawable();
-                redGlow.setColor(Color.parseColor("#44FF0000"));
-                redGlow.setStroke(6, Color.RED);
-                redGlow.setCornerRadius(80f);
-                insektView.setBackground(redGlow);
-                insektView.setPadding(8, 8, 8, 8);
-                Background3DHelper.applyGlowPulseAnimation(insektView);
-
-            } else if (chance < 0.285f) {
-                // 7% Chance für Panzer-Mücke
-                data.isPanzer = true;
-                data.hp = 2; // 2 Trefferpunkte nötig
-                data.isAnt = false;
-                data.isGiantAnt = false;
-                data.goldenVariant = 0;
-                insektView.setImageResource(R.drawable.panzer_muecke);
+                    GradientDrawable redGlow = new GradientDrawable();
+                    redGlow.setColor(Color.parseColor("#44FF0000"));
+                    redGlow.setStroke(6, Color.RED);
+                    redGlow.setCornerRadius(80f);
+                    insektView.setBackground(redGlow);
+                    insektView.setPadding(8, 8, 8, 8);
+                    Background3DHelper.applyGlowPulseAnimation(insektView);
+                }
 
             } else if (!isEndlessMode && chance < 0.685f) {
-                // 40% Chance für eine Ameise (NUR im Normal-Modus!)
-                data.goldenVariant = 0;
-                data.isAnt = true;
-                data.isGiantAnt = false;
-                insektView.setImageResource(R.drawable.ant);
-
-                // Eigene Größe für die Ameise setzen
-                params.width = 120;
-                params.height = 120;
-                insektView.setLayoutParams(params);
+                // 40% Chance für normale Ameise
+                if (isBlitzMode && getActiveAntsCount() >= 3) {
+                    // Ameisen-Limit (3) voll -> Auf normale Mücke umleiten (falls Mücken < 5)
+                    data.goldenVariant = 0;
+                    data.isAnt = false;
+                    data.isGiantAnt = false;
+                    insektView.setImageResource(R.drawable.muecke);
+                } else {
+                    data.goldenVariant = 0;
+                    data.isAnt = true;
+                    data.isGiantAnt = false;
+                    insektView.setImageResource(R.drawable.ant);
+                    params.width = 120;
+                    params.height = 120;
+                    insektView.setLayoutParams(params);
+                }
 
             } else {
-                // Restliche für eine normale Mücke
-                data.goldenVariant = 0;
-                data.isAnt = false;
-                data.isGiantAnt = false;
-                insektView.setImageResource(R.drawable.muecke);
+                // Restliche Chance für normale Mücke
+                if (isBlitzMode && getActiveFlyingMosquitosCount() >= 5) {
+                    // Mücken-Limit (5) voll -> Auf Ameise umleiten (falls Ameisen < 3)
+                    if (getActiveAntsCount() < 3) {
+                        data.goldenVariant = 0;
+                        data.isAnt = true;
+                        data.isGiantAnt = false;
+                        insektView.setImageResource(R.drawable.ant);
+                        params.width = 120;
+                        params.height = 120;
+                        insektView.setLayoutParams(params);
+                    } else {
+                        return; // Beide Limits erreicht
+                    }
+                } else {
+                    data.goldenVariant = 0;
+                    data.isAnt = false;
+                    data.isGiantAnt = false;
+                    insektView.setImageResource(R.drawable.muecke);
+                }
             }
         } catch (Exception e) { // Schutz gegen fehlende Ressourcen
         }
@@ -1953,62 +2039,9 @@ public class GameActivity extends AppCompatActivity {
             if (isGameOver) {
                 return;
             }
-
-            int[] location = new int[2];
-            int[] mainLoc = new int[2];
-            insektView.getLocationOnScreen(location);
-            mainLayout.getLocationOnScreen(mainLoc);
-            // Exakte Position im Haupt-Layout berechnen
-            float splashX = gamePlayArea.getX() + insektView.getX() + (insektView.getWidth() / 2f);
-            float splashY = gamePlayArea.getY() + insektView.getY() + (insektView.getHeight() / 2f);
-            showProceduralInkSplash(splashX, splashY, Color.parseColor("#B71C1C")); // Dunkelroter Splash
-
-            boolean isCritHit = checkIsCrit();
-            int damage = isCritHit ? 2 : 1;
-
-            if (data.isPanzer && data.hp > 1) {
-                data.hp -= damage;
-                if (isCritHit) {
-                    showToast("💥 KRITISCHER TREFFER! Panzer -2 HP", "💥 CRITICAL HIT! Armor -2 HP");
-                    triggerVibration(120);
-                } else {
-                    showToast("Panzer-Mücke getroffen! Noch 1 HP", "Armored mosquito hit! 1 HP remaining");
-                }
-            } else {
-                if (data.debugArrowView != null && gamePlayArea != null) {
-                    gamePlayArea.removeView(data.debugArrowView);
-                    data.debugArrowView = null;
-                }
-
-                activeMosquitos.remove(data);
-
-                if (isChainLightningActive && !data.isAnt && !data.isGiantAnt) {
-                    triggerChainLightningFrom(data);
-                }
-
-                animateCatchAndRemove(insektView, () -> {
-                    if (data.isGiantAnt) {
-                        incrementStat("total_giant_ants_caught");
-
-                        triggerImpactEffect();
-                        playSound(soundAnt, 0.65f); // Tiefes Monster-Geräusch
-
-                        handleAntHit(3, "💥 Großameise erwischt! -3 Punkte", "💥 Giant ant hit! -3 points", splashX, splashY);
-                        return;
-                    } else if (data.isAnt) {
-                        onAntCaught(splashX, splashY);
-                        return;
-                    } else if (data.isPanzer) {
-                        onPanzerMueckeCaught(isCritHit);
-                    } else if (data.isZigZag) {
-                        onZigzagMueckeCaught(isCritHit);
-                    } else if (data.goldenVariant > 0) {
-                        onGoldenMueckeCaught(data.goldenVariant, isCritHit);
-                    } else {
-                        onMueckeCaught(isCritHit);
-                    }
-                });
-            }
+            float w = insektView.getWidth() > 0 ? insektView.getWidth() : (data.isGiantAnt ? 160f : (data.isAnt ? 120f : 100f));
+            float h = insektView.getHeight() > 0 ? insektView.getHeight() : (data.isGiantAnt ? 160f : (data.isAnt ? 120f : 100f));
+            catchMosquitoOrAnt(data, data.x + w / 2f, data.y + h / 2f);
         });
 
         gamePlayArea.addView(insektView);
@@ -2028,7 +2061,29 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    // Zählt alle aktuell auf dem Spielfeld befindlichen Ameisen & Großameisen
+    public int getActiveAntsCount() {
+        int count = 0;
+        if (activeMosquitos != null) {
+            for (MueckeData m : activeMosquitos) {
+                if (m != null && (m.isAnt || m.isGiantAnt)) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
 
+    // Zählt alle aktuell auf dem Spielfeld befindlichen fliegenden Mücken
+    public int getActiveFlyingMosquitosCount() {
+        int count = 0;
+        for (MueckeData m : activeMosquitos) {
+            if (m != null && !m.isAnt && !m.isGiantAnt) {
+                count++;
+            }
+        }
+        return count;
+    }
 
     private void spawnPowerUpWithType(PowerUpType type) {
         if (isBlitzMode && isBlitzCountdownRunning) {
@@ -2039,7 +2094,7 @@ public class GameActivity extends AppCompatActivity {
         }
 
         ImageView powerUpView = new ImageView(this);
-        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110,110);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110, 110);
         powerUpView.setLayoutParams(params);
 
         GradientDrawable glowBackground = new GradientDrawable();
@@ -2094,48 +2149,17 @@ public class GameActivity extends AppCompatActivity {
             if (isGameOver) {
                 return;
             }
+            float pw = powerUpView.getWidth() > 0 ? powerUpView.getWidth() : 110f;
+            float ph = powerUpView.getHeight() > 0 ? powerUpView.getHeight() : 110f;
+            collectPowerUp(powerUp, powerUp.x + pw / 2f, powerUp.y + ph / 2f);
+        });
+        // Pulsierende Zoom-In / Zoom-Out Animation auf das Power-Up anwenden
+        Background3DHelper.applyGlowPulseAnimation(powerUpView);
 
-            // Exakte Position im Haupt-Layout berechnen
-            float splashX = gamePlayArea.getX() + powerUpView.getX() + (powerUpView.getWidth() / 2f);
-            float splashY = gamePlayArea.getY() + powerUpView.getY() + (powerUpView.getHeight() / 2f);
-            int splashColor = type.isDebuff() ? Color.parseColor("#7C4DFF") : Color.parseColor("#FFD700");
-            showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
-
-            // Aktivierungs-Sound direkt beim Antippen abspielen
-            if (type == PowerUpType.MAGNET) {
-                playSound(soundMagnetActivate);
-            } else if (type == PowerUpType.BOMB) {
-                playSound(soundBombActivate);
-            } else if (type == PowerUpType.BLACK_HOLE) {
-                playSound(soundBlackHoleActivate);
-            } else if (type == PowerUpType.CHAIN_LIGHTNING) {
-                playSound(soundChainLightningActivate);
-            } else if (type == PowerUpType.FREEZE) {
-                playSound(soundFreezeActivate);
-            } else if (type == PowerUpType.MYSTERY) {
-                playSound(soundMysteryPowerUp);
-            } else if (type.isDebuff()) {
-                playSound(soundDebuff);
-            } else {
-                playSound(soundPowerUp);
-            }
-
-            activePowerUps.remove(powerUp);
-            if (powerUp.debugArrowView != null) {
-                gamePlayArea.removeView(powerUp.debugArrowView);
-            }
-            gamePlayArea.removeView(powerUpView);
-
-            activatePowerUp(powerUp.type, splashX, splashY);
-    });
-    // Pulsierende Zoom-In / Zoom-Out Animation auf das Power-Up anwenden
-    Background3DHelper.applyGlowPulseAnimation(powerUpView);
-
-    gamePlayArea.addView(powerUpView);
-    activePowerUps.add(powerUp);
-    attachManualDragListener(powerUpView, powerUp);
+        gamePlayArea.addView(powerUpView);
+        activePowerUps.add(powerUp);
+        attachManualDragListener(powerUpView, powerUp);
     }
-
 
 
     private View effectBorderView;
@@ -2444,17 +2468,7 @@ public class GameActivity extends AppCompatActivity {
 
                     m.hp -= 10;
                     if (m.hp <= 0) {
-                        if (m.isBoss) {
-                            onBossDefeated(m.pointsReward > 0 ? m.pointsReward : 15);
-                        } else if (m.isPanzer) {
-                            onPanzerMueckeCaught();
-                        } else if (m.isZigZag) {
-                            onZigzagMueckeCaught();
-                        } else if (m.goldenVariant > 0) {
-                            onGoldenMueckeCaught(m.goldenVariant);
-                        } else {
-                            onMueckeCaught();
-                        }
+                        handleMosquitoElimination(m);
 
                         animateCatchAndRemove(m.view, () -> {
                             if (m.debugArrowView != null && gamePlayArea != null) {
@@ -2533,7 +2547,8 @@ public class GameActivity extends AppCompatActivity {
 
     private void spawnMueckeFromBoss(MueckeData boss) {
         if (isBlitzMode && isBlitzCountdownRunning) return;
-        if (gamePlayArea == null || isGameOver || boss == null || isFreezeActive || isBlackHoleActive) return;
+        if (gamePlayArea == null || isGameOver || boss == null || isFreezeActive || isBlackHoleActive)
+            return;
 
         ImageView insektView = new ImageView(this);
         //Etwas kleinere "Baby-Mücken" (80x80 statt 100x100)
@@ -2562,11 +2577,9 @@ public class GameActivity extends AppCompatActivity {
             if (isGameOver) {
                 return;
             }
-            if (gamePlayArea != null) {
-                gamePlayArea.removeView(insektView);
-            }
-            activeMosquitos.remove(data);
-            onMueckeCaught();
+            float w = insektView.getWidth() > 0 ? insektView.getWidth() : 80f;
+            float h = insektView.getHeight() > 0 ? insektView.getHeight() : 80f;
+            catchMosquitoOrAnt(data, data.x + w / 2f, data.y + h / 2f);
         });
 
         gamePlayArea.addView(insektView);
@@ -2619,19 +2632,9 @@ public class GameActivity extends AppCompatActivity {
 
         bossView.setOnClickListener(v -> {
             if (isGameOver) return;
-
-            bossData.hp--; // Einen Treffer abziehen
-
-            if (bossData.hp <= 0) {
-                // Königin wurde 10 Mal getroffen und ist besiegt!
-                gamePlayArea.removeView(bossView);
-                activeMosquitos.remove(bossData);
-                onBossDefeated(bossData.pointsReward);
-            } else {
-                // Treffer-Feedback
-                showToast("Königin getroffen! Noch " + bossData.hp + " HP",
-                        "Queen hit! " + bossData.hp + " HP remaining");
-            }
+            float w = bossView.getWidth() > 0 ? bossView.getWidth() : 220f;
+            float h = bossView.getHeight() > 0 ? bossView.getHeight() : 220f;
+            catchMosquitoOrAnt(bossData, bossData.x + w / 2f, bossData.y + h / 2f);
         });
 
         gamePlayArea.addView(bossView);
@@ -2710,31 +2713,14 @@ public class GameActivity extends AppCompatActivity {
         };
         boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
         String bossTitle = (isEn ? mutationTitlesEn : mutationTitlesDe)[random.nextInt(mutationTitlesDe.length)];
+        bossData.isMutatedBoss = true;
+        bossData.bossTitle = bossTitle;
 
         bossView.setOnClickListener(v -> {
             if (isGameOver) return;
-
-            boolean isCritHit = checkIsCrit();
-            int damage = isCritHit ? 2 : 1;
-            bossData.hp -= damage;
-
-            if (bossData.hp <= 0) {
-                runMutatedBosses++;
-                incrementStat("total_mutated_bosses_defeated");
-
-                gamePlayArea.removeView(bossView);
-                activeMosquitos.remove(bossData);
-                onBossDefeated(bossData.pointsReward, isCritHit);
-            } else {
-                if (isCritHit) {
-                    showToast("💥 KRITISCHER TREFFER! " + bossTitle + " -2 HP (" + Math.max(0, bossData.hp) + " HP übrig)",
-                            "💥 CRITICAL HIT! " + bossTitle + " -2 HP (" + Math.max(0, bossData.hp) + " HP left)");
-                    triggerVibration(120);
-                } else {
-                    showToast(bossTitle + "! Noch " + bossData.hp + " HP",
-                            bossTitle + "! " + bossData.hp + " HP remaining");
-                }
-            }
+            float w = bossView.getWidth() > 0 ? bossView.getWidth() : randomSize;
+            float h = bossView.getHeight() > 0 ? bossView.getHeight() : randomSize;
+            catchMosquitoOrAnt(bossData, bossData.x + w / 2f, bossData.y + h / 2f);
         });
 
         gamePlayArea.addView(bossView);
@@ -2784,6 +2770,12 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void onGoldenMueckeCaught(int variant, boolean isCrit) {
+        float x = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f;
+        float y = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f;
+        onGoldenMueckeCaught(variant, isCrit, x, y);
+    }
+
+    private void onGoldenMueckeCaught(int variant, boolean isCrit, float localX, float localY) {
         runGolden++;
         incrementStat("total_golden_caught");
         if (goldenMueckeStreamId != 0 && soundPool != null) {
@@ -2810,7 +2802,7 @@ public class GameActivity extends AppCompatActivity {
             msgEn = "Golden Mosquito! +3 points!";
         }
 
-        addScore(calculatePoints(points), gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
+        addScore(calculatePoints(points), localX, localY, isCrit);
 
         if (isCrit) {
             msgDe = "💥 CRIT! " + msgDe;
@@ -2830,6 +2822,12 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void onZigzagMueckeCaught(boolean isCrit) {
+        float x = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f;
+        float y = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f;
+        onZigzagMueckeCaught(isCrit, x, y);
+    }
+
+    private void onZigzagMueckeCaught(boolean isCrit, float localX, float localY) {
         runZigzag++;
         incrementStat("total_zigzag_caught");
         if (isCrit) {
@@ -2837,7 +2835,7 @@ public class GameActivity extends AppCompatActivity {
         } else {
             playSound(soundPopMuecke);
         }
-        addScore(calculatePoints(2), gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
+        addScore(calculatePoints(2), localX, localY, isCrit);
 
         String msgDe = isCrit ? "💥 CRIT! Zickzack-Mücke! +4 Punkte!" : "Zickzack-Mücke besiegt! +2 Punkte!";
         String msgEn = isCrit ? "💥 CRIT! Zigzag mosquito! +4 points!" : "Zigzag mosquito defeated! +2 points!";
@@ -2855,6 +2853,12 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void onPanzerMueckeCaught(boolean isCrit) {
+        float x = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f;
+        float y = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f;
+        onPanzerMueckeCaught(isCrit, x, y);
+    }
+
+    private void onPanzerMueckeCaught(boolean isCrit, float localX, float localY) {
         runPanzer++;
         incrementStat("total_panzer_caught");
         if (isCrit) {
@@ -2865,7 +2869,7 @@ public class GameActivity extends AppCompatActivity {
 
         triggerImpactEffect();
 
-        addScore(calculatePoints(2), gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f, gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f, isCrit);
+        addScore(calculatePoints(2), localX, localY, isCrit);
 
         String msgDe = isCrit ? "💥 CRIT! Panzer geknackt! +4 Punkte!" : "Panzer geknackt! +2 Punkte!";
         String msgEn = isCrit ? "💥 CRIT! Armor cracked! +4 points!" : "Armor cracked! +2 points!";
@@ -2883,6 +2887,12 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void onMueckeCaught(boolean isCrit) {
+        float splashX = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f;
+        float splashY = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f;
+        onMueckeCaught(isCrit, splashX, splashY);
+    }
+
+    private void onMueckeCaught(boolean isCrit, float localX, float localY) {
         runMosquitos++;
         incrementStat("total_mosquitos_caught");
         if (isCrit) {
@@ -2891,10 +2901,7 @@ public class GameActivity extends AppCompatActivity {
             playSound(soundPopMuecke);
         }
 
-        float splashX = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f;
-        float splashY = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f;
-
-        addScore(calculatePoints(1), splashX, splashY, isCrit);
+        addScore(calculatePoints(1), localX, localY, isCrit);
 
         if (isCrit) {
             showToast("💥 CRIT! Mücke erwischt! +2 Punkte!", "💥 CRIT! Mosquito caught! +2 points!");
@@ -2904,6 +2911,40 @@ public class GameActivity extends AppCompatActivity {
             triggerLevelUp();
         } else if (!isDebugSandbox) {
             spawnMuecke();
+        }
+    }
+
+    private void handleMosquitoElimination(MueckeData m) {
+        handleMosquitoElimination(m, false);
+    }
+
+    private void handleMosquitoElimination(MueckeData m, boolean isCritHit) {
+        if (m == null || m.view == null) return;
+        float w = m.view.getWidth() > 0 ? m.view.getWidth() : 100f;
+        float h = m.view.getHeight() > 0 ? m.view.getHeight() : 100f;
+        float localX = m.x + w / 2f;
+        float localY = m.y + h / 2f;
+        if (m.isRainbow) {
+            float splashX = gamePlayArea.getX() + localX;
+            float splashY = gamePlayArea.getY() + localY;
+            showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
+            playSound(soundGoldenMuecke);
+            showToast("🌈 REGENBOGEN-MÜCKE ERWISCHT! +500 Pkt!", "🌈 RAINBOW MOSQUITO HIT! +500 pts!");
+            showRainbowScorePopup(localX, localY, 500);
+            currentScore += 500;
+            totalRunScore += 500;
+            updateScoreDisplay();
+            checkNewHighscoreLive();
+        } else if (m.isBoss) {
+            onBossDefeated(m.pointsReward > 0 ? m.pointsReward : 15, isCritHit);
+        } else if (m.isPanzer) {
+            onPanzerMueckeCaught(isCritHit, localX, localY);
+        } else if (m.isZigZag) {
+            onZigzagMueckeCaught(isCritHit, localX, localY);
+        } else if (m.goldenVariant > 0) {
+            onGoldenMueckeCaught(m.goldenVariant, isCritHit, localX, localY);
+        } else {
+            onMueckeCaught(isCritHit, localX, localY);
         }
     }
 
@@ -2921,6 +2962,9 @@ public class GameActivity extends AppCompatActivity {
         // Combo bei Ameisen-Klick sofort auf 0 zurücksetzen
         comboCount = 0;
         lastCatchTimeMs = 0;
+        lastHyperComboTierReached = 0;
+        hideHyperBorderEffect();
+        stopRainbowAnimation();
         if (tvComboCount != null) {
             tvComboCount.setText("Combo: 0");
         }
@@ -3229,7 +3273,7 @@ public class GameActivity extends AppCompatActivity {
 
         // Highscore für den neuen Spiellauf neu einlesen & Rekord-Flag zurücksetzen
         SharedPreferences prefsRestart = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
-        String restartScoreKey = isBlitzMode ? "highscore_blitz" : (isEndlessMode ? "highscore_endless" : "highscore");
+        String restartScoreKey = (isEndlessMode && isSwipeMode) ? "highscore_endless_swipe" : ((isBlitzMode && isSwipeMode) ? "highscore_swipe" : (isSwipeMode ? "highscore_normal_swipe" : (isBlitzMode ? "highscore_blitz" : (isEndlessMode ? "highscore_endless" : "highscore"))));
         currentPersonalBest = prefsRestart.getInt(restartScoreKey, 0);
         hasTriggeredNewHighscore = false;
 
@@ -3277,6 +3321,10 @@ public class GameActivity extends AppCompatActivity {
             baseSpeed = 6.0f;
             targetScore = 10;
             maxMosquitos = 3;
+        }
+
+        if (!isBlitzMode && !isEndlessMode && isSwipeMode) {
+            maxMosquitos += 2;
         }
 
         lastFrameTimeNanos = 0;
@@ -3344,6 +3392,29 @@ public class GameActivity extends AppCompatActivity {
         comboVolumeFactor = prefs.getInt("vol_combos", 100) / 100.0f;
     }
 
+    private void applyBackgroundEffectSetting() {
+        View bgRed = findViewById(R.id.bg_red);
+        View bgCyan = findViewById(R.id.bg_cyan);
+        if (bgRed == null || bgCyan == null) {
+            return;
+        }
+
+        boolean enabled = getSharedPreferences("SettingsPrefs", MODE_PRIVATE)
+                .getBoolean("background_effect_enabled", true);
+        if (enabled) {
+            boolean redRunning = bgRed.getTag() instanceof AnimatorSet
+                    && ((AnimatorSet) bgRed.getTag()).isRunning();
+            boolean cyanRunning = bgCyan.getTag() instanceof AnimatorSet
+                    && ((AnimatorSet) bgCyan.getTag()).isRunning();
+            if (!redRunning || !cyanRunning) {
+                Background3DHelper.startPrismChromaticAberration(bgRed, bgCyan);
+            }
+        } else {
+            Background3DHelper.stopSwayAnimation(bgRed);
+            Background3DHelper.stopSwayAnimation(bgCyan);
+        }
+    }
+
     private void applyFpsSettings() {
         SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
         int targetFps = prefs.getInt("target_fps", 60);
@@ -3357,31 +3428,31 @@ public class GameActivity extends AppCompatActivity {
         Display display = getWindowManager().getDefaultDisplay();
         if (display != null) {
             Display.Mode[] supportedModes = display.getSupportedModes();
-                int bestModeId = 0;
+            int bestModeId = 0;
 
-                // Exakter Treffer der Bildwiederholdrate (z.B. 120Hz)
+            // Exakter Treffer der Bildwiederholdrate (z.B. 120Hz)
+            for (Display.Mode mode : supportedModes) {
+                if (Math.abs(mode.getRefreshRate() - targetFps) < 1.0f) {
+                    bestModeId = mode.getModeId();
+                    break;
+                }
+            }
+
+            // Nächstgelegender Modus, falls exakter Treffer nicht existiert
+            if (bestModeId == 0) {
+                float smallestDiff = Float.MAX_VALUE;
                 for (Display.Mode mode : supportedModes) {
-                    if (Math.abs(mode.getRefreshRate() - targetFps) < 1.0f) {
+                    float diff = Math.abs(mode.getRefreshRate() - targetFps);
+                    if (diff < smallestDiff) {
+                        smallestDiff = diff;
                         bestModeId = mode.getModeId();
-                        break;
                     }
                 }
+            }
 
-                // Nächstgelegender Modus, falls exakter Treffer nicht existiert
-                if (bestModeId == 0) {
-                    float smallestDiff = Float.MAX_VALUE;
-                    for (Display.Mode mode : supportedModes) {
-                        float diff = Math.abs(mode.getRefreshRate() - targetFps);
-                        if (diff < smallestDiff) {
-                            smallestDiff = diff;
-                            bestModeId = mode.getModeId();
-                        }
-                    }
-                }
-
-                if (bestModeId != 0) {
-                    params.preferredDisplayModeId = bestModeId;
-                }
+            if (bestModeId != 0) {
+                params.preferredDisplayModeId = bestModeId;
+            }
         }
         getWindow().setAttributes(params);
     }
@@ -3485,35 +3556,36 @@ public class GameActivity extends AppCompatActivity {
                 Choreographer.getInstance().postFrameCallback(frameCallback);
             };
 
-                // Wenn im Sandbox-Modus direkt fortsetzen ohne Countdown
-                if (isDebugSandbox) {
-                    resumeAction.run();
-                } else {
-                    startCountdownAndRun(resumeAction);
-                }
+            // Wenn im Sandbox-Modus direkt fortsetzen ohne Countdown
+            if (isDebugSandbox) {
+                resumeAction.run();
+            } else {
+                startCountdownAndRun(resumeAction);
+            }
 
-                if (hugDebugMusicPlayer != null) {
-                    boolean showDebugHud = isDebugSandbox;
-                    hugDebugMusicPlayer.setVisibility(showDebugHud ? View.VISIBLE : View.GONE);
-                }
+            if (hugDebugMusicPlayer != null) {
+                boolean showDebugHud = isDebugSandbox;
+                hugDebugMusicPlayer.setVisibility(showDebugHud ? View.VISIBLE : View.GONE);
+            }
 
-                applyFpsSettings();
-                startTimer();
+            applyFpsSettings();
+            startTimer();
 
-                // Auch alle aktiven Test-Musiken aus dem Debug-Menü fortsetzen
-                if (testMenuPlayer != null && !testMenuPlayer.isPlaying() && musicVolume > 0f) {
-                    testMenuPlayer.start();
-                }
-                if (testNormalPlayer != null && !testNormalPlayer.isPlaying() && musicVolume > 0f) {
-                    testNormalPlayer.start();
-                }
-                if (testBlitzPlayer != null && !testBlitzPlayer.isPlaying() && musicVolume > 0f) {
-                    testBlitzPlayer.start();
-                }
-                if (testEndlessPlayer != null && !testEndlessPlayer.isPlaying() && musicVolume > 0f) {
-                    testEndlessPlayer.start();
-                }
-        };
+            // Auch alle aktiven Test-Musiken aus dem Debug-Menü fortsetzen
+            if (testMenuPlayer != null && !testMenuPlayer.isPlaying() && musicVolume > 0f) {
+                testMenuPlayer.start();
+            }
+            if (testNormalPlayer != null && !testNormalPlayer.isPlaying() && musicVolume > 0f) {
+                testNormalPlayer.start();
+            }
+            if (testBlitzPlayer != null && !testBlitzPlayer.isPlaying() && musicVolume > 0f) {
+                testBlitzPlayer.start();
+            }
+            if (testEndlessPlayer != null && !testEndlessPlayer.isPlaying() && musicVolume > 0f) {
+                testEndlessPlayer.start();
+            }
+        }
+        ;
     }
 
     private void spawnSpecificInsect(int insectType) {
@@ -3852,13 +3924,13 @@ public class GameActivity extends AppCompatActivity {
                     textWidth = 300; // Fallback
                 }
                 int[] colors = {
-                    Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN,
-                    Color.BLUE, Color.MAGENTA, Color.RED
+                        Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN,
+                        Color.BLUE, Color.MAGENTA, Color.RED
                 };
                 LinearGradient shader = new LinearGradient(
-                    0, 0, gradientWidth, 0,
-                    colors, null,
-                    Shader.TileMode.REPEAT
+                        0, 0, gradientWidth, 0,
+                        colors, null,
+                        Shader.TileMode.REPEAT
                 );
                 shaderMatrix.setTranslate(translate, 0);
                 shader.setLocalMatrix(shaderMatrix);
@@ -3904,8 +3976,16 @@ public class GameActivity extends AppCompatActivity {
         class OptionItem {
             String text;
             int originalIndex;
-            OptionItem(String t, int i) { text = t; originalIndex = i; }
-            @Override public String toString() { return text; }
+
+            OptionItem(String t, int i) {
+                text = t;
+                originalIndex = i;
+            }
+
+            @Override
+            public String toString() {
+                return text;
+            }
         }
 
         List<OptionItem> allItems = new ArrayList<>();
@@ -3918,8 +3998,12 @@ public class GameActivity extends AppCompatActivity {
 
         // Echtzeit-Suche via TextWatcher
         searchBar.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
                 String query = s.toString().toLowerCase(java.util.Locale.ROOT);
                 List<OptionItem> filtered = new ArrayList<>();
                 for (OptionItem item : allItems) {
@@ -3931,7 +4015,10 @@ public class GameActivity extends AppCompatActivity {
                 adapter.addAll(filtered);
                 adapter.notifyDataSetChanged();
             }
-            @Override public void afterTextChanged(android.text.Editable s) {}
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+            }
         });
 
         AlertDialog debugDialog = new AlertDialog.Builder(this)
@@ -4127,7 +4214,8 @@ public class GameActivity extends AppCompatActivity {
                     isManualDragDebugEnabled = !isManualDragDebugEnabled;
                     if (isManualDragDebugEnabled) {
                         for (MueckeData m : activeMosquitos) {
-                            m.vx = 0f; m.vy = 0f;
+                            m.vx = 0f;
+                            m.vy = 0f;
                         }
                     }
                     showToast("Debug: Manuelles Verschieben & Stillstand " + (isManualDragDebugEnabled ? "AKTIVIERT" : "DEAKTIVIERT"),
@@ -4234,7 +4322,7 @@ public class GameActivity extends AppCompatActivity {
                     }
                     break;
                 case 58: // +10 Ameisenhits
-                    currentLevelAntHits+= 10;
+                    currentLevelAntHits += 10;
                     updateAntsCounterDisplay(); // Aktualisiert den TextView im HUD
                     showToast("Debug: +10 Ameisenhits (" + currentLevelAntHits + ")", "Debug: +10 ant hits (" + currentLevelAntHits + ")");
                     int maxAnts10 = Math.max(5, 22 - currentLevelNum);
@@ -4358,7 +4446,7 @@ public class GameActivity extends AppCompatActivity {
                 case 80: // 100% Crit Test Umschalten
                     isDebugForceCrit = !isDebugForceCrit;
                     showToast("💥 100% Kritische Treffer: " + (isDebugForceCrit ? "EINGESCHALTET" : "AUSGESCHALTET"),
-                              "💥 100% Critical Hits: " + (isDebugForceCrit ? "ENABLED" : "DISABLED"));
+                            "💥 100% Critical Hits: " + (isDebugForceCrit ? "ENABLED" : "DISABLED"));
                     break;
                 case 81: // Test: kritischer Treffer Sound
                     playDebugSound(soundCriticalHit);
@@ -4699,14 +4787,18 @@ public class GameActivity extends AppCompatActivity {
                         float baseInterval = isBlitzMode ? 200f : 500f;
                         float factor = 1.0f;
                         switch (which) {
-                            case 1: factor = 1.0f; // 1x
-                            break;
-                            case 2: factor = 0.5f; // 2x
-                            break;
-                            case 3: factor = 0.2f; // 5x
-                            break;
-                            case 4: factor = 0.1f; // 10x
-                            break;
+                            case 1:
+                                factor = 1.0f; // 1x
+                                break;
+                            case 2:
+                                factor = 0.5f; // 2x
+                                break;
+                            case 3:
+                                factor = 0.2f; // 5x
+                                break;
+                            case 4:
+                                factor = 0.1f; // 10x
+                                break;
                         }
                         PowerUpSpawnManager.getInstance().setSpawnIntervalTicks(baseInterval * factor);
                         showToast("Debug: Power-Up Spawnrate angepasst!", "Debug: Power-up spawn rate adjusted!");
@@ -4807,13 +4899,13 @@ public class GameActivity extends AppCompatActivity {
             tvCombo.setLayerType(View.LAYER_TYPE_HARDWARE, null);
             float gradientWidth = 400f;
             int[] colors = {
-                Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN,
-                Color.BLUE, Color.MAGENTA, Color.RED
+                    Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN,
+                    Color.BLUE, Color.MAGENTA, Color.RED
             };
             LinearGradient shader = new LinearGradient(
-                0, 0, gradientWidth, 0,
-                colors, null,
-                Shader.TileMode.REPEAT
+                    0, 0, gradientWidth, 0,
+                    colors, null,
+                    Shader.TileMode.REPEAT
             );
             tvCombo.getPaint().setShader(shader);
 
@@ -4867,7 +4959,7 @@ public class GameActivity extends AppCompatActivity {
         tvPop.setText("\uD83C\uDF08 +" + points + "!");
         tvPop.setTextSize(40f); // Doppelt so groß wie normale Mücken (40sp statt 20sp)
         tvPop.setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD);
-        tvPop.setShadowLayer(8f,3f,3f,Color.BLACK); // Markante dunkle Kontur / Schlagschatten
+        tvPop.setShadowLayer(8f, 3f, 3f, Color.BLACK); // Markante dunkle Kontur / Schlagschatten
         tvPop.setClickable(false);
         tvPop.setEnabled(false);
 
@@ -4880,7 +4972,7 @@ public class GameActivity extends AppCompatActivity {
         tvPop.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         float gradientWidth = 400f;
         int[] rainbowColors = {Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED};
-        LinearGradient shader = new LinearGradient(0,0,gradientWidth,0,rainbowColors,null,Shader.TileMode.REPEAT);
+        LinearGradient shader = new LinearGradient(0, 0, gradientWidth, 0, rainbowColors, null, Shader.TileMode.REPEAT);
         tvPop.getPaint().setShader(shader);
 
         gamePlayArea.addView(tvPop);
@@ -4908,7 +5000,7 @@ public class GameActivity extends AppCompatActivity {
                 .start();
 
         // Zusätzliche visuelle Sternen-Funken an der Klickstelle
-        spawnHyperSparkParticles(x,y,4.0f);
+        spawnHyperSparkParticles(x, y, 4.0f);
     }
 
     private void applyAtrributesForLevel(int targetLevel) {
@@ -4935,6 +5027,9 @@ public class GameActivity extends AppCompatActivity {
             maxMosquitos += inc;
             float speedFactor = 1.02f;
             baseSpeed *= speedFactor;
+        }
+        if (!isBlitzMode && !isEndlessMode && isSwipeMode) {
+            maxMosquitos += 2;
         }
     }
 
@@ -5698,7 +5793,8 @@ public class GameActivity extends AppCompatActivity {
             for (String part : parts) {
                 try {
                     highscores.add(Integer.parseInt(part.trim()));
-                } catch (NumberFormatException ignored) {}
+                } catch (NumberFormatException ignored) {
+                }
             }
         } else {
             // Migration: Falls noch keine Liste existiert, alten Einzel-Highscore übernehmen (z. B. 50 Pkt.)
@@ -5930,9 +6026,93 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    private void startMultiplierEnergyPulse() {
+        if (multiplierEnergyAnimator != null && multiplierEnergyAnimator.isRunning()) {
+            return;
+        }
+
+        multiplierEnergyAnimator = ValueAnimator.ofFloat(0f, 1f);
+        multiplierEnergyAnimator.setDuration(1200); // 1.2 Sekunden pro Puls-Zyklus
+        multiplierEnergyAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        multiplierEnergyAnimator.setRepeatMode(ValueAnimator.REVERSE);
+        multiplierEnergyAnimator.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        multiplierEnergyAnimator.addUpdateListener(animation -> {
+            if (multiplierManager == null || multiplierManager.getTier() <= 1) {
+                return;
+            }
+            float t = (float) animation.getAnimatedValue();
+            int tier = multiplierManager.getTier();
+            boolean isOver = multiplierManager.isOvercharging();
+
+            // Stufenabhängige Intensität (mehr Skalierung & Mikro-Vibration bei hohen Stufen)
+            float maxScale = 1.01f + (tier * 0.005f); // bis 1.06f bei x10
+            if (isOver) {
+                maxScale = 1.06f;
+            }
+            float scale = 1.0f + (maxScale - 1.0f) * t;
+
+            if (containerMultiplierDisplay != null && (tvMultiplierDisplay == null || tvMultiplierDisplay.animate().getDuration() <= 0)) {
+                containerMultiplierDisplay.setScaleX(scale);
+                containerMultiplierDisplay.setScaleY(scale);
+
+                // Subtiles Mikro-Vibrieren (1dp - 2dp)
+                float maxJitter = tier >= 8 ? 2.0f : 1.0f;
+                float jX = (random.nextFloat() - 0.5f) * maxJitter;
+                float jY = (random.nextFloat() - 0.5f) * maxJitter;
+                containerMultiplierDisplay.setTranslationX(jX);
+                containerMultiplierDisplay.setTranslationY(jY);
+            }
+
+            // Dynamischer Leuchtschein (setShadowLayer) auf der TextView
+            if (tvMultiplierDisplay != null) {
+                int glowColor;
+                if (isOver) {
+                    float[] hsv = new float[]{(System.currentTimeMillis() % 1500) * (360f / 1500f), 1f, 1f};
+                    glowColor = Color.HSVToColor(hsv);
+                } else if (tier >= 8) {
+                    glowColor = Color.parseColor("#FFD700"); // Gold
+                } else if (tier >= 5) {
+                    glowColor = Color.parseColor("#FF9800"); // Orange
+                } else {
+                    glowColor = Color.parseColor("#00E5FF"); // Cyan
+                }
+                float shadowRadius = 4f + (t * 6f); // 4px bis 10px pulsierender Glow
+                tvMultiplierDisplay.setShadowLayer(shadowRadius, 2f, 2f, glowColor);
+            }
+        });
+        multiplierEnergyAnimator.start();
+    }
+
+    private void stopMultiplierEnergyPulse() {
+        if (multiplierEnergyAnimator != null) {
+            multiplierEnergyAnimator.cancel();
+            multiplierEnergyAnimator = null;
+        }
+        if (containerMultiplierDisplay != null) {
+            containerMultiplierDisplay.setScaleX(1.0f);
+            containerMultiplierDisplay.setScaleY(1.0f);
+            containerMultiplierDisplay.setTranslationX(0f);
+            containerMultiplierDisplay.setTranslationY(0f);
+        }
+        if (tvMultiplierDisplay != null) {
+            tvMultiplierDisplay.setShadowLayer(3f, 1f, 1f, Color.BLACK);
+        }
+    }
+
     private void updateMultiplierHud() {
         if (tvMultiplierDisplay != null && progressMultiplier != null) {
             tvMultiplierDisplay.setText("x" + multiplierManager.getTier());
+
+            if (multiplierLightningDrawable != null) {
+                multiplierLightningDrawable.setMultiplierState(multiplierManager.getTier(), multiplierManager.isOvercharging());
+            }
+
+            int tier = multiplierManager.getTier();
+            if (tier >= 2) {
+                startMultiplierEnergyPulse();
+            } else {
+                stopMultiplierEnergyPulse();
+            }
 
             if (multiplierManager.getTier() >= 10 && multiplierManager.isOvercharging()) {
                 progressMultiplier.setMax(10); // 10 Fänge für Überladung in Phase 2
@@ -5986,8 +6166,8 @@ public class GameActivity extends AppCompatActivity {
             spark.setElevation(250f);
             mainLayout.addView(spark);
 
-            spark.setX(startX);
-            spark.setY(startY);
+            spark.setX((gamePlayArea != null ? gamePlayArea.getX() : 0f) + startX);
+            spark.setY((gamePlayArea != null ? gamePlayArea.getY() : 0f) + startY);
 
             int[] hudLoc = new int[2];
             if (progressMultiplier != null) {
@@ -6028,7 +6208,7 @@ public class GameActivity extends AppCompatActivity {
         }
 
         ImageView rainbowView = new ImageView(this);
-        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110,110);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(110, 110);
         rainbowView.setLayoutParams(params);
         rainbowView.setImageResource(R.drawable.muecke);
 
@@ -6046,6 +6226,7 @@ public class GameActivity extends AppCompatActivity {
         data.y = startY;
         data.maxLifeTicks = 450; // 7,5 Sekunden Lebensdauer
         data.angleOffset = 90f; // Exakt wie bei normalen Mücken, Panzer, Zickzack & Gold Mücken!
+        data.isRainbow = true;
 
         float angle = random.nextFloat() * 2 * (float) Math.PI;
         data.vx = (float) Math.cos(angle) * (baseSpeed * 1.4f);
@@ -6064,6 +6245,7 @@ public class GameActivity extends AppCompatActivity {
             rainbowView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
         });
         colorAnim.start();
+        data.colorAnimator = colorAnim;
 
         Background3DHelper.applyGlowPulseAnimation(rainbowView);
 
@@ -6071,26 +6253,9 @@ public class GameActivity extends AppCompatActivity {
             if (isGameOver) {
                 return;
             }
-            colorAnim.cancel();
-
-            float splashX = gamePlayArea.getX() + rainbowView.getX() + (rainbowView.getWidth() / 2f);
-            float splashY = gamePlayArea.getY() + rainbowView.getY() + (rainbowView.getHeight() / 2f);
-            showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
-
-            playSound(soundGoldenMuecke); // Edler Sound beim Fang
-            showToast("\uD83C\uDF08 REGENBOGEN-MÜCKE GEFANGEN! +500 Punkte!", "\uD83C\uDF08 RAINBOW MOSQUITO CAUGHT! +500 points!");
-
-            // Aufrufen des großen Regenbogen-Punkte-Popups direkt an der Trefferposition
-            showRainbowScorePopup(splashX, splashY, 500);
-
-            activeMosquitos.remove(data);
-            animateCatchAndRemove(rainbowView, () -> {
-                // Exakt 500 Bonuspunkte direkt vergeben (ohne erneute x10 Multiplikationen)
-                currentScore += 500;
-                totalRunScore += 500;
-                updateScoreDisplay();
-                checkNewHighscoreLive();
-            });
+            float w = rainbowView.getWidth() > 0 ? rainbowView.getWidth() : 110f;
+            float h = rainbowView.getHeight() > 0 ? rainbowView.getHeight() : 110f;
+            catchMosquitoOrAnt(data, data.x + w / 2f, data.y + h / 2f);
         });
 
         gamePlayArea.addView(rainbowView);
@@ -6099,7 +6264,7 @@ public class GameActivity extends AppCompatActivity {
 
     // Goldene Fade-In / Fade-Out Animation für den Fortschrittsbalken ab 75%
     private void updateProgressLevelGoldenPulse() {
-        if (progressLevel == null ||targetScore <= 0) {
+        if (progressLevel == null || targetScore <= 0) {
             return;
         }
         int percent = (int) Math.min(100, (currentScore * 100L) / targetScore);
@@ -6307,17 +6472,7 @@ public class GameActivity extends AppCompatActivity {
 
                     m.hp -= 1;
                     if (m.hp <= 0) {
-                        if (m.isBoss) {
-                            onBossDefeated(m.pointsReward > 0 ? m.pointsReward : 15, isCritHit);
-                        } else if (m.isPanzer) {
-                            onPanzerMueckeCaught(isCritHit);
-                        } else if (m.isZigZag) {
-                            onZigzagMueckeCaught(isCritHit);
-                        } else if (m.goldenVariant > 0) {
-                            onGoldenMueckeCaught(m.goldenVariant, isCritHit);
-                        } else {
-                            onMueckeCaught(isCritHit);
-                        }
+                        handleMosquitoElimination(m, isCritHit);
 
                         animateCatchAndRemove(m.view, () -> {
                             if (m.debugArrowView != null && gamePlayArea != null) {
@@ -6482,8 +6637,8 @@ public class GameActivity extends AppCompatActivity {
             sparkCorePaint.setAlpha(baseAlpha);
 
             // Funken-Leuchten (Cyan Außenkreis & Weißer Innenkern)
-            canvas.drawCircle(x,y,sparkRadiusPx * 1.6f, sparkGlowPaint);
-            canvas.drawCircle(x,y, sparkRadiusPx * 0.8f, sparkCorePaint);
+            canvas.drawCircle(x, y, sparkRadiusPx * 1.6f, sparkGlowPaint);
+            canvas.drawCircle(x, y, sparkRadiusPx * 0.8f, sparkCorePaint);
 
             // Kurze elektrische Treffer-Funkenstrahlen (3-4 Mini-Spikes)
             int numSparks = 3 + rand.nextInt(2);
@@ -6494,7 +6649,7 @@ public class GameActivity extends AppCompatActivity {
                 float ey = y + (float) Math.sin(angle) * sparkLen;
 
                 innerCorePaint.setAlpha((int) (baseAlpha * 0.9f));
-                canvas.drawLine(x,y,ex,ey,innerCorePaint);
+                canvas.drawLine(x, y, ex, ey, innerCorePaint);
             }
         }
     }
@@ -6565,7 +6720,7 @@ public class GameActivity extends AppCompatActivity {
             } else if (comboCount >= 30 && lastHyperComboTierReached < 2) {
                 lastHyperComboTierReached = 2;
                 playComboSound(soundHyperCombo2);
-            } else if (comboCount >= 10 && lastHyperComboTierReached < 1){
+            } else if (comboCount >= 10 && lastHyperComboTierReached < 1) {
                 lastHyperComboTierReached = 1;
                 playComboSound(soundHyperCombo1);
             }
@@ -6621,9 +6776,10 @@ public class GameActivity extends AppCompatActivity {
 
         if (isEndlessMode) {
             SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
-            int currentMaxEndless = stats.getInt("total_endless_points", 0);
+            String endlessStatKey = isSwipeMode ? "total_endless_swipe_points" : "total_endless_points";
+            int currentMaxEndless = stats.getInt(endlessStatKey, 0);
             if (totalRunScore > currentMaxEndless) {
-                stats.edit().putInt("total_endless_points", totalRunScore).apply();
+                stats.edit().putInt(endlessStatKey, totalRunScore).apply();
             }
         }
 
@@ -6744,13 +6900,13 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void showAchievementPopup(String achievementTitle, String description) {
-        if (mainLayout == null ||isGameOver) {
+        if (mainLayout == null || isGameOver) {
             return;
         }
 
         LinearLayout banner = new LinearLayout(this);
         banner.setOrientation(LinearLayout.VERTICAL);
-        banner.setPadding(32,24,32,24);
+        banner.setPadding(32, 24, 32, 24);
 
         // Stillvoller goldener Hintergrund mit abgerundeten Ecken
         GradientDrawable bg = new GradientDrawable();
@@ -6778,7 +6934,7 @@ public class GameActivity extends AppCompatActivity {
         params.topToTop = ConstraintLayout.LayoutParams.PARENT_ID;
         params.startToStart = ConstraintLayout.LayoutParams.PARENT_ID;
         params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID;
-        params.setMargins(0,48,0,0);
+        params.setMargins(0, 48, 0, 0);
         banner.setLayoutParams(params);
         banner.setElevation(25f);
 
@@ -6801,9 +6957,9 @@ public class GameActivity extends AppCompatActivity {
                             .withEndAction(() -> {
                                 if (mainLayout != null) {
                                     mainLayout.removeView(banner);
-                            }
+                                }
+                            }).start();
                 }).start();
-    }).start();
     }
 
     // Zeigt einen Bestätigungsdialog beim Verlessen des laufenden Spiels. Pausiert automatisch das Spiel (Timer & Spielschleife), ohne Dialog direkt ins Hauptmenü zurückkehren
@@ -6940,6 +7096,7 @@ public class GameActivity extends AppCompatActivity {
         // Menü-Musik stoppen, falls man aus den Einstellungen zurückkommt
         MenuMusicManager.stopMusic();
         loadSettings(); // Aktualisierte Lautstärken & Einstellungen laden
+        applyBackgroundEffectSetting();
     }
 
     @Override
@@ -7092,6 +7249,7 @@ public class GameActivity extends AppCompatActivity {
             }
         }
     }
+
     // Public Getter-Methoden für den GameModeManager & die Strategie-Klassen
     public int getCurrentScore() {
         return currentScore;
@@ -7121,45 +7279,150 @@ public class GameActivity extends AppCompatActivity {
         return timeLimitInMs;
     }
 
-    public void setBaseSpeed(float baseSpeed) { this.baseSpeed = baseSpeed; }
-    public void setMaxMosquitos(int maxMosquitos) { this.maxMosquitos = maxMosquitos; }
-    public ProgressBar getProgressTime() { return progressTime; }
-    public TextView getTvTimeDisplay() { return tvTimeDisplay; }
-    public ProgressBar getProgressLevel() { return progressLevel; }
-    public ConstraintLayout getGamePlayArea() { return gamePlayArea; }
-    public List<MueckeData> getActiveMosquitos() { return activeMosquitos; }
-    public List<PowerUpData> getActivePowerUps() { return activePowerUps; }
-    public void setCurrentPersonalBest(int best) { this.currentPersonalBest = best; }
-    public void setHasTriggeredNewHighscore(boolean triggered) { this.hasTriggeredNewHighscore = triggered; }
-    public void setLastFrameTimeNanos(long time) { this.lastFrameTimeNanos = time; }
-    public void setFpsCounter(int fps) { this.fpsCounter = fps; }
-    public Choreographer.FrameCallback getFrameCallback() { return frameCallback; }
-    public void setCurrentScore(int score) { this.currentScore = score; updateScoreDisplay(); }
-    public void setTotalRunScore(int score) { this.totalRunScore = score; }
-    public void setCurrentLevelAntHits(int hits) { this.currentLevelAntHits = hits; updateAntsCounterDisplay(); }
-    public boolean isDebugSandbox() { return isDebugSandbox; }
-    public int getMaxMosquitos() { return maxMosquitos; }
+    public void setBaseSpeed(float baseSpeed) {
+        this.baseSpeed = baseSpeed;
+    }
+
+    public void setMaxMosquitos(int maxMosquitos) {
+        this.maxMosquitos = maxMosquitos;
+    }
+
+    public ProgressBar getProgressTime() {
+        return progressTime;
+    }
+
+    public TextView getTvTimeDisplay() {
+        return tvTimeDisplay;
+    }
+
+    public ProgressBar getProgressLevel() {
+        return progressLevel;
+    }
+
+    public ConstraintLayout getGamePlayArea() {
+        return gamePlayArea;
+    }
+
+    public List<MueckeData> getActiveMosquitos() {
+        return activeMosquitos;
+    }
+
+    public List<PowerUpData> getActivePowerUps() {
+        return activePowerUps;
+    }
+
+    public void setCurrentPersonalBest(int best) {
+        this.currentPersonalBest = best;
+    }
+
+    public void setHasTriggeredNewHighscore(boolean triggered) {
+        this.hasTriggeredNewHighscore = triggered;
+    }
+
+    public void setLastFrameTimeNanos(long time) {
+        this.lastFrameTimeNanos = time;
+    }
+
+    public void setFpsCounter(int fps) {
+        this.fpsCounter = fps;
+    }
+
+    public Choreographer.FrameCallback getFrameCallback() {
+        return frameCallback;
+    }
+
+    public void setCurrentScore(int score) {
+        this.currentScore = score;
+        updateScoreDisplay();
+    }
+
+    public void setTotalRunScore(int score) {
+        this.totalRunScore = score;
+    }
+
+    public void setCurrentLevelAntHits(int hits) {
+        this.currentLevelAntHits = hits;
+        updateAntsCounterDisplay();
+    }
+
+    public boolean isDebugSandbox() {
+        return isDebugSandbox;
+    }
+
+    public int getMaxMosquitos() {
+        return maxMosquitos;
+    }
 
     private String lastAntMsgDe = "";
     private String lastAntMsgEn = "";
-    public String getLastAntMsgDe() { return lastAntMsgDe; }
-    public String getLastAntMsgEn() { return lastAntMsgEn; }
 
-    public void setCurrentLevelNum(int levelNum) { this.currentLevelNum = levelNum; }
-    public void setTargetScore(int targetScore) { this.targetScore = targetScore; }
-    public TextView getTvScore() { return tvScore; }
-    public boolean isEndlessMode() { return isEndlessMode; }
-    public float getBaseSpeed() { return baseSpeed; }
-    public void setLastWarningSecond(int sec) { this.lastWarningSecond = sec; }
-    public int getLastWarningSecond() { return lastWarningSecond; }
-    public void setTimeLimitInMs(long time) { this.timeLimitInMs = time; }
-    public boolean isTimeFrozen() { return isTimeFrozen; }
-    public boolean isGameOver() { return isGameOver; }
-    public SoundPool getSoundPool() { return soundPool; }
-    public float getSoundVolume() { return soundVolume; }
-    public int getSoundCountdownTick() { return soundCountdownTick; }
-    public void setCountDownTimer(CountDownTimer timer) { this.countDownTimer = timer; }
-    public CountDownTimer getCountDownTimer() { return countDownTimer; }
+    public String getLastAntMsgDe() {
+        return lastAntMsgDe;
+    }
+
+    public String getLastAntMsgEn() {
+        return lastAntMsgEn;
+    }
+
+    public void setCurrentLevelNum(int levelNum) {
+        this.currentLevelNum = levelNum;
+    }
+
+    public void setTargetScore(int targetScore) {
+        this.targetScore = targetScore;
+    }
+
+    public TextView getTvScore() {
+        return tvScore;
+    }
+
+    public boolean isEndlessMode() {
+        return isEndlessMode;
+    }
+
+    public float getBaseSpeed() {
+        return baseSpeed;
+    }
+
+    public void setLastWarningSecond(int sec) {
+        this.lastWarningSecond = sec;
+    }
+
+    public int getLastWarningSecond() {
+        return lastWarningSecond;
+    }
+
+    public void setTimeLimitInMs(long time) {
+        this.timeLimitInMs = time;
+    }
+
+    public boolean isTimeFrozen() {
+        return isTimeFrozen;
+    }
+
+    public boolean isGameOver() {
+        return isGameOver;
+    }
+
+    public SoundPool getSoundPool() {
+        return soundPool;
+    }
+
+    public float getSoundVolume() {
+        return soundVolume;
+    }
+
+    public int getSoundCountdownTick() {
+        return soundCountdownTick;
+    }
+
+    public void setCountDownTimer(CountDownTimer timer) {
+        this.countDownTimer = timer;
+    }
+
+    public CountDownTimer getCountDownTimer() {
+        return countDownTimer;
+    }
 
     public float getHyperMultiplier() {
         if (comboCount >= 50) {
@@ -7258,10 +7521,10 @@ public class GameActivity extends AppCompatActivity {
 
         int numParticles = (int) (6 * multiplier);
         int[] sparkColors = {
-            Color.parseColor("#FFD700"),
-            Color.parseColor("#FF4500"),
-            Color.parseColor("#FFFF00"),
-            Color.parseColor("#FF00FF")
+                Color.parseColor("#FFD700"),
+                Color.parseColor("#FF4500"),
+                Color.parseColor("#FFFF00"),
+                Color.parseColor("#FF00FF")
         };
 
         for (int i = 0; i < numParticles; i++) {
@@ -7384,7 +7647,7 @@ public class GameActivity extends AppCompatActivity {
                 spawnMuecke();
             }
         }
-        }
+    }
 
     private void spawnSnowfallVisualEffect() {
         if (gamePlayArea == null) {
@@ -7502,10 +7765,10 @@ public class GameActivity extends AppCompatActivity {
 
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            super.onSizeChanged(w,h,oldw,oldh);
+            super.onSizeChanged(w, h, oldw, oldh);
             this.lastW = w;
             this.lastH = h;
-            initFlakes(w,h);
+            initFlakes(w, h);
             updateBorderShaders(w, h);
         }
 
@@ -7520,10 +7783,10 @@ public class GameActivity extends AppCompatActivity {
             int[] colors = {colorOuter, colorInner};
             float[] pos = {0.0f, 1.0f};
 
-            borderPaintTop.setShader(new LinearGradient(0,0,0,margin,colors,pos,Shader.TileMode.CLAMP));
-            borderPaintBottom.setShader(new LinearGradient(0,h,0,h - margin,colors,pos,Shader.TileMode.CLAMP));
-            borderPaintLeft.setShader(new LinearGradient(0,0,margin,0,colors,pos,Shader.TileMode.CLAMP));
-            borderPaintRight.setShader(new LinearGradient(w,0,w - margin,0,colors,pos,Shader.TileMode.CLAMP));
+            borderPaintTop.setShader(new LinearGradient(0, 0, 0, margin, colors, pos, Shader.TileMode.CLAMP));
+            borderPaintBottom.setShader(new LinearGradient(0, h, 0, h - margin, colors, pos, Shader.TileMode.CLAMP));
+            borderPaintLeft.setShader(new LinearGradient(0, 0, margin, 0, colors, pos, Shader.TileMode.CLAMP));
+            borderPaintRight.setShader(new LinearGradient(w, 0, w - margin, 0, colors, pos, Shader.TileMode.CLAMP));
         }
 
         @Override
@@ -7533,10 +7796,10 @@ public class GameActivity extends AppCompatActivity {
                 return;
             }
             float margin = 45f * getResources().getDisplayMetrics().density;
-            canvas.drawRect(0,0,lastW,margin,borderPaintTop);
-            canvas.drawRect(0,lastH - margin,lastW,lastH,borderPaintBottom);
-            canvas.drawRect(0,0,margin, lastH, borderPaintLeft);
-            canvas.drawRect(lastW - margin,0,lastW,lastH,borderPaintRight);
+            canvas.drawRect(0, 0, lastW, margin, borderPaintTop);
+            canvas.drawRect(0, lastH - margin, lastW, lastH, borderPaintBottom);
+            canvas.drawRect(0, 0, margin, lastH, borderPaintLeft);
+            canvas.drawRect(lastW - margin, 0, lastW, lastH, borderPaintRight);
 
             long elapsed = System.currentTimeMillis() - startTime;
             float sec = elapsed / 1000f;
@@ -7699,5 +7962,328 @@ public class GameActivity extends AppCompatActivity {
             // Kontinuierliches Redraw für flüssige 60 FPS
             invalidate();
         }
+    }
+
+    // Öffentliche Getter für Zustandseingrenzungen
+    public boolean isCountdownActive() {
+        return isCountdownActive;
+    }
+
+    public boolean isLevelUpInProgress() {
+        return isLevelUpInProgress;
+    }
+
+    public boolean isSwipeMode() {
+        return isSwipeMode;
+    }
+
+    public boolean isPaused() {
+        return isPaused;
+    }
+
+    public boolean isManualDragDebugEnabled() {
+        return isManualDragDebugEnabled;
+    }
+
+    public void ensureSwipeTrailOverlay() {
+        if (!isSwipeMode || gamePlayArea == null) {
+            return;
+        }
+        if (swipeTrailView == null) {
+            swipeTrailView = new SwipeTrailOverlayView(this);
+            ConstraintLayout.LayoutParams lp = new ConstraintLayout.LayoutParams(
+                    ConstraintLayout.LayoutParams.MATCH_PARENT,
+                    ConstraintLayout.LayoutParams.MATCH_PARENT
+            );
+            swipeTrailView.setLayoutParams(lp);
+            swipeTrailView.setElevation(200f);
+        }
+        if (swipeTrailView.getParent() != gamePlayArea) {
+            if (swipeTrailView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) swipeTrailView.getParent()).removeView(swipeTrailView);
+            }
+            gamePlayArea.addView(swipeTrailView);
+        }
+        swipeTrailView.bringToFront();
+    }
+
+    public void removeSwipeTrailOverlay() {
+        if (swipeTrailView != null && swipeTrailView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) swipeTrailView.getParent()).removeView(swipeTrailView);
+        }
+        swipeTrailView = null;
+    }
+
+    private void catchMosquitoOrAnt(MueckeData data, float localCenterX, float localCenterY) {
+        if (isGameOver || data == null || data.view == null || data.isCaught || gamePlayArea == null) {
+            return;
+        }
+
+        float splashX = gamePlayArea.getX() + localCenterX;
+        float splashY = gamePlayArea.getY() + localCenterY;
+        showProceduralInkSplash(splashX, splashY, data.isRainbow ? Color.parseColor("#FFD700") : Color.parseColor("#B71C1C"));
+
+        boolean isCritHit = checkIsCrit();
+        int damage = isCritHit ? 2 : 1;
+
+        if (data.isBoss) {
+            data.hp -= damage;
+            if (data.hp > 0) {
+                if (data.isMutatedBoss && data.bossTitle != null) {
+                    if (isCritHit) {
+                        showToast("💥 KRITISCHER TREFFER! " + data.bossTitle + " -2 HP (" + Math.max(0, data.hp) + " HP übrig)",
+                                "💥 CRITICAL HIT! " + data.bossTitle + " -2 HP (" + Math.max(0, data.hp) + " HP left)");
+                        triggerVibration(120);
+                    } else {
+                        showToast(data.bossTitle + "! Noch " + data.hp + " HP",
+                                data.bossTitle + "! " + data.hp + " HP remaining");
+                    }
+                } else {
+                    showToast("Königin getroffen! Noch " + data.hp + " HP",
+                            "Queen hit! " + data.hp + " HP remaining");
+                }
+                return;
+            }
+        } else if (data.isPanzer && data.hp > 1) {
+            data.hp -= damage;
+            if (data.hp > 0) {
+                if (isCritHit) {
+                    showToast("💥 KRITISCHER TREFFER! Panzer -2 HP", "💥 CRITICAL HIT! Armor -2 HP");
+                    triggerVibration(120);
+                } else {
+                    showToast("Panzer-Mücke getroffen! Noch 1 HP", "Armored mosquito hit! 1 HP remaining");
+                }
+                return;
+            }
+        }
+
+        data.isCaught = true;
+        if (data.colorAnimator != null) {
+            data.colorAnimator.cancel();
+            data.colorAnimator = null;
+        }
+        if (data.debugArrowView != null) {
+            gamePlayArea.removeView(data.debugArrowView);
+            data.debugArrowView = null;
+        }
+
+        activeMosquitos.remove(data);
+
+        if (isChainLightningActive && !data.isAnt && !data.isGiantAnt) {
+            triggerChainLightningFrom(data);
+        }
+
+        animateCatchAndRemove(data.view, () -> {
+            if (data.isGiantAnt) {
+                runGiantAnts++;
+                incrementStat("total_giant_ants_caught");
+                triggerImpactEffect();
+                playSound(soundAnt, 0.65f);
+                handleAntHit(3, "💥 Großameise erwischt! -3 Punkte", "💥 Giant ant hit! -3 points", localCenterX, localCenterY);
+            } else if (data.isAnt) {
+                onAntCaught(localCenterX, localCenterY);
+            } else if (data.isRainbow) {
+                playSound(soundGoldenMuecke);
+                showToast("\uD83C\uDF08 REGENBOGEN-MÜCKE GEFANGEN! +500 Punkte!", "\uD83C\uDF08 RAINBOW MOSQUITO CAUGHT! +500 points!");
+                showRainbowScorePopup(localCenterX, localCenterY, 500);
+                currentScore += 500;
+                totalRunScore += 500;
+                updateScoreDisplay();
+                checkNewHighscoreLive();
+            } else if (data.isBoss) {
+                if (data.isMutatedBoss) {
+                    runMutatedBosses++;
+                    incrementStat("total_mutated_bosses_defeated");
+                }
+                onBossDefeated(data.pointsReward > 0 ? data.pointsReward : 20, isCritHit);
+            } else if (data.isPanzer) {
+                onPanzerMueckeCaught(isCritHit, localCenterX, localCenterY);
+            } else if (data.isZigZag) {
+                onZigzagMueckeCaught(isCritHit, localCenterX, localCenterY);
+            } else if (data.goldenVariant > 0) {
+                onGoldenMueckeCaught(data.goldenVariant, isCritHit, localCenterX, localCenterY);
+            } else {
+                onMueckeCaught(isCritHit, localCenterX, localCenterY);
+            }
+        });
+    }
+
+    private void collectPowerUp(PowerUpData powerUp, float localCenterX, float localCenterY) {
+        if (isGameOver || powerUp == null || powerUp.view == null || powerUp.isCollected || gamePlayArea == null) {
+            return;
+        }
+        powerUp.isCollected = true;
+
+        float splashX = gamePlayArea.getX() + localCenterX;
+        float splashY = gamePlayArea.getY() + localCenterY;
+        PowerUpType type = PowerUpType.fromId(powerUp.type);
+        showProceduralInkSplash(splashX, splashY, type.isDebuff() ? Color.parseColor("#7C4DFF") : Color.parseColor("#FFD700"));
+
+        activePowerUps.remove(powerUp);
+        if (powerUp.debugArrowView != null) {
+            gamePlayArea.removeView(powerUp.debugArrowView);
+            powerUp.debugArrowView = null;
+        }
+        animateCatchAndRemove(powerUp.view, null);
+
+        if (type == PowerUpType.MYSTERY) {
+            runMysteryPowerUps++;
+            incrementStat("total_powerup_mystery");
+            int maxTypes = isBlitzMode ? 9 : 6;
+            int randomEffect = 1 + random.nextInt(maxTypes);
+            if (randomEffect >= 4 && randomEffect <= 6) {
+                playSound(soundDebuff);
+            } else {
+                playSound(soundPowerUp);
+            }
+            showToast("❓ Mystery-Power-Up! Zufallseffekt ausgelöst!", "❓ Mystery Power-Up! Random effect triggered!");
+            activatePowerUp(randomEffect, localCenterX, localCenterY);
+            return;
+        }
+
+        if (type == PowerUpType.MAGNET) {
+            playSound(soundMagnetActivate);
+        } else if (type == PowerUpType.BOMB) {
+            playSound(soundBombActivate);
+        } else if (type == PowerUpType.BLACK_HOLE) {
+            playSound(soundBlackHoleActivate);
+        } else if (type == PowerUpType.CHAIN_LIGHTNING) {
+            playSound(soundChainLightningActivate);
+        } else if (type == PowerUpType.FREEZE) {
+            playSound(soundFreezeActivate);
+        } else if (type.isDebuff()) {
+            playSound(soundDebuff);
+        } else {
+            playSound(soundPowerUp);
+        }
+
+        activatePowerUp(powerUp.type, localCenterX, localCenterY);
+    }
+
+    private boolean swiperCaughtAnyThisGesture = false;
+    private int swipeMosquitoCatchCountInGesture = 0;
+    private float lastSwipePopupX = 500f;
+    private float lastSwipePopupY = 500f;
+    private final java.util.Set<MueckeData> hitInCurrentSwipe = new java.util.HashSet<>();
+
+    public void onSwipeStart() {
+        swiperCaughtAnyThisGesture = false;
+        swipeMosquitoCatchCountInGesture = 0;
+        hitInCurrentSwipe.clear();
+    }
+
+    // Wisch-Bewegung aus der SwipeTrailOverlayView verarbeiten (in gamePlayArea-Koordinaten)
+    public void onSwipeMove(float x1, float y1, float x2, float y2) {
+        if (isGameOver || isPaused || isCountdownActive || isLevelUpInProgress || gamePlayArea == null) {
+            return;
+        }
+        lastSwipePopupX = x2;
+        lastSwipePopupY = y2;
+
+        if (activeMosquitos != null && !activeMosquitos.isEmpty()) {
+            for (MueckeData m : new ArrayList<>(activeMosquitos)) {
+                if (m == null || m.view == null || m.view.getVisibility() != View.VISIBLE || m.isCaught) {
+                    continue;
+                }
+                if (hitInCurrentSwipe.contains(m)) {
+                    continue;
+                }
+
+                float w = m.view.getWidth() > 0 ? m.view.getWidth() : (m.isGiantAnt ? 160f : (m.isAnt ? 120f : (m.isBoss ? 220f : 100f)));
+                float h = m.view.getHeight() > 0 ? m.view.getHeight() : (m.isGiantAnt ? 160f : (m.isAnt ? 120f : (m.isBoss ? 220f : 100f)));
+                float mX = m.x + w / 2f;
+                float mY = m.y + h / 2f;
+                float radius = Math.max(w, h) / 2f + 14f;
+
+                if (intersectLineCircle(x1, y1, x2, y2, mX, mY, radius)) {
+                    swiperCaughtAnyThisGesture = true;
+                    hitInCurrentSwipe.add(m);
+                    if (!m.isAnt && !m.isGiantAnt) {
+                        swipeMosquitoCatchCountInGesture++;
+                    }
+                    catchMosquitoOrAnt(m, mX, mY);
+                    if (isGameOver) {
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Power-Ups per Swipe einsammeln
+        if (activePowerUps != null && !activePowerUps.isEmpty()) {
+            for (PowerUpData p : new ArrayList<>(activePowerUps)) {
+                if (p == null || p.view == null || p.view.getVisibility() != View.VISIBLE || p.isCollected) {
+                    continue;
+                }
+
+                float pw = p.view.getWidth() > 0 ? p.view.getWidth() : 110f;
+                float ph = p.view.getHeight() > 0 ? p.view.getHeight() : 110f;
+                float pX = p.x + pw / 2f;
+                float pY = p.y + ph / 2f;
+                float radius = Math.max(pw, ph) / 2f + 14f;
+
+                if (intersectLineCircle(x1, y1, x2, y2, pX, pY, radius)) {
+                    swiperCaughtAnyThisGesture = true;
+                    collectPowerUp(p, pX, pY);
+                }
+            }
+        }
+    }
+
+    public void onSwipeUp() {
+        hitInCurrentSwipe.clear();
+
+        // Multi-Catch-Kombo-Bonus bei 3 oder mehr gefangenen Mücken in einem einzigen Schwung
+        if (isSwipeMode && !isGameOver && !isPaused && !isLevelUpInProgress && swipeMosquitoCatchCountInGesture >= 3) {
+            int bonus = swipeMosquitoCatchCountInGesture * 25;
+            currentScore += bonus;
+            totalRunScore += bonus;
+            updateScoreDisplay();
+            checkNewHighscoreLive();
+            showFloatingScorePopup(lastSwipePopupX, lastSwipePopupY, bonus, true, true);
+            showToast(
+                    "⚡ MULTI-SWIPE x" + swipeMosquitoCatchCountInGesture + "! +" + bonus + " Bonus!",
+                    "⚡ MULTI-SWIPE x" + swipeMosquitoCatchCountInGesture + "! +" + bonus + " Bonus!"
+            );
+            if (isEndlessMode) {
+                SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
+                int currentMaxEndlessSwipe = stats.getInt("total_endless_swipe_points", 0);
+                if (totalRunScore > currentMaxEndlessSwipe) {
+                    stats.edit().putInt("total_endless_swipe_points", totalRunScore).apply();
+                }
+            }
+            if (GameModeManager.getInstance().checkLevelUp(this)) {
+                triggerLevelUp();
+            }
+        }
+
+        // Faire Swipe-Fehlklick-Regel: Nur Finger-Abheben ohne einen einzigen Fang zählt als Fehlklick
+        if (!swiperCaughtAnyThisGesture && !isDebugSandbox && isSwipeMode && !isGameOver && !isPaused) {
+            boolean droppedTier = multiplierManager.onMissClicked();
+            if (droppedTier) {
+                playSound(soundMultiplierDown);
+                showToast("❌ Swipe-Fehlklick! Multiplikator gesunken", "❌ Swipe miss! Multiplier dropped");
+            } else {
+                playSound(soundMultiplierProgress);
+                showToast("❌ Swipe-Fehlklick! Fortschritt verloren", "❌ Swipe miss! Progress lost");
+            }
+            updateMultiplierHud();
+        }
+        swiperCaughtAnyThisGesture = false;
+        swipeMosquitoCatchCountInGesture = 0;
+    }
+
+    public boolean intersectLineCircle(float x1, float y1, float x2, float y2, float cx, float cy, float r) {
+        float dx = x2 - x1;
+        float dy = y2 - y1;
+        float len = (float) Math.hypot(dx, dy);
+        if (len == 0) {
+            return Math.hypot(cx - x1, cy - y1) <= r;
+        }
+        float u = ((cx - x1) * dx + (cy - y1) * dy) / (len * len);
+        u = Math.max(0f, Math.min(1f, u));
+        float nearestX = x1 + u * dx;
+        float nearestY = y1 + u * dy;
+        return Math.hypot(cx - nearestX, cy - nearestY) <= r;
     }
 }

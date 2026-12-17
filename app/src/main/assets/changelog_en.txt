@@ -1,3 +1,9 @@
+📌 v1.4.0-b1
+-----------------------------------------
+• ⚡ Multiplier Energy & Lightning Effects: Added procedural high-voltage lightning bolts beneath the multiplier text and progress ring with tiered vibration and glow animations from x2 to x10.
+• 👆 New Swipe Game Modes (Swipe, Normal – Swipe & Endless – Swipe): Smooth swipe controls with a fading light trail, line-circle collision for multi-catches, combo bonuses for 3+ mosquitoes per swipe, and separate savestate and highscore tracking.
+• ⚖️ Game Mode Balancing & Power-Up Fixes: Refined spawn limits in Blitz and Endless – Swipe mode (including larger swarms and dynamic speed scaling), reduced ant spawns, and full +500 Rainbow Mosquito bonus points triggered by Chain Lightning, Bomb, and Black Hole power-ups.
+
 📌 v1.3.0-b1
 -----------------------------------------
 • ⭐ Global Score Multiplier (x1 to x10): New HUD element featuring a circular progress ring, tier progression, penalty system (two-tier reset on misclicks), and flying spark particles.
