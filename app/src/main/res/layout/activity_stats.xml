@@ -103,6 +103,26 @@
                 android:textColor="#000000"
                 android:textSize="20sp" />
 
+            <!-- Regenbogen-Mücken -->
+            <TextView
+                android:id="@+id/tv_stat_rainbow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:text="@string/stat_rainbow"
+                android:textColor="#000000"
+                android:textSize="20sp" />
+
+            <!-- Groß-Regenbogen-Mücken -->
+            <TextView
+                android:id="@+id/tv_stat_super_rainbow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:text="@string/stat_super_rainbow"
+                android:textColor="#000000"
+                android:textSize="20sp" />
+
             <TextView
                 android:id="@+id/tv_stat_highest_combo"
                 android:layout_width="wrap_content"

@@ -23,7 +23,7 @@
     <string name="lang_dialog_title">Sprache wählen</string>
     <string name="lexicon_title">📖 Insekten-Lexikon</string>
     <string name="lexicon_insects_header">🦟 Insekten &amp; Gegner</string>
-    <string name="lexicon_insects_desc">🦟 Normale Mücke:\nDie Standard-Mücke. Fliegt friedlich herum und bringt 1 Punkt beim Fangen.\n\n⚡ Zickzack-Mücke:\nWeicht schnellen Fingerberührungen im Zickzack aus. Erfordert gutes Timing!\n\n🛡️ Panzer-Mücke:\nGeschützt durch einen harten Panzer. Benötigt 2 Treffer, um gefangen zu werden.\n\n⭐ Goldene Mücke:\nSeltene Mücke! Bringt viele Bonuspunkte und verfällt nicht nach Zeit.\n\n🐜 Ameise:\nKrabbelt am Spielfeldrand entlang. VORSICHT: Beim Berühren verlierst du Punkte!\n\n💥 Großameise:\nEine riesige, aggressive Ameise. Zieht bei Berührung noch mehr Punkte ab!\n\n👑 Boss-Königin:\nErscheint in Boss-Levels. Besitzt 10 Trefferpunkte und pulsiert bedrohlich.\n\n🌟 Mutierte Boss-Königin:\nExtrem starke Boss-Variante mit zusätzlichen Trefferpunkten und hoher Geschwindigkeit.\n\n🌈 Regenbogen-Mücke:\nExtrem seltene Bonus-Mücke! Spawnt nur, wenn der Multiplikator auf der Maximalstufe x10 durch 10 weitere Fänge vollständig überladen wurde. Erfordert schnelle Reflexe, leuchtet in bunten Regenbogenfarben und belohnt dich beim Fangen sofort mit satten 500 Bonuspunkten (direkt ohne erneute Multiplikation)!</string>
+    <string name="lexicon_insects_desc">🦟 Normale Mücke:\nDie Standard-Mücke. Fliegt friedlich herum und bringt 1 Punkt beim Fangen.\n\n⚡ Zickzack-Mücke:\nWeicht schnellen Fingerberührungen im Zickzack aus. Erfordert gutes Timing!\n\n🛡️ Panzer-Mücke:\nGeschützt durch einen harten Panzer. Benötigt 2 Treffer, um gefangen zu werden.\n\n⭐ Goldene Mücke:\nSeltene Mücke! Bringt viele Bonuspunkte und verfällt nicht nach Zeit.\n\n🐜 Ameise:\nKrabbelt am Spielfeldrand entlang. VORSICHT: Beim Berühren verlierst du Punkte!\n\n💥 Großameise:\nEine riesige, aggressive Ameise. Zieht bei Berührung noch mehr Punkte ab!\n\n👑 Boss-Königin:\nErscheint in Boss-Levels. Besitzt 10 Trefferpunkte und pulsiert bedrohlich.\n\n🌟 Mutierte Boss-Königin:\nExtrem starke Boss-Variante mit zusätzlichen Trefferpunkten und hoher Geschwindigkeit.\n\n🌈 Regenbogen-Mücke:\nExtrem seltene Bonus-Mücke! Spawnt nur, wenn der Multiplikator auf der Maximalstufe x10 durch 10 weitere Fänge vollständig überladen wurde. Erfordert schnelle Reflexe, leuchtet in bunten Regenbogenfarben und belohnt dich beim Fangen sofort mit satten 500 Bonuspunkten (direkt ohne erneute Multiplikation)!\n\n✨ Ultra-Regenbogen-Mücke:\nEine gigantische, äußerst seltene Regenbogen-Variante, erkennbar an ihrer imposanten Größe und einer leuchtenden, pulsierenden goldenen Aura-Umrandung! Dreht sich flüssig in Flugrichtung und belohnt dich beim Fangen mit phänomenalen 2.500 Bonuspunkten!</string>
 
     <string name="lexicon_powerups_header">✨ Power-Ups</string>
     <string name="lexicon_powerups_desc">❄️ Verlangsamung (Frost):\nBremst alle aktiven Insekten auf dem Feld für 5 Sekunden stark ab.\n\n⏱️ Zeit-Bonus:\nSchenkt dir sofort +10 Sekunden zusätzliche Spielzeit (im Normal- &amp; Blitz-Modus).\n\n⭐ Punkte-Doppler:\nVerdoppelt für 5 Sekunden alle erzielten Punkte pro Treffer.\n\n⚡ Blitz: Verschnellerung (Exklusiv im Blitz-Modus):\nErhöht dauerhaft die weltweite Mückengeschwindigkeit um 10 % und gewährt +1 Extra-Punkt pro Fang.\n\n⚡ Blitz: Spawnrate-Boost (Exklusiv im Blitz-Modus):\nErhöht die Spawn-Geschwindigkeit neuer Mücken um 10 % für rasante Action.\n\n⚡ Blitz: Spawnlimit-Boost (Exklusiv im Blitz-Modus):\nErhöht das maximale Mücken-Limit auf dem Spielfeld um 10 %.\n\n❓ Mystery-Power-Up:\nGewährt dir einen zufälligen Überraschungseffekt.</string>
@@ -37,7 +37,7 @@
 
     <string name="tutorial_title">🎓 Tutorial</string>
     <string name="tutorial_modes_header">🎮 Die Spielmodi</string>
-    <string name="tutorial_modes_desc">🏆 Normaler Modus:\nKlassischer Modus ohne Zeitlimit! Erreiche das Level-Ziel, um ins nächste Level aufzusteigen. Pass auf das du nicht zu viele Ameisen erwischst! \n\n🎯 Normal – Swipe:\nDer klassische Normal-Modus mit flüssiger Wisch-Steuerung und leicht größeren Mückenschwärmen! Erreiche die Level-Ziele ohne Zeitlimit, sammle Power-Ups sowie Multi-Swipe-Kombo-Boni ab 3 Mücken pro Schwung und meide Ameisen sowie leere Wischgesten – inklusive eigenem Spielstand und Highscore.\n\n⚡ Blitz-Modus:\nActionreich und schnell! Höhere Mückendichte und rasantes Tempo fordern deine Reflexe aufs Äußerste.\n\n🖐️ Swipe-Modus (Blitz-Swipe):\nWische statt zu tippen über das Spielfeld, um mehrere Mücken und Power-Ups in einem einzigen Schwung einzufangen! Ab 3 gefangenen Mücken pro Wisch winkt ein fetter Multi-Swipe-Kombo-Bonus. Achte auf das Zeitlimit, weiche Ameisen aus und vermeide leere Wischgesten ohne Fang, da diese deinen Multiplikator-Fortschritt zurücksetzen oder seine Stufe senken.\n\n♾️ Endlos-Modus:\nKein Zeitlimit! Spiele unbegrenzt weiter, vergleiche deinen Highscore und fordere deine Ausdauer heraus.\n\n♾️ Endlos – Swipe:\nEntspanntes, unendliches Wischen ohne Zeitlimit, ohne Leben und ganz ohne Ameisen! Steige alle Level × 50 Punkte ins nächste Level auf, nutze den Multi-Swipe-Kombo-Bonus und speichere deinen Fortschritt jederzeit für deine eigene Highscore-Jagd getrennt vom klassischen Endlos-Modus.</string>
+    <string name="tutorial_modes_desc">🏆 Normaler Modus:\nKlassischer Modus ohne Zeitlimit! Erreiche das Level-Ziel, um ins nächste Level aufzusteigen. Pass auf das du nicht zu viele Ameisen erwischst! \n\n🎯 Normal – Swipe:\nDer klassische Normal-Modus mit flüssiger Wisch-Steuerung und leicht größeren Mückenschwärmen! Erreiche die Level-Ziele ohne Zeitlimit, sammle Power-Ups sowie Multi-Swipe-Kombo-Boni ab 3 Mücken pro Schwung und meide Ameisen sowie leere Wischgesten – inklusive eigenem Spielstand und Highscore.\n\n⚡ Blitz-Modus:\nActionreich und schnell! Höhere Mückendichte und rasantes Tempo fordern deine Reflexe aufs Äußerste.\n\n🖐️ Swipe-Modus (Blitz-Swipe):\nWische statt zu tippen über das Spielfeld, um mehrere Mücken und Power-Ups in einem einzigen Schwung einzufangen! Ab 3 gefangenen Mücken pro Wisch winkt ein fetter Multi-Swipe-Kombo-Bonus. Achte auf das Zeitlimit, weiche Ameisen aus und vermeide leere Wischgesten ohne Fang, da diese deinen Multiplikator-Fortschritt zurücksetzen oder seine Stufe senken.\n\n♾️ Endlos-Modus:\nKein Zeitlimit! Spiele unbegrenzt weiter, vergleiche deinen Highscore und fordere deine Ausdauer heraus.\n\n♾️ Endlos – Swipe:\nEntspanntes, unendliches Wischen ohne Zeitlimit, ohne Leben und ganz ohne Ameisen! Steige ins nächste Level auf, nutze den Multi-Swipe-Kombo-Bonus und speichere deinen Fortschritt jederzeit für deine eigene Highscore-Jagd getrennt vom klassischen Endlos-Modus.</string>
 
     <string name="tutorial_mechanics_header">⚡ Spielmechaniken &amp; Tipps</string>
     <string name="tutorial_mechanics_desc">👆 Mücken antippen:\nTippe fliegende Mücken an, um Punkte zu erzielen, bevor sie vom Bildschirm verschwinden.\n\n🔥 Hyper-Combos (bis 5,0x):\nErreiche eine 10er-Combo, um den Hyper-Modus zu aktivieren! Dein Multiplikator skaliert fließend bis auf 5,0x (bei 50er-Combo).\n\n💥 Kritische Treffer (10 % Chance):\nJeder Mückentreffer hat eine 10%ige Chance auf einen kritischen Treffer, der 2x Schaden gegen Panzer &amp; Boss-Königinnen verursacht und die Punkte verdoppelt (2x)!\n\n🚫 Ameisen meiden:\nBerühre KEINE Ameisen oder Großameisen am Rand, da diese Punkte abziehen.\n\n⭐ Power-Ups &amp; Schwarzes Loch:\nSammle schwebende Icons ein, um dir den entscheidenden Vorteil zu sichern.</string>
@@ -57,6 +57,7 @@
     <string name="hud_total">Gesamt: %d</string>
     <string name="hud_level">Level: %d</string>
     <string name="hud_target">Ziel: %d</string>
+    <string name="hud_compact_combo">Combo: %d</string>
 
     <string name="pause_title">PAUSE</string>
     <string name="btn_resume">Spiel fortsetzen</string>
@@ -79,10 +80,12 @@
     <string name="endless_resume">Fortsetzen</string>
     <string name="endless_new">Neu beginnen</string>
     <string name="highscore_mode_normal">Normal</string>
-    <string name="highscore_mode_endless">Endlos</string>
+    <string name="highscore_mode_normal_swipe">Normal – Swipe</string>
+    <string name="highscore_mode_swipe">Swipe</string>
     <string name="highscore_mode_blitz">Blitz</string>
     <string name="highscore_title_normal">🏆 Normal-Modus Highscores</string>
-    <string name="highscore_title_endless">🏆 Endlos-Modus Highscores</string>
+    <string name="highscore_title_normal_swipe">🎯 Normal – Swipe Highscores</string>
+    <string name="highscore_title_swipe">🖐️ Swipe-Modus Highscores</string>
     <string name="highscore_title_blitz">⚡ Blitz-Modus Highscores</string>
     <string name="highscore_rank">Rang</string>
     <string name="highscore_mode">Modus</string>
@@ -94,6 +97,7 @@
     <string name="advanced_audio_powerups">✨ Power-Up &amp; Debuff-Sounds: %1$d%%</string>
     <string name="advanced_audio_effects">💥 Plop- &amp; Effektsounds: %1$d%%</string>
     <string name="advanced_audio_combos">🔥 Combo-Sounds: %1$d%%</string>
+    <string name="advanced_audio_button_click">🔘 Button-Klicksound</string>
     <string name="settings_sound_volume_value">Sound-Lautstärke: %1$d%%</string>
     <string name="settings_music_volume_value">Musik-Lautstärke: %1$d%%</string>
     <string name="settings_vibration_strength_value">Vibrationsstärke: %1$d%%</string>
@@ -221,6 +225,12 @@
         <item>🔊 Test: Multiplier Up Sound 3 (x3)</item>
         <item>🔊 Test: Multiplier Up Sound 4 (x4-x10)</item>
         <item>🔊 Test: Multiplier Down Sound</item>
+        <item>🌈 Regenbogen-Mücke spawnen</item>
+        <item>✨ Ultra-Regenbogen-Mücke spawnen</item>
+        <item>🔊 Test: Regenbogen-Mücke Spawn Sound</item>
+        <item>🔊 Test: Regenbogen-Mücke Fang Sound</item>
+        <item>🔊 Test: Ultra-Regenbogen-Mücke Spawn Sound</item>
+        <item>🔊 Test: Ultra-Regenbogen-Mücke Fang Sound</item>
     </string-array>
 
     <string name="debug_search_hint">🔍 Option suchen (z.B. Mücke, Zeit, Sound)...</string>
@@ -250,7 +260,9 @@
     <string name="stat_zigzag">⚡ Zickzack-Mücken: %d</string>
     <string name="stat_panzer">🛡️ Panzer-Mücken: %d</string>
     <string name="stat_golden">⭐ Goldene Mücken: %d</string>
-    <string name="stat_highest_combo">🔥 Höchster Combo: %1$d</string>
+    <string name="stat_rainbow">🌈 Regenbogen-Mücken: %d</string>
+    <string name="stat_super_rainbow">✨ Groß-Regenbogen-Mücken: %d</string>
+    <string name="stat_highest_combo">🔥 Höchste Combo: %d</string>
     <string name="stat_ants">🐜 Erwischte Ameisen: %d</string>
     <string name="stat_giant_ants">💥 Erwischte Großameisen: %d</string>
     <string name="stat_bosses">👽 Besiegte Königinnen: %d</string>
@@ -314,4 +326,21 @@
     <string name="lexicon_crit_desc">💥 Kritische Treffer (10 % Wahrscheinlichkeit):\nBei jedem Insekten-Treffer besteht eine Chance von 10 %, einen kritischen Treffer auszulösen.\n\n✨ EFFEKTE:\n• 2x Schaden gegen Boss-Königinnen und Panzer-Mücken.\n• 2x Punkte für den Fang (kombiniert mit dem Hyper-Modus!).\n• Vergrößertes Punkte-Popup &amp; knackiges Sound-Feedback.</string>
     <string name="lexicon_blackhole_header">🌌 Schwarzes Loch (Black Hole Power-Up)</string>
     <string name="lexicon_blackhole_desc">🌌 Schwarzes Loch (Power-Up):\nÖffnet im Zentrum des Spielfelds einen gewaltigen Vortex, der alle fliegenden Insekten in einer spiralförmigen Umlaufbahn einsaugt und automatisch besiegt!\n\n✨ EFFEKTE:\n• Saugt normale und spezielle Mücken (Gold, Zickzack, Panzer) ein und sammelt Punkte &amp; Combos.\n• Zieht Boss-Königinnen an und fügt ihnen massiven Gravitationsschaden (15 HP) zu.\n• Ameisen sind immun und werden vom Schwarzen Loch ignoriert.</string>
+
+    <string name="settings_advanced_graphics">Erweiterte Grafikeinstellungen</string>
+
+    <string name="advanced_graphics_title">🎨 Erweiterte Grafikeinstellungen</string>
+    <string name="gfx_notifications">In-Game-Benachrichtigungen (Toasts/Banner)</string>
+    <string name="gfx_borders">Rahmeneffekte (Bildschirmrand &amp; Rahmen)</string>
+    <string name="gfx_combo">Combo-Anzeige auf dem Spielfeld</string>
+    <string name="gfx_lightning">Multiplikator-Blitze &amp; Partikeleffekte</string>
+    <string name="gfx_floating">Schwebende Punktetexte (Floating Text)</string>
+    <string name="gfx_splash_effects">Splash-Effekte (Spritzer &amp; Blutflecken)</string>
+    <string name="gfx_catch_anim">Mücken-Fanganimationen (Schrumpfen/Drehen)</string>
+    <string name="gfx_buff_borders">Buff- &amp; Power-Up-Rahmeneffekte</string>
+    <string name="gfx_special_powerup_anims">Spezielle Power-Up-Animationen (Wirbel/Blitze)</string>
+    <string name="gfx_snowfall_effects">Wetter- &amp; Schneefall-Effekte</string>
+    <string name="gfx_hyper_border">Combo-Hyper-Modus-Rahmen</string>
+    <string name="gfx_camera_shake">Kamera wackeln (Screen-Shake)</string>
+    <string name="gfx_score_anim">Punktzahl-Animation (Score Count-up)</string>
 </resources>

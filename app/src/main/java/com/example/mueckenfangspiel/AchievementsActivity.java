@@ -23,8 +23,8 @@ import java.util.List;
 
 public class AchievementsActivity extends AppCompatActivity {
     private static final int FILTER_ALL = 0;
-    private static final int FILTER_IN_PROGRESS = 0;
-    private static final int FILTER_COMPLETED = 0;
+    private static final int FILTER_IN_PROGRESS = 1;
+    private static final int FILTER_COMPLETED = 2;
 
     private int currentFilter = FILTER_ALL;
     private int totalAchievementsCount = 0;
@@ -58,9 +58,6 @@ public class AchievementsActivity extends AppCompatActivity {
             btnBack.setOnClickListener(v -> finish());
         }
 
-        loadAchievements();
-        UIHelper.setupGlobalButtonAnimations(this);
-
         btnFilterAll = findViewById(R.id.btn_filter_all);
         btnFilterInProgress = findViewById(R.id.btn_filter_in_progress);
         btnFilterCompleted = findViewById(R.id.btn_filter_completed);
@@ -88,6 +85,9 @@ public class AchievementsActivity extends AppCompatActivity {
                 applyFilterAndRender();
             });
         }
+
+        loadAchievements();
+        UIHelper.setupGlobalButtonAnimations(this);
     }
 
     @SuppressLint("SuspiciousIndentation")
@@ -106,6 +106,8 @@ public class AchievementsActivity extends AppCompatActivity {
             int totalMosquitos = stats.getInt("total_mosquitos_caught", 0);
             int totalZigZag = stats.getInt("total_zigzag_caught", 0);
             int totalPanzer = stats.getInt("total_panzer_caught", 0);
+            int totalRainbow = stats.getInt("total_rainbow_caught", 0);
+            int totalSuperRainbow = stats.getInt("total_super_rainbow_caught", 0);
             int totalAnts = stats.getInt("total_ants_caught", 0);
             int totalGiantAnts = stats.getInt("total_giant_ants_caught", 0);
             int totalBosses = stats.getInt("total_bosses_defeated", 0);
@@ -128,6 +130,8 @@ public class AchievementsActivity extends AppCompatActivity {
             int totalNormalPoints = stats.getInt("total_normal_points", 0);
             int totalEndlessPoints = stats.getInt("total_endless_points", 0);
             int totalBlitzPoints = stats.getInt("total_blitz_points", 0);
+            int endlessMaxLevel = stats.getInt("endless_max_level", 1);
+            int endlessSwipeMaxLevel = stats.getInt("endless_swipe_max_level", 1);
 
             // Highscores laden
             SharedPreferences highscores = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
@@ -197,6 +201,19 @@ public class AchievementsActivity extends AppCompatActivity {
             addAchievementView(container, isEn ? "Gold Rush 💰" : "Goldrausch 💰", isEn ? "Catch 7,777 golden mosquitoes" : "Fange 7.777 goldene Mücken", totalGolden, 7777);
             addAchievementView(container, isEn ? "Midas Touch 👑" : "Midas-Hand 👑", isEn ? "Catch 77,777 golden mosquitoes" : "Fange 77.777 goldene Mücken", totalGolden, 77777);
 
+            // Regenbogen-Mücken-Erfolge
+            addAchievementView(container, isEn ? "Rainbow Hunter I 🌈" : "Regenbogen-Jäger I 🌈", isEn ? "Catch 1 rainbow mosquito" : "Fange 1 Regenbogen-Mücke", totalRainbow, 1);
+            addAchievementView(container, isEn ? "Rainbow Hunter II 🌈" : "Regenbogen-Jäger II 🌈", isEn ? "Catch 5 rainbow mosquitoes" : "Fange 5 Regenbogen-Mücken", totalRainbow, 5);
+            addAchievementView(container, isEn ? "Rainbow Hunter III 🌈" : "Regenbogen-Jäger III 🌈", isEn ? "Catch 10 rainbow mosquitoes" : "Fange 10 Regenbogen-Mücken", totalRainbow, 10);
+            addAchievementView(container, isEn ? "Rainbow Collector I 🌈" : "Regenbogen-Sammler I 🌈", isEn ? "Catch 50 rainbow mosquitoes" : "Fange 50 Regenbogen-Mücken", totalRainbow, 50);
+            addAchievementView(container, isEn ? "Rainbow Collector II 🌈" : "Regenbogen-Sammler II 🌈", isEn ? "Catch 100 rainbow mosquitoes" : "Fange 100 Regenbogen-Mücken", totalRainbow, 100);
+            addAchievementView(container, isEn ? "Rainbow Master I 🌈" : "Regenbogen-Meister I 🌈", isEn ? "Catch 500 rainbow mosquitoes" : "Fange 500 Regenbogen-Mücken", totalRainbow, 500);
+            addAchievementView(container, isEn ? "Rainbow Master II 🌈" : "Regenbogen-Meister II 🌈", isEn ? "Catch 1,000 rainbow mosquitoes" : "Fange 1.000 Regenbogen-Mücken", totalRainbow, 1000);
+            addAchievementView(container, isEn ? "Rainbow Conqueror 🌈" : "Regenbogen-Bezwinger 🌈", isEn ? "Catch 5,000 rainbow mosquitoes" : "Fange 5.000 Regenbogen-Mücken", totalRainbow, 5000);
+            addAchievementView(container, isEn ? "Rainbow Titan 🌈" : "Regenbogen-Titan 🌈", isEn ? "Catch 10,000 rainbow mosquitoes" : "Fange 10.000 Regenbogen-Mücken", totalRainbow, 10000);
+            addAchievementView(container, isEn ? "Rainbow God I 🌈" : "Regenbogen-Gott I 🌈", isEn ? "Catch 50,000 rainbow mosquitoes" : "Fange 50.000 Regenbogen-Mücken", totalRainbow, 50000);
+            addAchievementView(container, isEn ? "Rainbow God II 🌈" : "Regenbogen-Gott II 🌈", isEn ? "Catch 100,000 rainbow mosquitoes" : "Fange 100.000 Regenbogen-Mücken", totalRainbow, 100000);
+
             // Gesamtspielzeit-Erfolge
             addAchievementView(container, isEn ? "Endurance Runner ⏱️" : "Ausdauer-Läufer ⏱️", isEn ? "Reach 1 hour playtime" : "Erreiche 1 Stunde Spielzeit", totalPlayTime, 3600); // 1 Stunde
             addAchievementView(container, isEn ? "Night Shift 🌙" : "Nachtschicht 🌙", isEn ? "Reach 12 hours playtime" : "Erreiche 12 Stunden Spielzeit", totalPlayTime,43200); // 12 Stunden
@@ -204,6 +221,19 @@ public class AchievementsActivity extends AppCompatActivity {
             addAchievementView(container, isEn ? "Weekly Hero 📅" : "Wochen-Hero 📅", isEn ? "Reach 7 days playtime" : "Erreiche 7 Tage Spielzeit", totalPlayTime, 604800); // 168 Stunden
             addAchievementView(container, isEn ? "Monthly Master 🗓️" : "Monats-Meister 🗓️", isEn ? "Reach 1 month playtime" : "Erreiche 1 Monat Spielzeit", totalPlayTime, 2678400); // 744 Stunden
             addAchievementView(container, isEn ? "Yearly Legend 🏆" : "Jahres-Legende 🏆", isEn ? "Reach 1 year playtime" : "Erreiche 1 Jahr Spielzeit", totalPlayTime, 31536000); // 8.760 Stunden
+
+            // Groß-Regenbogen-Mücken-Erfolge
+            addAchievementView(container, isEn ? "Ultra Rainbow Hunter I ✨" : "Ultra-Regenbogen-Jäger I ✨", isEn ? "Catch 1 ultra rainbow mosquito" : "Fange 1 Ultra-Regenbogen-Mücke", totalSuperRainbow, 1);
+            addAchievementView(container, isEn ? "Ultra Rainbow Hunter II ✨" : "Ultra-Regenbogen-Jäger II ✨", isEn ? "Catch 5 ultra rainbow mosquitoes" : "Fange 5 Ultra-Regenbogen-Mücken", totalSuperRainbow, 5);
+            addAchievementView(container, isEn ? "Ultra Rainbow Hunter III ✨" : "Ultra-Regenbogen-Jäger III ✨", isEn ? "Catch 10 ultra rainbow mosquitoes" : "Fange 10 Ultra-Regenbogen-Mücken", totalSuperRainbow, 10);
+            addAchievementView(container, isEn ? "Ultra Rainbow Collector I ✨" : "Ultra-Regenbogen-Sammler I ✨", isEn ? "Catch 50 ultra rainbow mosquitoes" : "Fange 50 Ultra-Regenbogen-Mücken", totalSuperRainbow, 50);
+            addAchievementView(container, isEn ? "Ultra Rainbow Collector II ✨" : "Ultra-Regenbogen-Sammler II ✨", isEn ? "Catch 100 ultra rainbow mosquitoes" : "Fange 100 Ultra-Regenbogen-Mücken", totalSuperRainbow, 100);
+            addAchievementView(container, isEn ? "Ultra Rainbow Master I ✨" : "Ultra-Regenbogen-Meister I ✨", isEn ? "Catch 500 ultra rainbow mosquitoes" : "Fange 500 Ultra-Regenbogen-Mücken", totalSuperRainbow, 500);
+            addAchievementView(container, isEn ? "Ultra Rainbow Master II ✨" : "Ultra-Regenbogen-Meister II ✨", isEn ? "Catch 1,000 ultra rainbow mosquitoes" : "Fange 1.000 Ultra-Regenbogen-Mücken", totalSuperRainbow, 1000);
+            addAchievementView(container, isEn ? "Ultra Rainbow Conqueror ✨" : "Ultra-Regenbogen-Bezwinger ✨", isEn ? "Catch 5,000 ultra rainbow mosquitoes" : "Fange 5.000 Ultra-Regenbogen-Mücken", totalSuperRainbow, 5000);
+            addAchievementView(container, isEn ? "Ultra Rainbow Titan ✨" : "Ultra-Regenbogen-Titan ✨", isEn ? "Catch 10,000 ultra rainbow mosquitoes" : "Fange 10.000 Ultra-Regenbogen-Mücken", totalSuperRainbow, 10000);
+            addAchievementView(container, isEn ? "Ultra Rainbow God I ✨" : "Ultra-Regenbogen-Gott I ✨", isEn ? "Catch 50,000 ultra rainbow mosquitoes" : "Fange 50.000 Ultra-Regenbogen-Mücken", totalSuperRainbow, 50000);
+            addAchievementView(container, isEn ? "Ultra Rainbow God II ✨" : "Ultra-Regenbogen-Gott II ✨", isEn ? "Catch 100,000 ultra rainbow mosquitoes" : "Fange 100.000 Ultra-Regenbogen-Mücken", totalSuperRainbow, 100000);
 
             // Ameisen-Erfolge
             addAchievementView(container, isEn ? "Ant Terror I 🐜" : "Ameisen-Schreck I 🐜", isEn ? "Hit 1 ant" : "Erwische eine Ameise", totalAnts, 1);
@@ -443,6 +473,37 @@ public class AchievementsActivity extends AppCompatActivity {
             addAchievementView(container, isEn ? "Endless Mogul I 🏰" : "Endlos-Mogul I 🏰", isEn ? "Collect 10,000 points in total in Endless Mode" : "Sammle insgesamt 10.000 Punkte im Endlos-Modus", totalEndlessPoints, 10000);
             addAchievementView(container, isEn ? "Endless Mogul II 🏰" : "Endlos-Mogul II 🏰", isEn ? "Collect 50,000 points in total in Endless Mode" : "Sammle insgesamt 50.000 Punkte im Endlos-Modus", totalEndlessPoints, 50000);
             addAchievementView(container, isEn ? "Endless Legend 🏰" : "Endlos-Legende 🏰", isEn ? "Collect 100,000 points in total in Endless Mode" : "Sammle insgesamt 100.000 Punkte im Endlos-Modus", totalEndlessPoints, 100000);
+            addAchievementView(container, isEn ? "Endless Millionaire 🌌" : "Endlos-Millionär 🌌", isEn ? "Collect 1,000,000 total points in Endless Mode" : "Sammle insgesamt 1.000.000 Endlos-Gesamtpunkte", totalEndlessPoints, 1000000);
+            addAchievementView(container, isEn ? "Endless Multi-Millionaire 🌌" : "Endlos-Multi-Millionär 🌌", isEn ? "Reach 5,000,000 total points in Endless Mode" : "Sammle insgesamt 5.000.000 Endlos-Gesamtpunkte", totalEndlessPoints, 5000000);
+            addAchievementView(container, isEn ? "Endless Overlord 🌌" : "Endlos-Titan 🌌", isEn ? "Collect 10,000,000 total points in Endless Mode" : "Sammle insgesamt 10.000.000 Endlos-Gesamtpunkte", totalEndlessPoints, 10000000);
+            addAchievementView(container, isEn ? "Endless Supreme 🌌" : "Endlos-König 🌌", isEn ? "Collect 50,000,000 total points in Endless Mode" : "Sammle insgesamt 50.000.000 Endlos-Gesamtpunkte", totalEndlessPoints, 50000000);
+            addAchievementView(container, isEn ? "Endless Transcendent 🌌" : "Endlos-Gott 🌌", isEn ? "Collect 100,000,000 total points in Endless Mode" : "Sammle insgesamt 100.000.000 Endlos-Gesamtpunkte", totalEndlessPoints, 100000000);
+
+            // Endlos-Modus-Level-Erfolge
+            addAchievementView(container, isEn ? "Endless Pioneer I ♾️" : "Endlos-Pionier I ♾️", isEn ? "Reach level 1 in Endless Mode" : "Erreiche Level 1 im Endlos-Modus", endlessMaxLevel, 1);
+            addAchievementView(container, isEn ? "Endless Pioneer II ♾️" : "Endlos-Pionier II ♾️", isEn ? "Reach level 5 in Endless Mode" : "Erreiche Level 5 im Endlos-Modus", endlessMaxLevel, 5);
+            addAchievementView(container, isEn ? "Endless Explorer I ♾️" : "Endlos-Entdecker I ♾️", isEn ? "Reach level 10 in Endless Mode" : "Erreiche Level 10 im Endlos-Modus", endlessMaxLevel, 10);
+            addAchievementView(container, isEn ? "Endless Explorer II ♾️" : "Endlos-Entdecker II ♾️", isEn ? "Reach level 25 in Endless Mode" : "Erreiche Level 25 im Endlos-Modus", endlessMaxLevel, 25);
+            addAchievementView(container, isEn ? "Endless Challenger I ♾️" : "Endlos-Herausforderer I ♾️", isEn ? "Reach level 50 in Endless Mode" : "Erreiche Level 50 im Endlos-Modus", endlessMaxLevel, 50);
+            addAchievementView(container, isEn ? "Endless Challenger II ♾️" : "Endlos-Herausforderer II ♾️", isEn ? "Reach level 75 in Endless Mode" : "Erreiche Level 75 im Endlos-Modus", endlessMaxLevel, 75);
+            addAchievementView(container, isEn ? "Endless Master I ♾️" : "Endlos-Meister I ♾️", isEn ? "Reach level 100 in Endless Mode" : "Erreiche Level 100 im Endlos-Modus", endlessMaxLevel, 100);
+            addAchievementView(container, isEn ? "Endless Master II ♾️" : "Endlos-Meister II ♾️", isEn ? "Reach level 250 in Endless Mode" : "Erreiche Level 250 im Endlos-Modus", endlessMaxLevel, 250);
+            addAchievementView(container, isEn ? "Endless Legend ♾️" : "Endlos-Legende ♾️", isEn ? "Reach level 500 in Endless Mode" : "Erreiche Level 500 im Endlos-Modus", endlessMaxLevel, 500);
+            addAchievementView(container, isEn ? "Endless Titan ♾️" : "Endlos-Titan ♾️", isEn ? "Reach level 750 in Endless Mode" : "Erreiche Level 750 im Endlos-Modus", endlessMaxLevel, 750);
+            addAchievementView(container, isEn ? "Endless God ♾️" : "Endlos-Gott ♾️", isEn ? "Reach level 1,000 in Endless Mode" : "Erreiche Level 1.000 im Endlos-Modus", endlessMaxLevel, 1000);
+
+            // Endlos – Swipe-Modus Level-Erfolge
+            addAchievementView(container, isEn ? "Swipe Endless Pioneer I 🌀" : "Endlos-Swipe-Pionier I 🌀", isEn ? "Reach level 1 in Endless Swipe Mode" : "Erreiche Level 1 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 1);
+            addAchievementView(container, isEn ? "Swipe Endless Pioneer II 🌀" : "Endlos-Swipe-Pionier II 🌀", isEn ? "Reach level 5 in Endless Swipe Mode" : "Erreiche Level 5 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 5);
+            addAchievementView(container, isEn ? "Swipe Endless Explorer I 🌀" : "Endlos-Swipe-Entdecker I 🌀", isEn ? "Reach level 10 in Endless Swipe Mode" : "Erreiche Level 10 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 10);
+            addAchievementView(container, isEn ? "Swipe Endless Explorer II 🌀" : "Endlos-Swipe-Entdecker II 🌀", isEn ? "Reach level 25 in Endless Swipe Mode" : "Erreiche Level 25 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 25);
+            addAchievementView(container, isEn ? "Swipe Endless Challenger I 🌀" : "Endlos-Swipe-Herausforderer I 🌀", isEn ? "Reach level 50 in Endless Swipe Mode" : "Erreiche Level 50 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 50);
+            addAchievementView(container, isEn ? "Swipe Endless Challenger II 🌀" : "Endlos-Swipe-Herausforderer II 🌀", isEn ? "Reach level 75 in Endless Swipe Mode" : "Erreiche Level 75 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 75);
+            addAchievementView(container, isEn ? "Swipe Endless Master I 🌀" : "Endlos-Swipe-Meister I 🌀", isEn ? "Reach level 100 in Endless Swipe Mode" : "Erreiche Level 100 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 100);
+            addAchievementView(container, isEn ? "Swipe Endless Master II 🌀" : "Endlos-Swipe-Meister II 🌀", isEn ? "Reach level 250 in Endless Swipe Mode" : "Erreiche Level 250 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 250);
+            addAchievementView(container, isEn ? "Swipe Endless Legend 🌀" : "Endlos-Swipe-Legende 🌀", isEn ? "Reach level 500 in Endless Swipe Mode" : "Erreiche Level 500 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 500);
+            addAchievementView(container, isEn ? "Swipe Endless Titan 🌀" : "Endlos-Swipe-Titan 🌀", isEn ? "Reach level 750 in Endless Swipe Mode" : "Erreiche Level 750 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 750);
+            addAchievementView(container, isEn ? "Swipe Endless God 🌀" : "Endlos-Swipe-Gott 🌀", isEn ? "Reach level 1,000 in Endless Swipe Mode" : "Erreiche Level 1.000 im Endlos-Swipe-Modus", endlessSwipeMaxLevel, 1000);
 
             // Blitz-Modus-Gesamtpunkte-Erfolge
             addAchievementView(container, isEn ? "Blitz Points I ⚡" : "Blitz-Punkte I ⚡", isEn ? "Collect 1 point in total in Blitz Mode" : "Sammle insgesamt einen Punkt im Blitz-Modus", totalBlitzPoints, 1);
@@ -559,8 +620,20 @@ public class AchievementsActivity extends AppCompatActivity {
             });
         }
 
-        for (AchievementItem item : filteredList) {
-            renderAchievementItemView(container, item);
+        // Rendert die ersten 25 Elemente sofort und lädt den Rest flüssig in Chunks nach
+        renderBatch(container, filteredList, 0, 25);
+    }
+
+    // Hilfsmethode für flüssiges Chunked-Batch-Rendering ohne UI-Blockierung
+    private void renderBatch(LinearLayout container, List<AchievementItem> list, int startIndex, int batchSize) {
+        if (container == null || list == null) return;
+        int endIndex = Math.min(startIndex + batchSize, list.size());
+        for (int i = startIndex; i < endIndex; i++) {
+            renderAchievementItemView(container, list.get(i));
+        }
+
+        if (endIndex < list.size()) {
+            container.post(() -> renderBatch(container, list, endIndex, batchSize));
         }
     }
 
@@ -668,6 +741,8 @@ public class AchievementsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         MenuMusicManager.startMusic(this);
+        Background3DHelper.applyBackgroundEffect(this);
+        loadAchievements();
     }
 
     @Override

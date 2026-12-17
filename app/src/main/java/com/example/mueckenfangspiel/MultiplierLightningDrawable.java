@@ -1,5 +1,6 @@
 package com.example.mueckenfangspiel;
 
+import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -10,6 +11,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -35,6 +37,7 @@ public class MultiplierLightningDrawable extends Drawable {
     private long lastGenTime = 0;
     private static final long INTERVAL_MS = 120L; // Schnelleres, flüssigeres Pulsieren für echtes Flammenspiel
     private final List<Path> cachedPaths = new ArrayList<>();
+    private final float[] hsvValues = new float[3]; // Wiederverwendbares Array
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable pulseRunnable = new Runnable() {
@@ -95,6 +98,13 @@ public class MultiplierLightningDrawable extends Drawable {
 
     @Override
     public void draw(@NonNull Canvas canvas) {
+        if (getCallback() instanceof View) {
+            android.content.Context ctx = ((View) getCallback()).getContext();
+            android.content.SharedPreferences prefs = ctx.getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
+            if (!prefs.getBoolean("gfx_lightning", true)) {
+                return;
+            }
+        }
         if (tier <= 1) {
             return; // Bei Stufe x1 bleibt das Drawable ruhig
         }
@@ -109,8 +119,10 @@ public class MultiplierLightningDrawable extends Drawable {
         // Farbe je nach Stufe / Overcharge
         int glowColor;
         if (isOvercharging) {
-            float[] hsv = new float[]{(System.currentTimeMillis() % 1500) * (360f / 1500f), 1f, 1f};
-            glowColor = Color.HSVToColor(hsv);
+            hsvValues[0] = (System.currentTimeMillis() % 1500) * (360f / 1500f);
+            hsvValues[1] = 1f;
+            hsvValues[2] = 1f;
+            glowColor = Color.HSVToColor(hsvValues);
         } else if (tier >= 8) {
             glowColor = Color.parseColor("#FFD700"); // Gold
         } else if (tier >= 5) {
@@ -178,8 +190,6 @@ public class MultiplierLightningDrawable extends Drawable {
             canvas.drawPath(path, outerGlowPaint);
             canvas.drawPath(path, innerCorePaint);
         }
-
-        invalidateSelf();
     }
 
     // Generator für geschwungene, organische Plasma-Linien mit weichen Biegungen

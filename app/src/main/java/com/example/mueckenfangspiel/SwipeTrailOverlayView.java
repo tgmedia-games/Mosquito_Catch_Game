@@ -18,6 +18,7 @@ public class SwipeTrailOverlayView extends View {
     private final List<PointFTime> points = new ArrayList<>();
     private final Paint trailPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path trailPath = new Path(); // Wiederverwendbares Instanzobjekt
 
     private float lastX = -1f, lastY = -1f;
     private int activePointerId = MotionEvent.INVALID_POINTER_ID;
@@ -52,7 +53,7 @@ public class SwipeTrailOverlayView extends View {
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (activity.isGameOver() || activity.isPaused() || activity.isCountdownActive()
-                || activity.isLevelUpInProgress() || activity.isManualDragDebugEnabled()) {
+                || activity.isManualDragDebugEnabled()) {
             return false;
         }
 
@@ -173,22 +174,22 @@ public class SwipeTrailOverlayView extends View {
             points.removeIf(p -> now - p.time > 200L); // Verblasst nach 200ms
             if (points.size() < 2) return;
 
-            Path path = new Path();
+            trailPath.rewind(); // Pfad zurücksetzen statt neu zuweisen
             boolean first = true;
             for (PointFTime p : points) {
                 if (first) {
-                    path.moveTo(p.x, p.y);
+                    trailPath.moveTo(p.x, p.y);
                     first = false;
                 } else {
-                    path.lineTo(p.x, p.y);
+                    trailPath.lineTo(p.x, p.y);
                 }
             }
 
             glowPaint.setStrokeWidth(12f);
             trailPaint.setStrokeWidth(5f);
 
-            canvas.drawPath(path, glowPaint);
-            canvas.drawPath(path, trailPaint);
+            canvas.drawPath(trailPath, glowPaint);
+            canvas.drawPath(trailPath, trailPaint);
         }
 
         if (!points.isEmpty()) {

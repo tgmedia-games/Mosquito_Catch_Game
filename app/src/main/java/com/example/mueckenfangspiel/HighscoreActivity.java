@@ -18,7 +18,7 @@ import java.util.List;
 
 public class HighscoreActivity extends AppCompatActivity {
 
-    private int currentMode = 0; // 0 = Normal, 1 = Endlos, 2 = Blitz
+    private int currentMode = 0; // 0 = Normal, 1 = Normal Swipe, 2 = Swipe, 3 = Blitz
     private TextView tvTitle;
 
     @Override
@@ -44,63 +44,79 @@ public class HighscoreActivity extends AppCompatActivity {
             btnBack.setOnClickListener(v -> finish());
         }
 
-        // Standardmäßig startet der Normal-Modus
         currentMode = 0;
         if (tvTitle != null) {
             tvTitle.setText(R.string.highscore_title_normal);
         }
 
-        // Die Modus-Highscore Buttons binden (Endlos hat keine Highscore-Tabelle mehr, da unendlich)
         Button btnNormal = findViewById(R.id.btn_mode_normal);
-        Button btnEndless = findViewById(R.id.btn_mode_endless);
+        Button btnNormalSwipe = findViewById(R.id.btn_mode_normal_swipe);
+        Button btnSwipe = findViewById(R.id.btn_mode_swipe);
         Button btnBlitz = findViewById(R.id.btn_mode_blitz);
 
-        if (btnEndless != null) {
-            btnEndless.setVisibility(View.GONE);
-        }
+        Runnable updateButtonStyles = () -> {
+            setButtonStyle(btnNormal, currentMode == 0);
+            setButtonStyle(btnNormalSwipe, currentMode == 1);
+            setButtonStyle(btnSwipe, currentMode == 2);
+            setButtonStyle(btnBlitz, currentMode == 3);
+        };
 
         if (btnNormal != null) {
             btnNormal.setOnClickListener(v -> {
                 currentMode = 0;
-                if (tvTitle != null) {
-                    tvTitle.setText(R.string.highscore_title_normal);
-                    buildHighscoreTable();
-                }
+                tvTitle.setText(R.string.highscore_title_normal);
+                updateButtonStyles.run();
+                buildHighscoreTable();
             });
         }
-
-        if (btnEndless != null) {
-            btnEndless.setOnClickListener(v -> {
+        if (btnNormalSwipe != null) {
+            btnNormalSwipe.setOnClickListener(v -> {
                 currentMode = 1;
-                if (tvTitle != null) {
-                    tvTitle.setText(R.string.highscore_title_endless);
-                    buildHighscoreTable();
-                }
+                tvTitle.setText(R.string.highscore_title_normal_swipe);
+                updateButtonStyles.run();
+                buildHighscoreTable();
             });
         }
-
+        if (btnSwipe != null) {
+            btnSwipe.setOnClickListener(v -> {
+                currentMode = 2;
+                tvTitle.setText(R.string.highscore_title_swipe);
+                updateButtonStyles.run();
+                buildHighscoreTable();
+            });
+        }
         if (btnBlitz != null) {
             btnBlitz.setOnClickListener(v -> {
-                currentMode = 2;
-                if (tvTitle != null) {
-                    tvTitle.setText(R.string.highscore_title_blitz);
-                    buildHighscoreTable();
-                }
-
+                currentMode = 3;
+                tvTitle.setText(R.string.highscore_title_blitz);
+                updateButtonStyles.run();
+                buildHighscoreTable();
             });
         }
+
+        updateButtonStyles.run();
         buildHighscoreTable();
         UIHelper.setupGlobalButtonAnimations(this);
     }
 
+    private void setButtonStyle(Button button, boolean isActive) {
+        if (button == null) return;
+        if (isActive) {
+            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#4CAF50")));
+            button.setTextColor(Color.WHITE);
+            button.setTypeface(null, Typeface.BOLD);
+        } else {
+            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#E0E0E0")));
+            button.setTextColor(Color.parseColor("#333333"));
+            button.setTypeface(null, Typeface.NORMAL);
+        }
+    }
+
     private void buildHighscoreTable() {
         TableLayout table = findViewById(R.id.table_highscores);
-        if (table == null) {
-            return;
-        }
-        table.removeAllViews(); // Alte Zeilen entfernen
+        if (table == null) return;
+        table.removeAllViews();
 
-        // Header-Zeile erstellen
         TableRow headerRow = new TableRow(this);
         headerRow.setPadding(0, 0, 0, 16);
         headerRow.addView(createCell(getString(R.string.highscore_rank), true));
@@ -108,68 +124,67 @@ public class HighscoreActivity extends AppCompatActivity {
         headerRow.addView(createCell(getString(R.string.highscore_score), true));
         table.addView(headerRow);
 
-        // Trennlinie
         View line = new View(this);
         line.setLayoutParams(new TableRow.LayoutParams(TableRow.LayoutParams.MATCH_PARENT, 3));
         line.setBackgroundColor(Color.GRAY);
         table.addView(line);
 
-        // Punkte laden zwischen Normal-, Endlos- und Blitz-Modus
         SharedPreferences prefs = getSharedPreferences("HighscorePrefs", MODE_PRIVATE);
         String scoreKey;
         String listKey;
         String modeName;
 
-        if (currentMode == 2) {
-            scoreKey = "highscore_blitz";
-            listKey = "highscore_blitz_list";
-            modeName = getString(R.string.highscore_mode_blitz);
-        } else if (currentMode == 1) {
-            scoreKey = "highscore_endless";
-            listKey = "highscore_endless_list";
-            modeName = getString(R.string.highscore_mode_endless);
-        } else {
-            scoreKey = "highscore";
-            listKey = "highscore_list";
-            modeName = getString(R.string.highscore_mode_normal);
+        switch (currentMode) {
+            case 1:
+                scoreKey = "highscore_normal_swipe";
+                listKey = "highscore_normal_swipe_list";
+                modeName = getString(R.string.highscore_mode_normal_swipe);
+                break;
+            case 2:
+                scoreKey = "highscore_swipe";
+                listKey = "highscore_swipe_list";
+                modeName = getString(R.string.highscore_mode_swipe);
+                break;
+            case 3:
+                scoreKey = "highscore_blitz";
+                listKey = "highscore_blitz_list";
+                modeName = getString(R.string.highscore_mode_blitz);
+                break;
+            case 0:
+            default:
+                scoreKey = "highscore";
+                listKey = "highscore_list";
+                modeName = getString(R.string.highscore_mode_normal);
+                break;
         }
 
         List<Integer> highscores = new ArrayList<>();
         String savedString = prefs.getString(listKey, "");
 
-        // Top-10 Liste laden
         if (!savedString.isEmpty()) {
             String[] parts = savedString.split(",");
             for (String part : parts) {
                 try {
                     highscores.add(Integer.parseInt(part.trim()));
-                } catch (NumberFormatException ignored) {
-                }
+                } catch (NumberFormatException ignored) {}
             }
         } else {
-            // Migration: Falls noch keine Liste vorhanden ist, alten Einzelwert laden
             int oldSingleScore = prefs.getInt(scoreKey, 0);
             if (oldSingleScore > 0) {
                 highscores.add(oldSingleScore);
             }
         }
 
-        // Tabellenzeilen füllen (Top 10)
         if (!highscores.isEmpty()) {
             for (int i = 0; i < highscores.size(); i++) {
                 int score = highscores.get(i);
                 int rank = i + 1;
 
                 String rankDisplay;
-                if (rank == 1) {
-                    rankDisplay = "\uD83E\uDD47 1.";
-                } else if (rank == 2) {
-                    rankDisplay = "\uD83E\uDD48 2.";
-                } else if (rank == 3) {
-                    rankDisplay = "\uD83E\uDD49 3.";
-                } else {
-                    rankDisplay = rank + ".";
-                }
+                if (rank == 1) rankDisplay = "🥇 1.";
+                else if (rank == 2) rankDisplay = "🥈 2.";
+                else if (rank == 3) rankDisplay = "🥉 3.";
+                else rankDisplay = rank + ".";
 
                 TableRow row = new TableRow(this);
                 row.setPadding(0, 12, 0, 12);
@@ -187,7 +202,6 @@ public class HighscoreActivity extends AppCompatActivity {
             table.addView(emptyRow);
         }
     }
-
     private TextView createCell(String text, boolean isHeader) {
         TextView tv = new TextView(this);
         tv.setText(text);
@@ -210,6 +224,7 @@ public class HighscoreActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         MenuMusicManager.startMusic(this);
+        Background3DHelper.applyBackgroundEffect(this);
     }
 
     @Override

@@ -1,3 +1,13 @@
+📌 v1.4.1-b1
+-----------------------------------------
+• 🌈 Ultra-Rare Giant Rainbow Mosquito: New legendary milestone mosquito featuring a glowing gold outline, a massive +2,500 bonus points, its own encyclopedia entry, all-time stats tracking, and brand-new exclusive spawn and collection sounds for both rainbow variants.
+• 🔘 Custom Button Click Sound: New low-latency UI click sound for all menu, dialog, and HUD buttons (including a dedicated toggle switch in the advanced audio settings and suppression of the dry default system click).
+• 🎛️ New Graphics Settings (15 Options): Comprehensive submenu for fine-grained toggling of visual effects—including splash splatters & bloodstains, mosquito catch animations (shrink/spin), buff & power-up frames, special power-up swirls (black hole / chain lightning), weather & snowfall effects, combo hyper-mode border, camera shake, score count-up animation, as well as in-game notifications, FPS selection, and 3D background prism effects.
+• 🏆 Comprehensive Achievement Expansions & Fixes: 22 new milestone achievement tiers (Level 1 to 1,000) for both traditional Endless Mode and Endless – Swipe Mode, new achievements for Giant Rainbow Mosquitoes, plus fixes for the filter sorting bug and accurate, instant counter displays on filter buttons upon opening the view.
+• 📊 Expanded High Score Structures: Separate, clean swipe high score tables and tabs for standard Swipe Mode (Blitz-Swipe), Normal – Swipe, and Endless – Swipe.
+• 🎨 UI & HUD Optimizations: Compact combo display positioned directly beneath the multiplier and smooth score count-up animations.
+• ⚖️ Balancing & Gameplay Bug Fixes: Drastically reduced ant spawn rate in Normal and Normal – Swipe modes (from 52% down to 30%), noticeably faster and more dynamic mosquito spawn intervals when the board is empty, strict blocking of all spawns during the starting countdown (no more mosquitoes appearing in the center before the round begins), uninterrupted swipe trails (SwipeTrailOverlay) across level-ups, protection against infinite multi-catches in the center of the screen (90ms spawn immunity), preservation of the paused combo timer upon resuming, and strict decoupling of chain lightning gameplay logic from graphics toggles.
+
 📌 v1.4.0-b1
 -----------------------------------------
 • ⚡ Multiplier Energy & Lightning Effects: Added procedural high-voltage lightning bolts beneath the multiplier text and progress ring with tiered vibration and glow animations from x2 to x10.

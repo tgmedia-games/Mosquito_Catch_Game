@@ -78,42 +78,9 @@ public class SettingsActivity extends AppCompatActivity {
         Switch switchAmbiance = findViewById(R.id.switch_ambiance);
 
         Switch switchVib = findViewById(R.id.switch_vibration);
-        Switch switchBackgroundEffect = findViewById(R.id.switch_background_effect);
-        if (switchBackgroundEffect != null) {
-            switchBackgroundEffect.setChecked(backgroundEffectEnabled);
-            switchBackgroundEffect.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                prefs.edit().putBoolean("background_effect_enabled", isChecked).apply();
-                if (isChecked) {
-                    Background3DHelper.startPrismChromaticAberration(bgRed, bgCyan);
-                } else {
-                    Background3DHelper.stopSwayAnimation(bgRed);
-                    Background3DHelper.stopSwayAnimation(bgCyan);
-                }
-            });
-        }
 
         TextView textVib = findViewById(R.id.tv_vibration_label);
         SeekBar seekVib = findViewById(R.id.seekbar_vibration);
-
-        RadioButton radio30 = findViewById(R.id.radio_30fps);
-        RadioButton radio60 = findViewById(R.id.radio_60fps);
-        RadioButton radio120 = findViewById(R.id.radio_120fps);
-
-        // Maximale Hardware-Refresh-Rate des Displays ermitteln
-        float maxRefreshRate = 60f;
-        Display display = getWindowManager().getDefaultDisplay();
-        if (display != null) {
-            for (Display.Mode mode : display.getSupportedModes()) {
-                if (mode.getRefreshRate() > maxRefreshRate) {
-                    maxRefreshRate = mode.getRefreshRate();
-                }
-            }
-        }
-
-        // 120 FPS Option dynamisch ausblenden, wenn das Display kein 120Hz unterstützt (z.B. auf 60Hz oder 90Hz Geräten)
-        if (maxRefreshRate < 115f && radio120 != null) {
-            radio120.setVisibility(View.GONE);
-        }
 
         Button btnSave = findViewById(R.id.btn_save_settings);
 
@@ -122,6 +89,15 @@ public class SettingsActivity extends AppCompatActivity {
         if (btnAdvancedAudio != null) {
             btnAdvancedAudio.setOnClickListener(v -> {
                 Intent intent = new Intent(SettingsActivity.this, AdvancedAudioActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        // "Erweiterte Grafikeinstellungen" Button
+        Button btnAdvancedGraphics = findViewById(R.id.btn_advanced_graphics);
+        if (btnAdvancedGraphics != null) {
+            btnAdvancedGraphics.setOnClickListener(v -> {
+                Intent intent = new Intent(SettingsActivity.this, AdvancedGraphicsActivity.class);
                 startActivity(intent);
             });
         }
@@ -143,7 +119,6 @@ public class SettingsActivity extends AppCompatActivity {
         int savedMusic = prefs.getInt("music_volume", 100);
         boolean vibEnabled = prefs.getBoolean("vibration_enabled", true);
         int vibStrength = prefs.getInt("vibration_strength", 50);
-        int targetFps = prefs.getInt("target_fps", 60);
 
         boolean ambianceEnabled = prefs.getBoolean("ambiance_enabled", true);
         if (switchAmbiance != null) {
@@ -174,20 +149,6 @@ public class SettingsActivity extends AppCompatActivity {
 
                 }
             });
-        }
-
-        if (targetFps == 30) {
-            if (radio30 != null) {
-                radio30.setChecked(true);
-            }
-        } else if (targetFps == 120) {
-            if (radio120 != null) {
-                radio120.setChecked(true);
-            }
-        } else {
-            if (radio60 != null) {
-                radio60.setChecked(true);
-            }
         }
 
         if (tvSound != null) {
@@ -258,24 +219,13 @@ public class SettingsActivity extends AppCompatActivity {
                 boolean newAmbianceEnabled = switchAmbiance != null && switchAmbiance.isChecked();
                 int newVibStrength = seekVib != null ? seekVib.getProgress() : 50;
 
-                boolean newBackgroundEffectEnabled = switchBackgroundEffect != null && switchBackgroundEffect.isChecked();
-
-                int newFps = 60;
-                if (radio30 != null && radio30.isChecked()) {
-                    newFps = 30;
-                } else if (radio120 != null && radio120.isChecked()) {
-                    newFps = 120;
-                }
-
                 // Werte dauerhaft speichern
                 prefs.edit()
                         .putInt("sound_volume", newSound)
                         .putInt("music_volume", newMusic)
                         .putBoolean("ambiance_enabled", newAmbianceEnabled)
                         .putBoolean("vibration_enabled", newVibEnabled)
-                        .putBoolean("background_effect_enabled", newBackgroundEffectEnabled)
                         .putInt("vibration_strength", newVibStrength)
-                        .putInt("target_fps", newFps)
                         .apply();
 
                 finish(); // Zurück ins Hauptmenü
@@ -327,6 +277,7 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         MenuMusicManager.startMusic(this);
+        Background3DHelper.applyBackgroundEffect(this);
     }
 
     @Override

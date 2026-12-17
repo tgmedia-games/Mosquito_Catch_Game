@@ -102,6 +102,7 @@ public class ModeSelectionActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         MenuMusicManager.startMusic(this);
+        Background3DHelper.applyBackgroundEffect(this);
     }
 
     @Override

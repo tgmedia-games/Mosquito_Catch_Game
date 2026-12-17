@@ -72,6 +72,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".AdvancedGraphicsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ModeSelectionActivity"
             android:exported="false" />
 

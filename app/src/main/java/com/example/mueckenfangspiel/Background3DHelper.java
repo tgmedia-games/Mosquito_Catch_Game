@@ -164,4 +164,30 @@ public class Background3DHelper {
         set.playTogether(scaleX, scaleY);
         set.start();
     }
+
+    public static void applyBackgroundEffect(android.app.Activity activity) {
+        if (activity == null) return;
+        View bgRed = activity.findViewById(R.id.bg_red);
+        View bgCyan = activity.findViewById(R.id.bg_cyan);
+        android.content.SharedPreferences prefs = activity.getSharedPreferences("SettingsPrefs", android.content.Context.MODE_PRIVATE);
+        if (prefs.getBoolean("background_effect_enabled", true)) {
+            startPrismChromaticAberration(bgRed, bgCyan);
+        } else {
+            stopSwayAnimation(bgRed);
+            stopSwayAnimation(bgCyan);
+        }
+    }
+
+    public static void applyDialogBackgroundEffect(android.app.Activity activity) {
+        if (activity == null) return;
+        View bgRed = activity.findViewById(R.id.dialog_bg_red);
+        View bgCyan = activity.findViewById(R.id.dialog_bg_cyan);
+        android.content.SharedPreferences prefs = activity.getSharedPreferences("SettingsPrefs", android.content.Context.MODE_PRIVATE);
+        if (prefs.getBoolean("background_effect_enabled", true)) {
+            startPrismChromaticAberration(bgRed, bgCyan);
+        } else {
+            stopSwayAnimation(bgRed);
+            stopSwayAnimation(bgCyan);
+        }
+    }
 }

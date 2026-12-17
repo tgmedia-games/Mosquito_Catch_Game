@@ -123,6 +123,13 @@ public class GameActivity extends AppCompatActivity {
     private int soundDebuff;
     private int soundGameOver;
     private int soundMysteryPowerUp;
+
+    // Regenbogenmücken-Sounds
+    private int soundRainbowSpawn;
+    private int soundRainbowCollect;
+    private int soundSuperRainbowSpawn;
+    private int soundSuperRainbowCollect;
+
     private int soundAnt;
     private int soundGoldenMuecke; // für goldene Mücke Variante 1
     private int soundGoldenMuecke2; // für goldene Mücke Variante 2
@@ -193,6 +200,10 @@ public class GameActivity extends AppCompatActivity {
     private int goldenMueckeStreamId = 0;
     private boolean isPaused = false;
     private int currentScore = 0;
+    private int displayedScore = 0; // für die flüssige Punktzahl-Animation
+    private int displayedTotalScore = 0; // für die flüssige Gesamtpunktzahl-Animation
+    private ValueAnimator scoreAnimator = null;
+    private ValueAnimator totalScoreAnimator = null;
     private TextView tvAntsCounter;
     private int currentLevelAntHits = 0;
     private int scoreMultiplier = 1; // Standardmäßig bei 1 (globaler Standardfaktor für Mücken)
@@ -216,6 +227,7 @@ public class GameActivity extends AppCompatActivity {
     private int totalRunScore = 0; // gesammelte Gesamtpunktzahl
     private TextView tvTotalScore;
     private int maxMosquitos = 3;
+    private long lastSpawnTimeMs = 0; // Instanzfeld für Spawn-Ratenbegrenzung
     private float soundVolume = 1.0f; // Lautstärke für Soundeffekte
     private float musicVolume = 1.0f; // Lautstärke für Hintergrundmusik
     private int targetFps = 60; // Gecachte FPS-Einstellung
@@ -225,6 +237,7 @@ public class GameActivity extends AppCompatActivity {
     private float spawnTimerTicks = 0f;
     private float bossSpawnTimerTicks = 0f;
     private long lastCatchTimeMs = 0; // Zeitstempel des letzten erfolgreichen Treffers
+    private long pauseStartTimeMs = 0; // Startzeitpunkt des Pausierens
     private int comboCount = 0; // Aktuelle Combo-Zählung
     private TextView tvComboCount;
     private TextView tvComboTime;
@@ -265,7 +278,7 @@ public class GameActivity extends AppCompatActivity {
     private float runTimeTicks = 0f; // Zähler für Sekunden
     private int fpsCounter = 0;
     private long lastFpsTime = System.currentTimeMillis();
-    private boolean isDebugForceCrit = false; // Test-Schalter für 100% Kritische Treffer
+    private boolean isDebugForceCrit = false; // Test-Schalter für 100% kritische Treffer
 
     public boolean checkIsCrit() {
         return isDebugForceCrit || (random != null && random.nextFloat() < 0.10f);
@@ -309,7 +322,9 @@ public class GameActivity extends AppCompatActivity {
         int pointsReward = 20; // Default: 20 Punkte für normale Königin
         float angleOffset = 0f;
         boolean isRainbow = false;
+        boolean isSuperRainbow = false; // Flag für Groß-Regenbogen-Mücke
         boolean isCaught = false;
+        long spawnTimeMs = System.currentTimeMillis();
         ValueAnimator colorAnimator = null;
     }
 
@@ -726,7 +741,7 @@ public class GameActivity extends AppCompatActivity {
                         }
                         updateMultiplierHud();
 
-                        // Wenn der Frier-Effekt aktiv ist = Schonfrist, Kein Combo-Reset bei Daneben-Klicks
+                        // Wenn der Frier-Effekt aktiv ist = Schonfrist, kein Combo-Reset bei Daneben-Klicks
                         if (isFreezeActive) {
                             return false;
                         }
@@ -868,7 +883,7 @@ public class GameActivity extends AppCompatActivity {
             }
         });
 
-        // Sounds laden: Countdown-Sounds zuerst laden, damit sie sofort bei "3" spielbereit sind!
+        // Sounds laden
         soundCountdown1 = soundPool.load(this, R.raw.countdown_sound, 1);
         soundCountdown2 = soundPool.load(this, R.raw.countdown_sound, 1);
         soundCountdown3 = soundPool.load(this, R.raw.countdown_sound, 1);
@@ -879,6 +894,10 @@ public class GameActivity extends AppCompatActivity {
         soundBossMueckeMutated = soundPool.load(this, R.raw.boss_muecke_mutated_sound, 1);
         soundGoldenMuecke = soundPool.load(this, R.raw.golden_muecke_sound, 1);
         soundGoldenMuecke2 = soundPool.load(this, R.raw.golden_muecke2_sound, 1);
+        soundRainbowSpawn = soundPool.load(this, R.raw.rainbow_muecke_spawn_sound, 1);
+        soundRainbowCollect = soundPool.load(this, R.raw.rainbow_muecke_collect_sound, 1);
+        soundSuperRainbowSpawn = soundPool.load(this, R.raw.ultra_rainbow_muecke_spawn_sound, 1);
+        soundSuperRainbowCollect = soundPool.load(this, R.raw.ultra_rainbow_muecke_collect_sound, 1);
         soundLevelUp = soundPool.load(this, R.raw.levelup_sound, 1);
         soundPowerUp = soundPool.load(this, R.raw.powerup_sound, 1);
         soundGameOver = soundPool.load(this, R.raw.game_over_sound, 1);
@@ -982,6 +1001,7 @@ public class GameActivity extends AppCompatActivity {
         // Spielfeld starten – nach erstem Layout-Pass, damit areaWidth/areaHeight korrekt sind
         if (gamePlayArea != null) {
             gamePlayArea.post(() -> {
+                isCountdownActive = true;
                 areaWidth = gamePlayArea.getWidth();
                 areaHeight = gamePlayArea.getHeight();
                 if (areaWidth <= 0) areaWidth = getResources().getDisplayMetrics().widthPixels;
@@ -1029,7 +1049,30 @@ public class GameActivity extends AppCompatActivity {
     }
 
     public void setupLevel() {
-        // Power-Up-Effekte beim Levelaufstieg / Rundenstart zurücksetzen
+        if (borderHandler != null) {
+            borderHandler.removeCallbacksAndMessages(null);
+        }
+        if (countdownHandler != null) {
+            countdownHandler.removeCallbacksAndMessages(null);
+        }
+
+        // Spielfeld vor dem Start / Countdown immer vollständig leeren
+        if (gamePlayArea != null) {
+            gamePlayArea.removeAllViews();
+        }
+        activeMosquitos.clear();
+        activePowerUps.clear();
+
+        if (isSwipeMode) {
+            ensureSwipeTrailOverlay();
+        }
+
+        // Spawn-Timer & Power-Up-Effekte beim Levelaufstieg / Rundenstart zurücksetzen
+        displayedScore = 0;
+        displayedTotalScore = 0;
+        spawnTimerTicks = 0f;
+        bossSpawnTimerTicks = 0f;
+        powerUpTimerTicks = 0f;
         isMagnetActive = false;
         magnetDurationTicks = 0f;
         stopBlackHoleEffect();
@@ -1253,11 +1296,23 @@ public class GameActivity extends AppCompatActivity {
 
     public void startLevelGameplay() {
         isLevelUpInProgress = false;
-        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
+        isCountdownActive = false; // Countdown-Sperre für Gameplay zwingend aufheben!
+        if (isBlitzMode && isBlitzCountdownRunning) return;
         if (currentLevelNum == 1) {
             incrementStat("total_games_played");
         }
         if (isGameOver) return;
+
+        // Spielfeld vor dem Spawn sauber leeren
+        if (gamePlayArea != null) {
+            gamePlayArea.removeAllViews();
+        }
+        activeMosquitos.clear();
+        activePowerUps.clear();
+
+        if (isSwipeMode) {
+            ensureSwipeTrailOverlay();
+        }
 
         // Spawnt die Königin in jedem 5. Level (Level 5, 10, 15, 20, usw.)
         // im Sandbox-Modus bleibt das Feld nach dem Level-Up leer
@@ -1287,7 +1342,8 @@ public class GameActivity extends AppCompatActivity {
     private final Choreographer.FrameCallback frameCallback = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long frameTimeNanos) {
-            if (isGameOver || isPaused) {
+            if (isGameOver || isPaused || isCountdownActive) {
+                Choreographer.getInstance().postFrameCallback(this);
                 return;
             }
             if (lastFrameTimeNanos == 0) {
@@ -1514,11 +1570,18 @@ public class GameActivity extends AppCompatActivity {
             activePowerUps.remove(despawned);
         }
 
-        // Dynamische Spawnrate je nach Multiplikator
+        // Dynamische Spawnrate je nach Multiplikator & Spielfeld-Belegung
         if (!isDebugSandbox && !(isBlitzMode && isBlitzCountdownRunning)) {
             spawnTimerTicks += deltaFactor;
 
-            int baseTicks = isBlitzMode ? 45 : (isEndlessMode ? 200 : 180); // Endlos entspannt (200), Blitz actionreich (45)
+            // Flottere Spawn-Intervalle im Normal-Modus (100 Ticks / ~1,66s statt 180 Ticks / 3,0s)
+            int baseTicks = isBlitzMode ? 45 : (isEndlessMode ? 160 : (isSwipeMode ? 90 : 100));
+
+            // Dynamische Beschleunigung: Wenn das Spielfeld leerer ist (< 50% Belegung), Spawn-Intervall halbieren
+            if (activeMosquitos.size() < (maxMosquitos / 2)) {
+                baseTicks = Math.max(25, baseTicks / 2);
+            }
+
             int spawnThreshold = Math.max(15, (int) (baseTicks / blitzSpawnRateMultiplier));
 
             if (spawnTimerTicks >= spawnThreshold) {
@@ -1804,14 +1867,15 @@ public class GameActivity extends AppCompatActivity {
     }
 
     public void spawnMuecke() {
-        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (gamePlayArea == null || isGameOver || isFreezeActive || isBlackHoleActive || isLevelUpInProgress) {
             return;
         }
+
         if (!isDebugSandbox) {
             if (isBlitzMode) {
                 if (getActiveFlyingMosquitosCount() >= 5 && getActiveAntsCount() >= 3) {
-                    return; // Sowohl Mücken- (5) als auch Ameisen-Limit (3) voll
+                    return;
                 }
             } else if (activeMosquitos.size() >= maxMosquitos) {
                 return;
@@ -1855,8 +1919,56 @@ public class GameActivity extends AppCompatActivity {
         }
 
         try {
-            if (chance < 0.005f) {
-                // 0,5% Chance für die große goldene Mücke (erste Mutation)
+            if (chance < 0.002f && multiplierManager != null && multiplierManager.getTier() >= 10) {
+                // 0,2% Chance für die seltene Groß-Regenbogen-Mücke (strikt erst ab erreichtem x10-Multiplikator)
+                data.isSuperRainbow = true;
+                data.isRainbow = true;
+                data.isAnt = false;
+                data.isGiantAnt = false;
+                data.goldenVariant = 0;
+                data.maxLifeTicks = 450; // 7,5 Sekunden Lebensdauer
+                data.angleOffset = 90f; // Drehung in Flugrichtung wie normale Mücken
+
+                insektView.setImageResource(R.drawable.muecke);
+
+                // Deutlich größere Skalierung (140x140 dp - ca. 1.4x der Standardgröße)
+                params.width = 140;
+                params.height = 140;
+                insektView.setLayoutParams(params);
+
+                // Leuchtender, pulsierender goldener Aura-Rahmen um Sprite
+                GradientDrawable superGlow = new GradientDrawable();
+                superGlow.setColor(Color.TRANSPARENT);
+                superGlow.setStroke(8, Color.parseColor("#FFD700")); // 8px goldene Aura
+                superGlow.setCornerRadius(90f);
+                insektView.setBackground(superGlow);
+                insektView.setPadding(10, 10, 10, 10);
+                Background3DHelper.applyGlowPulseAnimation(insektView);
+                playSound(soundSuperRainbowSpawn);
+
+                // Regenbogen-Farblauf des Sprites
+                float[] hsv = new float[]{0f, 1f, 1f};
+                ValueAnimator colorAnim = ValueAnimator.ofFloat(0f, 360f);
+                colorAnim.setDuration(1200);
+                colorAnim.setRepeatCount(ValueAnimator.INFINITE);
+                colorAnim.setInterpolator(new LinearInterpolator());
+                colorAnim.addUpdateListener(animation -> {
+                    hsv[0] = (float) animation.getAnimatedValue();
+                    int color = Color.HSVToColor(hsv);
+                    insektView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+                });
+                colorAnim.start();
+                data.colorAnimator = colorAnim;
+
+            } else if (chance < 0.002f) {
+                // Falls Zufall < 0.002f, aber x10 noch nicht erreicht -> als normale Mücke spawnen
+                data.goldenVariant = 0;
+                data.isAnt = false;
+                data.isGiantAnt = false;
+                insektView.setImageResource(R.drawable.muecke);
+
+            } else if (chance < 0.007f) {
+                // 0,5% Chance (0,002 bis 0,007) für die große goldene Mücke (Variante 2)
                 data.goldenVariant = 2;
                 data.isAnt = false;
                 data.isGiantAnt = false;
@@ -1881,8 +1993,8 @@ public class GameActivity extends AppCompatActivity {
                 params.height = 140;
                 insektView.setLayoutParams(params);
 
-            } else if (chance < 0.015f) {
-                // 1% Chance für die goldene Mücke (Variante 1)
+            } else if (chance < 0.017f) {
+                // 1,0% Chance (0,007 bis 0,017) für die goldene Mücke (Variante 1)
                 data.goldenVariant = 1;
                 data.isAnt = false;
                 data.isGiantAnt = false;
@@ -1926,10 +2038,10 @@ public class GameActivity extends AppCompatActivity {
                 insektView.setBackground(grayBorder);
                 insektView.setPadding(6, 6, 6, 6); // Innenabstand
 
-            } else if (!isEndlessMode && chance < 0.215f) {
-                // 5% Chance für Großameise
+            } else if (!isEndlessMode && chance < 0.185f) {
+                // FEINJUSTIERUNG: 2% Chance für Großameise (von 0.165 bis 0.185)
                 if (isBlitzMode && getActiveAntsCount() >= 3) {
-                    // Ameisen-Limit (3) voll -> Auf normale Mücke umleiten (falls Mücken < 5)
+                    // Ameisen-Limit (3) voll = Auf normale Mücke umleiten (falls Mücken < 5)
                     data.goldenVariant = 0;
                     data.isAnt = false;
                     data.isGiantAnt = false;
@@ -1952,10 +2064,10 @@ public class GameActivity extends AppCompatActivity {
                     Background3DHelper.applyGlowPulseAnimation(insektView);
                 }
 
-            } else if (!isEndlessMode && chance < 0.685f) {
-                // 40% Chance für normale Ameise
+            } else if (!isEndlessMode && chance < 0.485f) {
+                // FEINJUSTIERUNG: Genau 30% Chance für normale Ameise (von 0.185 bis 0.485)
                 if (isBlitzMode && getActiveAntsCount() >= 3) {
-                    // Ameisen-Limit (3) voll -> Auf normale Mücke umleiten (falls Mücken < 5)
+                    // Ameisen-Limit (3) voll = Auf normale Mücke umleiten (falls Mücken < 5)
                     data.goldenVariant = 0;
                     data.isAnt = false;
                     data.isGiantAnt = false;
@@ -1973,7 +2085,7 @@ public class GameActivity extends AppCompatActivity {
             } else {
                 // Restliche Chance für normale Mücke
                 if (isBlitzMode && getActiveFlyingMosquitosCount() >= 5) {
-                    // Mücken-Limit (5) voll -> Auf Ameise umleiten (falls Ameisen < 3)
+                    // Mücken-Limit (5) voll = Auf Ameise umleiten (falls Ameisen < 3)
                     if (getActiveAntsCount() < 3) {
                         data.goldenVariant = 0;
                         data.isAnt = true;
@@ -2086,7 +2198,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void spawnPowerUpWithType(PowerUpType type) {
-        if (isBlitzMode && isBlitzCountdownRunning) {
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) {
             return;
         }
         if (gamePlayArea == null || isGameOver) {
@@ -2171,6 +2283,11 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
 
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_borders", true) || !prefs.getBoolean("gfx_buff_borders", true)) {
+            return;
+        }
+
         // View dynamisch erzeugen, falls noch nicht geschehen
         if (effectBorderView == null) {
             effectBorderView = new View(this);
@@ -2214,6 +2331,11 @@ public class GameActivity extends AppCompatActivity {
 
     private void showTapCircleEffect(float rawX, float rawY) {
         if (mainLayout == null) return;
+
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_special_powerup_anims", true)) {
+            return;
+        }
 
         int[] location = new int[2];
         mainLayout.getLocationOnScreen(location);
@@ -2531,6 +2653,10 @@ public class GameActivity extends AppCompatActivity {
         if (mainLayout == null) {
             return;
         }
+        SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!settingsPrefs.getBoolean("gfx_camera_shake", true)) {
+            return;
+        }
         playSound(soundCameraShake);
         triggerVibration(150);
 
@@ -2546,7 +2672,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void spawnMueckeFromBoss(MueckeData boss) {
-        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (gamePlayArea == null || isGameOver || boss == null || isFreezeActive || isBlackHoleActive)
             return;
 
@@ -2588,7 +2714,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void spawnBossMuecke() {
-        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (gamePlayArea == null || isGameOver || isEndlessMode) {
             return;
         }
@@ -2645,7 +2771,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void spawnMutatedBossQueen() {
-        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (gamePlayArea == null || isGameOver || isEndlessMode) {
             return;
         }
@@ -2919,16 +3045,31 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void handleMosquitoElimination(MueckeData m, boolean isCritHit) {
-        if (m == null || m.view == null) return;
+        if (m == null || m.view == null) {
+            return;
+        }
         float w = m.view.getWidth() > 0 ? m.view.getWidth() : 100f;
         float h = m.view.getHeight() > 0 ? m.view.getHeight() : 100f;
         float localX = m.x + w / 2f;
         float localY = m.y + h / 2f;
-        if (m.isRainbow) {
+        if (m.isSuperRainbow) {
             float splashX = gamePlayArea.getX() + localX;
             float splashY = gamePlayArea.getY() + localY;
             showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
-            playSound(soundGoldenMuecke);
+            incrementStat("total_super_rainbow_caught");
+            playSound(soundSuperRainbowCollect);
+            showToast("🌈 ULTRA-REGENBOGEN-MÜCKE ERWISCHT! +2.500 Pkt!", "🌈 ULTRA RAINBOW MOSQUITO HIT! +2,500 pts!");
+            showRainbowScorePopup(localX, localY, 2500);
+            currentScore += 2500;
+            totalRunScore += 2500;
+            updateScoreDisplay();
+            checkNewHighscoreLive();
+        } else if (m.isRainbow) {
+            float splashX = gamePlayArea.getX() + localX;
+            float splashY = gamePlayArea.getY() + localY;
+            showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
+            incrementStat("total_rainbow_caught");
+            playSound(soundRainbowCollect);
             showToast("🌈 REGENBOGEN-MÜCKE ERWISCHT! +500 Pkt!", "🌈 RAINBOW MOSQUITO HIT! +500 pts!");
             showRainbowScorePopup(localX, localY, 500);
             currentScore += 500;
@@ -3037,6 +3178,10 @@ public class GameActivity extends AppCompatActivity {
         if (gamePlayArea != null) gamePlayArea.removeAllViews();
         activeMosquitos.clear();
 
+        if (isSwipeMode) {
+            ensureSwipeTrailOverlay();
+        }
+
         // Power-Ups beim Level-Up zurücksetzen
         for (PowerUpData p : activePowerUps) {
             if (p.view != null && gamePlayArea != null) {
@@ -3062,6 +3207,8 @@ public class GameActivity extends AppCompatActivity {
 
     // Eigentlicher Level-Wechsel (zuvor in triggerLevelUp)
     private void proceedToNextLevel() {
+        displayedScore = 0;
+        displayedTotalScore = 0;
         GameModeManager.getInstance().getActiveStrategy().proceedToNextLevel(this);
     }
 
@@ -3284,8 +3431,12 @@ public class GameActivity extends AppCompatActivity {
             tvScore.setText(getString(R.string.hud_score, 0));
         }
 
-        // Combo-Zähler, Timer und Anzeige komplett zurücksetzen
+        // Combo-Zähler, Multiplikator, Timer und Anzeige komplett zurücksetzen
         comboCount = 0;
+        multiplierManager.reset();
+        updateMultiplierHud();
+        hideHyperBorderEffect();
+        lastHyperComboTierReached = 0;
         if (tvComboCount != null) {
             tvComboCount.setText("Combo: 0");
         }
@@ -3307,6 +3458,8 @@ public class GameActivity extends AppCompatActivity {
         currentLevelNum = 1;
         targetScore = 10; // Startziel für Level 1 wieder bei 10
         maxMosquitos = 3;
+        displayedScore = 0;
+        displayedTotalScore = 0;
 
         String difficulty = getIntent().getStringExtra("DIFFICULTY");
         if ("Anfänger".equals(difficulty)) {
@@ -3348,6 +3501,7 @@ public class GameActivity extends AppCompatActivity {
         isGameOver = false;
         isPaused = false;
         isTimeFrozen = false;
+        isCountdownActive = true;
 
         // Beide Overlays (Game Over & Pause) ausblenden
         if (layoutGameOver != null) {
@@ -3462,6 +3616,7 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
         isPaused = true;
+        pauseStartTimeMs = System.currentTimeMillis();
 
         // Speichert den Endlos-Modus Spielstand beim Öffnen des Pause-Menüs
         if (isEndlessMode) {
@@ -3544,6 +3699,11 @@ public class GameActivity extends AppCompatActivity {
 
             Runnable resumeAction = () -> {
                 isPaused = false;
+                if (lastCatchTimeMs > 0 && pauseStartTimeMs > 0) {
+                    long pauseDuration = System.currentTimeMillis() - pauseStartTimeMs;
+                    lastCatchTimeMs += pauseDuration;
+                    pauseStartTimeMs = 0;
+                }
                 lastFrameTimeNanos = 0; // Setzt den Zeitzähler nach der Pause sauber zurück
                 if (gameModeMusicPlayer != null && !gameModeMusicPlayer.isPlaying() && musicVolume > 0f) {
                     gameModeMusicPlayer.start();
@@ -3589,7 +3749,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void spawnSpecificInsect(int insectType) {
-        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (gamePlayArea == null || isGameOver) {
             return;
         }
@@ -3759,7 +3919,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void spawnSpecificPowerUp(int type) {
-        if (isBlitzMode && isBlitzCountdownRunning) return;
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (gamePlayArea == null || isGameOver) return;
 
         ImageView powerUpView = new ImageView(this);
@@ -4542,6 +4702,30 @@ public class GameActivity extends AppCompatActivity {
                     playDebugSound(soundMultiplierDown);
                     showToast("🔊 Multiplier Down Sound", "🔊 Multiplier Down Sound");
                     break;
+                case 101: // Regenbogen-Mücke spawnen
+                    spawnRainbowMosquito();
+                    showToast("Debug: Regenbogen-Mücke gespawnt", "Debug: Rainbow mosquito spawned");
+                    break;
+                case 102: // Ultra-Regenbogen-Mücke spawnen
+                    spawnSuperRainbowMosquito();
+                    showToast("Debug: Groß-Regenbogen-Mücke gespawnt", "Debug: Ultra rainbow mosquito spawned");
+                    break;
+                case 103: // Test: Regenbogen-Mücke Spawn Sound
+                    playDebugSound(soundRainbowSpawn);
+                    showToast("🔊 Test: Regenbogen-Mücke Spawn Sound", "🔊 Test: Rainbow Mosquito Spawn Sound");
+                    break;
+                case 104: // Test: Regenbogen-Mücke Fang Sound
+                    playDebugSound(soundRainbowCollect);
+                    showToast("🔊 Test: Regenbogen-Mücke Fang Sound", "🔊 Test: Rainbow Mosquito Collect Sound");
+                    break;
+                case 105: // Test: Ultra-Regenbogen-Mücke Spawn Sound
+                    playDebugSound(soundSuperRainbowSpawn);
+                    showToast("🔊 Test: Groß-Regenbogen-Mücke Spawn Sound", "🔊 Test: Ultra Rainbow Mosquito Spawn Sound");
+                    break;
+                case 106: // Test: Ultra-Regenbogen-Mücke Fang Sound
+                    playDebugSound(soundSuperRainbowCollect);
+                    showToast("🔊 Test: Groß-Regenbogen-Mücke Fang Sound", "🔊 Test: Ultra Rainbow Mosquito Collect Sound");
+                    break;
             }
         });
 
@@ -4623,7 +4807,36 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void updateComboHud() {
-        if (isGameOver) return;
+        if (isGameOver || isPaused || isCountdownActive) return;
+
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        boolean comboVisible = prefs.getBoolean("gfx_combo", true);
+        View containerCombo = findViewById(R.id.container_combo_display);
+        if (containerCombo != null) {
+            containerCombo.setVisibility(comboVisible ? View.VISIBLE : View.GONE);
+        }
+
+        // Kompakte Combo-Anzeige unterhalb des Multiplikators aktualisieren
+        View containerCompactCombo = findViewById(R.id.container_compact_combo);
+        TextView tvCompactCombo = findViewById(R.id.tv_compact_combo);
+        ProgressBar progressCompactCombo = findViewById(R.id.progress_compact_combo);
+
+        if (containerCompactCombo != null && tvCompactCombo != null && progressCompactCombo != null) {
+            if (comboCount > 0 && lastCatchTimeMs > 0) {
+                containerCompactCombo.setVisibility(View.VISIBLE);
+                tvCompactCombo.setText(getString(R.string.hud_compact_combo, comboCount));
+
+                long elapsed = System.currentTimeMillis() - lastCatchTimeMs;
+                long remainingMs = Math.max(0, 5000 - elapsed);
+                if (progressCompactCombo.getMax() != 5000) {
+                    progressCompactCombo.setMax(5000);
+                }
+                progressCompactCombo.setProgress((int) remainingMs);
+            } else {
+                containerCompactCombo.setVisibility(View.GONE);
+            }
+        }
+
         if (comboCount < 10) {
             stopRainbowAnimation();
         }
@@ -4660,7 +4873,7 @@ public class GameActivity extends AppCompatActivity {
                         tvComboTime.setText("0.0s");
                     }
                 } else {
-                    // Text & Feuriges Einfärben des Combo-Balkens im Hyper-Modus
+                    // Text & feuriges Einfärben des Combo-Balkens im Hyper-Modus
                     if (isHyperModeActive()) {
                         float mult = getHyperMultiplier();
                         tvComboCount.setText(String.format(Locale.ROOT, "🔥 HYPER %.1fx!", mult));
@@ -4817,6 +5030,10 @@ public class GameActivity extends AppCompatActivity {
         if (gamePlayArea == null) {
             return;
         }
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_floating", true)) {
+            return;
+        }
 
         TextView tvPop = new TextView(this);
         float hyperMult = getHyperMultiplier();
@@ -4875,6 +5092,10 @@ public class GameActivity extends AppCompatActivity {
     // Leuchtendes Combo-Popup (ab 3er-Serie)
     private void showComboPopup(float x, float y, int combo) {
         if (gamePlayArea == null) {
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_floating", true)) {
             return;
         }
         TextView tvCombo = new TextView(this);
@@ -4952,6 +5173,10 @@ public class GameActivity extends AppCompatActivity {
     // Spezieller, großer Regenbogen-Punkte-Text für die Regenbogen-Mücke (+500 Bonuspunkte)
     private void showRainbowScorePopup(float x, float y, int points) {
         if (gamePlayArea == null) {
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_floating", true)) {
             return;
         }
 
@@ -5035,6 +5260,10 @@ public class GameActivity extends AppCompatActivity {
 
 
     public void showToast(String message) {
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_notifications", true)) {
+            return;
+        }
         if (currentToast != null) {
             currentToast.cancel(); // Bricht den vorhanden Toast ab
         }
@@ -5412,55 +5641,87 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
-    private void incrementStat(String key) {
+    public void incrementStat(String key, int value) {
         SharedPreferences prefs = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
-        int current = prefs.getInt(key, 0) + 1;
-        prefs.edit().putInt(key, current).apply();
+        int current = prefs.getInt(key, 0);
+        if (value > current) {
+            prefs.edit().putInt(key, value).apply();
+        } else {
+            return;
+        }
 
         boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
 
         // eins zu eins Live-Erfolgsprüfungen (1 bis 100.000) analog zu AchievementsActivity.java
         switch (key) {
             case "total_mosquitos_caught":
-                checkAndNotifyAchievement(key, 1, isEn ? "First Sting 🦟" : "Erster Stich 🦟", isEn ? "Catch your first mosquito" : "Fange deine erste Mücke");
-                checkAndNotifyAchievement(key, 5, isEn ? "Getting Better 🦟" : "Es wird schon besser 🦟", isEn ? "Catch 5 mosquitoes in total" : "Fange insgesamt 5 Mücken");
-                checkAndNotifyAchievement(key, 10, isEn ? "Sting Resistant 🦟" : "Stechresistent 🦟", isEn ? "Catch 10 mosquitoes in total" : "Fange insgesamt 10 Mücken");
-                checkAndNotifyAchievement(key, 50, isEn ? "Mosquito Swarm 🦟" : "Mückenschwarm 🦟", isEn ? "Catch 50 mosquitoes in total" : "Fange insgesamt 50 Mücken");
-                checkAndNotifyAchievement(key, 100, isEn ? "Exterminator I 🥇" : "Kammerjäger I 🥇", isEn ? "Catch 100 mosquitoes in total" : "Fange insgesamt 100 Mücken");
-                checkAndNotifyAchievement(key, 500, isEn ? "Exterminator II 🥇" : "Kammerjäger II 🥇", isEn ? "Catch 500 mosquitoes in total" : "Fange insgesamt 500 Mücken");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Mosquito Eradicator I 💥" : "Mücken-Vernichter I 💥", isEn ? "Catch 1,000 mosquitoes in total" : "Fange insgesamt 1.000 Mücken");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Mosquito Eradicator II 💥" : "Mücken-Vernichter II 💥", isEn ? "Catch 5,000 mosquitoes in total" : "Fange insgesamt 5.000 Mücken");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Mosquito Titan 👑" : "Mücken-Titan 👑", isEn ? "Catch 10,000 mosquitoes in total" : "Fange insgesamt 10.000 Mücken");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Mosquito God I ⚡" : "Mücken-Gott I ⚡", isEn ? "Catch 50,000 mosquitoes in total" : "Fange insgesamt 50.000 Mücken");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Mosquito God II ⚡" : "Mücken-Gott II ⚡", isEn ? "Catch 100,000 mosquitoes in total" : "Fange insgesamt 100.000 Mücken");
+                checkAndNotifyAchievement(key, 1, isEn ? "First Sting 🦟" : "Erster Stich 🦟", isEn ? "Collect your first mosquito" : "Sammle deine erste Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Getting Better 🦟" : "Es wird schon besser 🦟", isEn ? "Collect 5 mosquitoes" : "Sammle 5 Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Sting Resistant 🦟" : "Stechresistent 🦟", isEn ? "Collect 10 mosquitoes" : "Sammle 10 Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Mosquito Swarm 🦟" : "Mückenschwarm 🦟", isEn ? "Collect 50 mosquitoes" : "Sammle 50 Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Exterminator I 🥇" : "Kammerjäger I 🥇", isEn ? "Collect 100 mosquitoes" : "Sammle 100 Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Exterminator II 🥇" : "Kammerjäger II 🥇", isEn ? "Collect 500 mosquitoes" : "Sammle 500 Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Mosquito Eradicator I 💥" : "Mücken-Vernichter I 💥", isEn ? "Collect 1,000 mosquitoes" : "Sammle 1.000 Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Mosquito Eradicator II 💥" : "Mücken-Vernichter II 💥", isEn ? "Collect 5,000 mosquitoes" : "Sammle 5.000 Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Mosquito Titan 👑" : "Mücken-Titan 👑", isEn ? "Collect 10,000 mosquitoes" : "Sammle 10.000 Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Mosquito God I ⚡" : "Mücken-Gott I ⚡", isEn ? "Collect 50,000 mosquitoes" : "Sammle 50.000 Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Mosquito God II ⚡" : "Mücken-Gott II ⚡", isEn ? "Collect 100,000 mosquitoes" : "Sammle 100.000 Mücken");
                 break;
 
             case "total_zigzag_caught":
-                checkAndNotifyAchievement(key, 1, isEn ? "Zigzag Terror I ⚡" : "Zickzack-Schreck I ⚡", isEn ? "Catch 1 zigzag mosquito" : "Fange eine Zickzack-Mücke");
-                checkAndNotifyAchievement(key, 5, isEn ? "Zigzag Terror II ⚡" : "Zickzack-Schreck II ⚡", isEn ? "Catch 5 zigzag mosquitoes" : "Fange 5 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 10, isEn ? "Zigzag Terror III ⚡" : "Zickzack-Schreck III ⚡", isEn ? "Catch 10 zigzag mosquitoes" : "Fange 10 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 50, isEn ? "Zigzag Hunter I ⚡" : "Zickzack-Jäger I ⚡", isEn ? "Catch 50 zigzag mosquitoes" : "Fange 50 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 100, isEn ? "Zigzag Hunter II ⚡" : "Zickzack-Jäger II ⚡", isEn ? "Catch 100 zigzag mosquitoes" : "Fange 100 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 500, isEn ? "Zigzag Master I ⚡" : "Zickzack-Meister I ⚡", isEn ? "Catch 500 zigzag mosquitoes" : "Fange 500 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Zigzag Master II ⚡" : "Zickzack-Meister II ⚡", isEn ? "Catch 1,000 zigzag mosquitoes" : "Fange 1.000 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Zigzag Conqueror ⚡" : "Zickzack-Bezwinger ⚡", isEn ? "Catch 5,000 zigzag mosquitoes" : "Fange 5.000 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Zigzag Titan ⚡" : "Zickzack-Titan ⚡", isEn ? "Catch 10,000 zigzag mosquitoes" : "Fange 10.000 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Zigzag God I ⚡" : "Zickzack-Gott I ⚡", isEn ? "Catch 50,000 zigzag mosquitoes" : "Fange 50.000 Zickzack-Mücken");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Zigzag God II ⚡" : "Zickzack-Gott II ⚡", isEn ? "Catch 100,000 zigzag mosquitoes" : "Fange 100.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 1, isEn ? "Zigzag Terror I ⚡" : "Zickzack-Schreck I ⚡", isEn ? "Collect 1 zigzag mosquito" : "Sammle eine Zickzack-Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Zigzag Terror II ⚡" : "Zickzack-Schreck II ⚡", isEn ? "Collect 5 zigzag mosquitoes" : "Sammle 5 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Zigzag Terror III ⚡" : "Zickzack-Schreck III ⚡", isEn ? "Collect 10 zigzag mosquitoes" : "Sammle 10 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Zigzag Hunter I ⚡" : "Zickzack-Jäger I ⚡", isEn ? "Collect 50 zigzag mosquitoes" : "Sammle 50 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Zigzag Hunter II ⚡" : "Zickzack-Jäger II ⚡", isEn ? "Collect 100 zigzag mosquitoes" : "Sammle 100 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Zigzag Master I ⚡" : "Zickzack-Meister I ⚡", isEn ? "Collect 500 zigzag mosquitoes" : "Sammle 500 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Zigzag Master II ⚡" : "Zickzack-Meister II ⚡", isEn ? "Collect 1,000 zigzag mosquitoes" : "Sammle 1.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Zigzag Conqueror ⚡" : "Zickzack-Bezwinger ⚡", isEn ? "Collect 5,000 zigzag mosquitoes" : "Sammle 5.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Zigzag Titan ⚡" : "Zickzack-Titan ⚡", isEn ? "Collect 10,000 zigzag mosquitoes" : "Sammle 10.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Zigzag God I ⚡" : "Zickzack-Gott I ⚡", isEn ? "Collect 50,000 zigzag mosquitoes" : "Sammle 50.000 Zickzack-Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Zigzag God II ⚡" : "Zickzack-Gott II ⚡", isEn ? "Collect 100,000 zigzag mosquitoes" : "Sammle 100.000 Zickzack-Mücken");
                 break;
 
             case "total_panzer_caught":
-                checkAndNotifyAchievement(key, 1, isEn ? "Armor Breaker I 🛡️" : "Panzer-Knacker I 🛡️", isEn ? "Catch 1 armored mosquito" : "Fange ein Panzer-Mücke");
-                checkAndNotifyAchievement(key, 5, isEn ? "Armor Breaker II 🛡️" : "Panzer-Knacker II 🛡️", isEn ? "Catch 5 armored mosquitoes" : "Fange 5 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 10, isEn ? "Armor Breaker III 🛡️" : "Panzer-Knacker III 🛡️", isEn ? "Catch 10 armored mosquitoes" : "Fange 10 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 50, isEn ? "Armor Hunter I 🛡️" : "Panzer-Jäger I 🛡️", isEn ? "Catch 50 armored mosquitoes" : "Fange 50 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 100, isEn ? "Armor Hunter II 🛡️" : "Panzer-Jäger II 🛡️", isEn ? "Catch 100 armored mosquitoes" : "Fange 100 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 500, isEn ? "Armor Master I 🛡️" : "Panzer-Meister I 🛡️", isEn ? "Catch 500 armored mosquitoes" : "Fange 500 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Armor Master II 🛡️" : "Panzer-Meister II 🛡️", isEn ? "Catch 1,000 armored mosquitoes" : "Fange 1.000 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Armor Destroyer 🛡️" : "Panzer-Zerstörer 🛡️", isEn ? "Catch 5,000 armored mosquitoes" : "Fange 5.000 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Armor Titan 🛡️" : "Panzer-Titan 🛡️", isEn ? "Catch 10,000 armored mosquitoes" : "Fange 10.000 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Armor God I 🛡️" : "Panzer-Gott I 🛡️", isEn ? "Catch 50,000 armored mosquitoes" : "Fange 50.000 Panzer-Mücken");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Armor God II 🛡️" : "Panzer-Gott II 🛡️", isEn ? "Catch 100,000 armored mosquitoes" : "Fange 100.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 1, isEn ? "Armor Breaker I 🛡️" : "Panzer-Knacker I 🛡️", isEn ? "Collect 1 armored mosquito" : "Sammle ein Panzer-Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Armor Breaker II 🛡️" : "Panzer-Knacker II 🛡️", isEn ? "Collect 5 armored mosquitoes" : "Sammle 5 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Armor Breaker III 🛡️" : "Panzer-Knacker III 🛡️", isEn ? "Collect 10 armored mosquitoes" : "Sammle 10 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Armor Hunter I 🛡️" : "Panzer-Jäger I 🛡️", isEn ? "Collect 50 armored mosquitoes" : "Sammle 50 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Armor Hunter II 🛡️" : "Panzer-Jäger II 🛡️", isEn ? "Collect 100 armored mosquitoes" : "Sammle 100 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Armor Master I 🛡️" : "Panzer-Meister I 🛡️", isEn ? "Collect 500 armored mosquitoes" : "Sammle 500 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Armor Master II 🛡️" : "Panzer-Meister II 🛡️", isEn ? "Collect 1,000 armored mosquitoes" : "Sammle 1.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Armor Destroyer 🛡️" : "Panzer-Zerstörer 🛡️", isEn ? "Collect 5,000 armored mosquitoes" : "Sammle 5.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Armor Titan 🛡️" : "Panzer-Titan 🛡️", isEn ? "Collect 10,000 armored mosquitoes" : "Sammle 10.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Armor God I 🛡️" : "Panzer-Gott I 🛡️", isEn ? "Collect 50,000 armored mosquitoes" : "Sammle 50.000 Panzer-Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Armor God II 🛡️" : "Panzer-Gott II 🛡️", isEn ? "Collect 100,000 armored mosquitoes" : "Sammle 100.000 Panzer-Mücken");
+                break;
+
+            case "total_rainbow_caught":
+                checkAndNotifyAchievement(key, 1, isEn ? "Rainbow Hunter I 🌈" : "Regenbogen-Jäger I 🌈", isEn ? "Collect 1 rainbow mosquito" : "Sammle eine Regenbogen-Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Rainbow Hunter II 🌈" : "Regenbogen-Jäger II 🌈", isEn ? "Collect 5 rainbow mosquitoes" : "Sammle 5 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Rainbow Hunter III 🌈" : "Regenbogen-Jäger III 🌈", isEn ? "Collect 10 rainbow mosquitoes" : "Sammle 10 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Rainbow Collector I 🌈" : "Regenbogen-Sammler I 🌈", isEn ? "Collect 50 rainbow mosquitoes" : "Sammle 50 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Rainbow Collector II 🌈" : "Regenbogen-Sammler II 🌈", isEn ? "Collect 100 rainbow mosquitoes" : "Sammle 100 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Rainbow Master I 🌈" : "Regenbogen-Meister I 🌈", isEn ? "Collect 500 rainbow mosquitoes" : "Sammle 500 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Rainbow Master II 🌈" : "Regenbogen-Meister II 🌈", isEn ? "Collect 1,000 rainbow mosquitoes" : "Sammle 1.000 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Rainbow Conqueror 🌈" : "Regenbogen-Bezwinger 🌈", isEn ? "Collect 5,000 rainbow mosquitoes" : "Sammle 5.000 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Rainbow Titan 🌈" : "Regenbogen-Titan 🌈", isEn ? "Collect 10,000 rainbow mosquitoes" : "Sammle 10.000 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Rainbow God I 🌈" : "Regenbogen-Gott I 🌈", isEn ? "Collect 50,000 rainbow mosquitoes" : "Sammle 50.000 Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Rainbow God II 🌈" : "Regenbogen-Gott II 🌈", isEn ? "Collect 100,000 rainbow mosquitoes" : "Sammle 100.000 Regenbogen-Mücken");
+                break;
+
+            case "total_super_rainbow_caught":
+                checkAndNotifyAchievement(key, 1, isEn ? "Ultra Rainbow Hunter I ✨" : "Ultra-Regenbogen-Jäger I ✨", isEn ? "Collect 1 ultra rainbow mosquito" : "Sammle 1 Groß-Regenbogen-Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Ultra Rainbow Hunter II ✨" : "Ultra-Regenbogen-Jäger II ✨", isEn ? "Collect 5 ultra rainbow mosquitoes" : "Sammle 5 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Ultra Rainbow Hunter III ✨" : "Ultra-Regenbogen-Jäger III ✨", isEn ? "Collect 10 ultra rainbow mosquitoes" : "Sammle 10 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Ultra Rainbow Collector I ✨" : "Ultra-Regenbogen-Sammler I ✨", isEn ? "Collect 50 ultra rainbow mosquitoes" : "Sammle 50 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Ultra Rainbow Collector II ✨" : "Ultra-Regenbogen-Sammler II ✨", isEn ? "Collect 100 ultra rainbow mosquitoes" : "Sammle 100 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Ultra Rainbow Master I ✨" : "Ultra-Regenbogen-Meister I ✨", isEn ? "Collect 500 ultra rainbow mosquitoes" : "Sammle 500 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Ultra Rainbow Master II ✨" : "Ultra-Regenbogen-Meister II ✨", isEn ? "Collect 1,000 ultra rainbow mosquitoes" : "Sammle 1.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Ultra Rainbow Conqueror ✨" : "Ultra-Regenbogen-Bezwinger ✨", isEn ? "Collect 5,000 ultra rainbow mosquitoes" : "Sammle 5.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Ultra Rainbow Titan ✨" : "Ultra-Regenbogen-Titan ✨", isEn ? "Collect 10,000 ultra rainbow mosquitoes" : "Sammle 10.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Ultra Rainbow God I ✨" : "Ultra-Regenbogen-Gott I ✨", isEn ? "Collect 50,000 ultra rainbow mosquitoes" : "Sammle 50.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Ultra Rainbow God II ✨" : "Ultra-Regenbogen-Gott II ✨", isEn ? "Collect 100,000 ultra rainbow mosquitoes" : "Sammle 100.000 Groß-Regenbogen-Mücken");
                 break;
 
             case "total_bosses_defeated":
@@ -5492,11 +5753,11 @@ public class GameActivity extends AppCompatActivity {
                 break;
 
             case "total_golden_caught":
-                checkAndNotifyAchievement(key, 7, isEn ? "Lucky One I ⭐" : "Glückspilz I ⭐", isEn ? "Catch 7 golden mosquitoes" : "Fange 7 goldene Mücken");
-                checkAndNotifyAchievement(key, 77, isEn ? "Lucky One II ⭐" : "Glückspilz II ⭐", isEn ? "Catch 77 golden mosquitoes" : "Fange 77 goldene Mücken");
-                checkAndNotifyAchievement(key, 777, isEn ? "Gold Digger 🌟" : "Goldsucher 🌟", isEn ? "Catch 777 golden mosquitoes" : "Fange 777 goldene Mücken");
-                checkAndNotifyAchievement(key, 7777, isEn ? "Gold Rush 💰" : "Goldrausch 💰", isEn ? "Catch 7,777 golden mosquitoes" : "Fange 7.777 goldene Mücken");
-                checkAndNotifyAchievement(key, 77777, isEn ? "Midas Touch 👑" : "Midas-Hand 👑", isEn ? "Catch 77,777 golden mosquitoes" : "Fange 77.777 goldene Mücken");
+                checkAndNotifyAchievement(key, 7, isEn ? "Lucky One I ⭐" : "Glückspilz I ⭐", isEn ? "Collect 7 golden mosquitoes" : "Sammle 7 goldene Mücken");
+                checkAndNotifyAchievement(key, 77, isEn ? "Lucky One II ⭐" : "Glückspilz II ⭐", isEn ? "Collect 77 golden mosquitoes" : "Sammle 77 goldene Mücken");
+                checkAndNotifyAchievement(key, 777, isEn ? "Gold Digger 🌟" : "Goldsucher 🌟", isEn ? "Collect 777 golden mosquitoes" : "Sammle 777 goldene Mücken");
+                checkAndNotifyAchievement(key, 7777, isEn ? "Gold Rush 💰" : "Goldrausch 💰", isEn ? "Collect 7,777 golden mosquitoes" : "Sammle 7.777 goldene Mücken");
+                checkAndNotifyAchievement(key, 77777, isEn ? "Midas Touch 👑" : "Midas-Hand 👑", isEn ? "Collect 77,777 golden mosquitoes" : "Sammle 77.777 goldene Mücken");
                 break;
 
             case "total_ants_caught":
@@ -5542,7 +5803,7 @@ public class GameActivity extends AppCompatActivity {
                 break;
 
             case "total_playtime_seconds":
-                checkAndNotifyAchievement(key, 3600, isEn ? "Endurance Runner ⏱️" : "Ausdauer-Läufer ⏱️", isEn ? "Reach 1 hour playtime" : "Erreiche 1 Stunde Spielzeit");
+                checkAndNotifyAchievement(key, 3600, isEn ? "Endurance Runner ⏱️" : "Ausdauer-Läufer ⏱️", isEn ? "Reach 1 hour playtime" : "Erreiche eine Stunde Spielzeit");
                 checkAndNotifyAchievement(key, 43200, isEn ? "Night Shift 🌙" : "Nachtschicht 🌙", isEn ? "Reach 12 hours playtime" : "Erreiche 12 Stunden Spielzeit");
                 checkAndNotifyAchievement(key, 86400, isEn ? "Day's Work ☀️" : "Tageswerk ☀️", isEn ? "Reach 1 day playtime" : "Erreiche 1 Tag Spielzeit");
                 checkAndNotifyAchievement(key, 604800, isEn ? "Weekly Hero 📅" : "Wochen-Hero 📅", isEn ? "Reach 7 days playtime" : "Erreiche 7 Tage Spielzeit");
@@ -5607,45 +5868,45 @@ public class GameActivity extends AppCompatActivity {
                 break;
 
             case "total_debuff_shock":
-                checkAndNotifyAchievement(key, 1, isEn ? "Electrified I ⚡" : "Unter Strom I ⚡", isEn ? "Survive 1 shock debuff" : "Überlebe einen Schock-Debuff");
-                checkAndNotifyAchievement(key, 5, isEn ? "Electrified II ⚡" : "Unter Strom II ⚡", isEn ? "Survive 5 shock debuffs" : "Überlebe 5 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 10, isEn ? "Electrified III ⚡" : "Unter Strom III ⚡", isEn ? "Survive 10 shock debuffs" : "Überlebe 10 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 50, isEn ? "Lightning Rod I ⚡" : "Blitzableiter I ⚡", isEn ? "Survive 50 shock debuffs" : "Überlebe 50 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 100, isEn ? "Lightning Rod II ⚡" : "Blitzableiter II ⚡", isEn ? "Survive 100 shock debuffs" : "Überlebe 100 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 500, isEn ? "High Voltage I ⚡" : "Hochspannung I ⚡", isEn ? "Survive 500 shock debuffs" : "Überlebe 500 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 1000, isEn ? "High Voltage II ⚡" : "Hochspannung II ⚡", isEn ? "Survive 1,000 shock debuffs" : "Überlebe 1.000 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Electro Master ⚡" : "Elektro-Meister ⚡", isEn ? "Survive 5,000 shock debuffs" : "Überlebe 5.000 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Storm Conqueror ⚡" : "Sturm-Bezwinger ⚡", isEn ? "Survive 10,000 shock debuffs" : "Überlebe 10.000 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Thor Survivor I ⚡" : "Thor-Überlebender I ⚡", isEn ? "Survive 50,000 shock debuffs" : "Überlebe 50.000 Schock-Debuffs");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Thor Survivor II ⚡" : "Thor-Überlebender II ⚡", isEn ? "Survive 100,000 shock debuffs" : "Überlebe 100.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 1, isEn ? "Electrified I ⚡" : "Unter Strom I ⚡", isEn ? "Collect 1 shock debuff" : "Sammle einen Schock-Debuff");
+                checkAndNotifyAchievement(key, 5, isEn ? "Electrified II ⚡" : "Unter Strom II ⚡", isEn ? "Collect 5 shock debuffs" : "Sammle 5 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 10, isEn ? "Electrified III ⚡" : "Unter Strom III ⚡", isEn ? "Collect 10 shock debuffs" : "Sammle 10 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 50, isEn ? "Lightning Rod I ⚡" : "Blitzableiter I ⚡", isEn ? "Collect 50 shock debuffs" : "Sammle 50 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 100, isEn ? "Lightning Rod II ⚡" : "Blitzableiter II ⚡", isEn ? "Collect 100 shock debuffs" : "Sammle 100 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 500, isEn ? "High Voltage I ⚡" : "Hochspannung I ⚡", isEn ? "Collect 500 shock debuffs" : "Sammle 500 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 1000, isEn ? "High Voltage II ⚡" : "Hochspannung II ⚡", isEn ? "Collect 1,000 shock debuffs" : "Sammle 1.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Electro Master ⚡" : "Elektro-Meister ⚡", isEn ? "Collect 5,000 shock debuffs" : "Sammle 5.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Storm Conqueror ⚡" : "Sturm-Bezwinger ⚡", isEn ? "Collect 10,000 shock debuffs" : "Sammle 10.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Thor Survivor I ⚡" : "Thor-Überlebender I ⚡", isEn ? "Collect 50,000 shock debuffs" : "Sammle 50.000 Schock-Debuffs");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Thor Survivor II ⚡" : "Thor-Überlebender II ⚡", isEn ? "Collect 100,000 shock debuffs" : "Sammle 100.000 Schock-Debuffs");
                 break;
 
             case "total_debuff_no_score":
-                checkAndNotifyAchievement(key, 1, isEn ? "Zero Round I ❌" : "Nullrunde I ❌", isEn ? "Suffer 1 no-score debuff" : "Erleide ein Keine-Punkte-Debuff");
-                checkAndNotifyAchievement(key, 5, isEn ? "Zero Round II ❌" : "Nullrunde II ❌", isEn ? "Suffer 5 no-score debuffs" : "Erleide 5 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 10, isEn ? "Zero Round III ❌" : "Nullrunde III ❌", isEn ? "Suffer 10 no-score debuffs" : "Erleide 10 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 50, isEn ? "Unlucky One I ❌" : "Pechvogel I ❌", isEn ? "Suffer 50 no-score debuffs" : "Erleide 50 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 100, isEn ? "Unlucky One II ❌" : "Pechvogel II ❌", isEn ? "Suffer 100 no-score debuffs" : "Erleide 100 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 500, isEn ? "Stoic I ❌" : "Stoiker I ❌", isEn ? "Suffer 500 no-score debuffs" : "Erleide 500 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Stoic II ❌" : "Stoiker II ❌", isEn ? "Suffer 1,000 no-score debuffs" : "Erleide 1.000 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Unimpressed ❌" : "Unbeeindruckt ❌", isEn ? "Suffer 5,000 no-score debuffs" : "Erleide 5.000 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Iron Will ❌" : "Eiserner Wille ❌", isEn ? "Suffer 10,000 no-score debuffs" : "Erleide 10.000 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Bad Luck Legend I ❌" : "Pech-Legende I ❌", isEn ? "Suffer 50,000 no-score debuffs" : "Erleide 50.000 Keine-Punkte-Debuffs");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Bad Luck Legend II ❌" : "Pech-Legende II ❌", isEn ? "Suffer 100,000 no-score debuffs" : "Erleide 100.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 1, isEn ? "Zero Round I ❌" : "Nullrunde I ❌", isEn ? "Collect 1 no-score debuff" : "Sammle ein Keine-Punkte-Debuff");
+                checkAndNotifyAchievement(key, 5, isEn ? "Zero Round II ❌" : "Nullrunde II ❌", isEn ? "Collect 5 no-score debuffs" : "Sammle 5 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 10, isEn ? "Zero Round III ❌" : "Nullrunde III ❌", isEn ? "Collect 10 no-score debuffs" : "Sammle 10 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 50, isEn ? "Unlucky One I ❌" : "Pechvogel I ❌", isEn ? "Collect 50 no-score debuffs" : "Sammle 50 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 100, isEn ? "Unlucky One II ❌" : "Pechvogel II ❌", isEn ? "Collect 100 no-score debuffs" : "Sammle 100 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 500, isEn ? "Stoic I ❌" : "Stoiker I ❌", isEn ? "Collect 500 no-score debuffs" : "Sammle 500 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Stoic II ❌" : "Stoiker II ❌", isEn ? "Collect 1,000 no-score debuffs" : "Sammle 1.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Unimpressed ❌" : "Unbeeindruckt ❌", isEn ? "Collect 5,000 no-score debuffs" : "Sammle 5.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Iron Will ❌" : "Eiserner Wille ❌", isEn ? "Collect 10,000 no-score debuffs" : "Sammle 10.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Bad Luck Legend I ❌" : "Pech-Legende I ❌", isEn ? "Collect 50,000 no-score debuffs" : "Sammle 50.000 Keine-Punkte-Debuffs");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Bad Luck Legend II ❌" : "Pech-Legende II ❌", isEn ? "Collect 100,000 no-score debuffs" : "Sammle 100.000 Keine-Punkte-Debuffs");
                 break;
 
             case "total_debuff_darkness":
-                checkAndNotifyAchievement(key, 1, isEn ? "In the Dark I 🌑" : "Im Dunkeln I 🌑", isEn ? "Suffer 1 lights-out debuff" : "Erleide ein Licht-Aus-Debuff");
-                checkAndNotifyAchievement(key, 5, isEn ? "In the Dark II 🌑" : "Im Dunkeln II 🌑", isEn ? "Suffer 5 lights-out debuffs" : "Erleide 5 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 10, isEn ? "In the Dark III 🌑" : "Im Dunkeln III 🌑", isEn ? "Suffer 10 lights-out debuffs" : "Erleide 10 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 50, isEn ? "Night Watchman I 🌑" : "Nachtwächter I 🌑", isEn ? "Suffer 50 lights-out debuffs" : "Erleide 50 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 100, isEn ? "Night Watchman II 🌑" : "Nachtwächter II 🌑", isEn ? "Suffer 100 lights-out debuffs" : "Erleide 100 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 500, isEn ? "Shadow Runner I 🌑" : "Schattenläufer I 🌑", isEn ? "Suffer 500 lights-out debuffs" : "Erleide 500 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Shadow Runner II 🌑" : "Schattenläufer II 🌑", isEn ? "Suffer 1,000 lights-out debuffs" : "Erleide 1.000 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Darkness Master 🌑" : "Finsternis-Meister 🌑", isEn ? "Suffer 5,000 lights-out debuffs" : "Erleide 5.000 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Night King 🌑" : "Nacht-König 🌑", isEn ? "Suffer 10,000 lights-out debuffs" : "Erleide 10.000 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Darkness God I 🌑" : "Finsternis-Gott I 🌑", isEn ? "Suffer 50,000 lights-out debuffs" : "Erleide 50.000 Licht-Aus-Debuffs");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Darkness God II 🌑" : "Finsternis-Gott II 🌑", isEn ? "Suffer 100,000 lights-out debuffs" : "Erleide 100.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 1, isEn ? "In the Dark I 🌑" : "Im Dunkeln I 🌑", isEn ? "Collect 1 lights-out debuff" : "Sammle ein Licht-Aus-Debuff");
+                checkAndNotifyAchievement(key, 5, isEn ? "In the Dark II 🌑" : "Im Dunkeln II 🌑", isEn ? "Collect 5 lights-out debuffs" : "Sammle 5 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 10, isEn ? "In the Dark III 🌑" : "Im Dunkeln III 🌑", isEn ? "Collect 10 lights-out debuffs" : "Sammle 10 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 50, isEn ? "Night Watchman I 🌑" : "Nachtwächter I 🌑", isEn ? "Collect 50 lights-out debuffs" : "Sammle 50 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 100, isEn ? "Night Watchman II 🌑" : "Nachtwächter II 🌑", isEn ? "Collect 100 lights-out debuffs" : "Sammle 100 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 500, isEn ? "Shadow Runner I 🌑" : "Schattenläufer I 🌑", isEn ? "Collect 500 lights-out debuffs" : "Sammle 500 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Shadow Runner II 🌑" : "Schattenläufer II 🌑", isEn ? "Collect 1,000 lights-out debuffs" : "Sammle 1.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Darkness Master 🌑" : "Finsternis-Meister 🌑", isEn ? "Collect 5,000 lights-out debuffs" : "Sammle 5.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Night King 🌑" : "Nacht-König 🌑", isEn ? "Collect 10,000 lights-out debuffs" : "Sammle 10.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Darkness God I 🌑" : "Finsternis-Gott I 🌑", isEn ? "Collect 50,000 lights-out debuffs" : "Sammle 50.000 Licht-Aus-Debuffs");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Darkness God II 🌑" : "Finsternis-Gott II 🌑", isEn ? "Collect 100,000 lights-out debuffs" : "Sammle 100.000 Licht-Aus-Debuffs");
                 break;
 
             case "total_normal_points":
@@ -5688,78 +5949,115 @@ public class GameActivity extends AppCompatActivity {
                 checkAndNotifyAchievement(key, 10000, isEn ? "Endless Mogul I 🏰" : "Endlos-Mogul I 🏰", isEn ? "Collect 10,000 points in total in Endless Mode" : "Sammle insgesamt 10.000 Punkte im Endlos-Modus");
                 checkAndNotifyAchievement(key, 50000, isEn ? "Endless Mogul II 🏰" : "Endlos-Mogul II 🏰", isEn ? "Collect 50,000 points in total in Endless Mode" : "Sammle insgesamt 50.000 Punkte im Endlos-Modus");
                 checkAndNotifyAchievement(key, 100000, isEn ? "Endless Legend 🏰" : "Endlos-Legende 🏰", isEn ? "Collect 100,000 points in total in Endless Mode" : "Sammle insgesamt 100.000 Punkte im Endlos-Modus");
+                checkAndNotifyAchievement(key, 1000000, isEn ? "Endless Millionaire 🌌" : "Endlos-Millionär 🌌", isEn ? "Collect 1,000,000 total points in Endless Mode" : "Sammle insgesamt 1.000.000 Endlos-Gesamtpunkte");
+                checkAndNotifyAchievement(key, 5000000, isEn ? "Endless Multi-Millionaire 🌌" : "Endlos-Multi-Millionär 🌌", isEn ? "Collect 5,000,000 total points in Endless Mode" : "Sammle insgesamt 5.000.000 Endlos-Gesamtpunkte");
+                checkAndNotifyAchievement(key, 10000000, isEn ? "Endless Overlord 🌌" : "Endlos-Titan 🌌", isEn ? "Collect 10,000,000 total points in Endless Mode" : "Sammle insgesamt 10.000.000 Endlos-Gesamtpunkte");
+                checkAndNotifyAchievement(key, 50000000, isEn ? "Endless Supreme 🌌" : "Endlos-König 🌌", isEn ? "Collect 50,000,000 total points in Endless Mode" : "Sammle insgesamt 50.000.000 Endlos-Gesamtpunkte");
+                checkAndNotifyAchievement(key, 100000000, isEn ? "Endless Transcendent 🌌" : "Endlos-Gott 🌌", isEn ? "Collect 100,000,000 total points in Endless Mode" : "Sammle insgesamt 100.000.000 Endlos-Gesamtpunkte");
+                break;
+
+            case "endless_max_level":
+                checkAndNotifyAchievement(key, 1, isEn ? "Endless Pioneer I ♾️" : "Endlos-Pionier I ♾️", isEn ? "Reach level 1 in Endless Mode" : "Erreiche Level 1 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 5, isEn ? "Endless Pioneer II ♾️" : "Endlos-Pionier II ♾️", isEn ? "Reach level 5 in Endless Mode" : "Erreiche Level 5 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 10, isEn ? "Endless Explorer I ♾️" : "Endlos-Entdecker I ♾️", isEn ? "Reach level 10 in Endless Mode" : "Erreiche Level 10 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 25, isEn ? "Endless Explorer II ♾️" : "Endlos-Entdecker II ♾️", isEn ? "Reach level 25 in Endless Mode" : "Erreiche Level 25 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 50, isEn ? "Endless Challenger I ♾️" : "Endlos-Herausforderer I ♾️", isEn ? "Reach level 50 in Endless Mode" : "Erreiche Level 50 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 75, isEn ? "Endless Challenger II ♾️" : "Endlos-Herausforderer II ♾️", isEn ? "Reach level 75 in Endless Mode" : "Erreiche Level 75 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 100, isEn ? "Endless Master I ♾️" : "Endlos-Meister I ♾️", isEn ? "Reach level 100 in Endless Mode" : "Erreiche Level 100 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 250, isEn ? "Endless Master II ♾️" : "Endlos-Meister II ♾️", isEn ? "Reach level 250 in Endless Mode" : "Erreiche Level 250 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 500, isEn ? "Endless Legend ♾️" : "Endlos-Legende ♾️", isEn ? "Reach level 500 in Endless Mode" : "Erreiche Level 500 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 750, isEn ? "Endless Titan ♾️" : "Endlos-Titan ♾️", isEn ? "Reach level 750 in Endless Mode" : "Erreiche Level 750 im Endlos-Modus");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Endless God ♾️" : "Endlos-Gott ♾️", isEn ? "Reach level 1,000 in Endless Mode" : "Erreiche Level 1.000 im Endlos-Modus");
+                break;
+
+            case "endless_swipe_max_level":
+                checkAndNotifyAchievement(key, 1, isEn ? "Swipe Endless Pioneer I 🌀" : "Endlos-Swipe-Pionier I 🌀", isEn ? "Reach level 1 in Endless Swipe Mode" : "Erreiche Level 1 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 5, isEn ? "Swipe Endless Pioneer II 🌀" : "Endlos-Swipe-Pionier II 🌀", isEn ? "Reach level 5 in Endless Swipe Mode" : "Erreiche Level 5 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 10, isEn ? "Swipe Endless Explorer I 🌀" : "Endlos-Swipe-Entdecker I 🌀", isEn ? "Reach level 10 in Endless Swipe Mode" : "Erreiche Level 10 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 25, isEn ? "Swipe Endless Explorer II 🌀" : "Endlos-Swipe-Entdecker II 🌀", isEn ? "Reach level 25 in Endless Swipe Mode" : "Erreiche Level 25 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 50, isEn ? "Swipe Endless Challenger I 🌀" : "Endlos-Swipe-Herausforderer I 🌀", isEn ? "Reach level 50 in Endless Swipe Mode" : "Erreiche Level 50 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 75, isEn ? "Swipe Endless Challenger II 🌀" : "Endlos-Swipe-Herausforderer II 🌀", isEn ? "Reach level 75 in Endless Swipe Mode" : "Erreiche Level 75 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 100, isEn ? "Swipe Endless Master I 🌀" : "Endlos-Swipe-Meister I 🌀", isEn ? "Reach level 100 in Endless Swipe Mode" : "Erreiche Level 100 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 250, isEn ? "Swipe Endless Master II 🌀" : "Endlos-Swipe-Meister II 🌀", isEn ? "Reach level 250 in Endless Swipe Mode" : "Erreiche Level 250 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 500, isEn ? "Swipe Endless Legend 🌀" : "Endlos-Swipe-Legende 🌀", isEn ? "Reach level 500 in Endless Swipe Mode" : "Erreiche Level 500 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 750, isEn ? "Swipe Endless Titan 🌀" : "Endlos-Swipe-Titan 🌀", isEn ? "Reach level 750 in Endless Swipe Mode" : "Erreiche Level 750 im Endlos-Swipe-Modus");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Swipe Endless God 🌀" : "Endlos-Swipe-Gott 🌀", isEn ? "Reach level 1,000 in Endless Swipe Mode" : "Erreiche Level 1.000 im Endlos-Swipe-Modus");
                 break;
 
             case "total_powerup_black_hole":
-                checkAndNotifyAchievement(key, 1, isEn ? "Event Horizon 🌌" : "Ereignishorizont 🌌", isEn ? "Activate 1 black hole" : "Aktiviere 1 Schwarzes Loch");
-                checkAndNotifyAchievement(key, 5, isEn ? "Gravity Wave 🌌" : "Gravitationswelle 🌌", isEn ? "Activate 5 black holes" : "Aktiviere 5 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 10, isEn ? "Spacetime Curvature 🌌" : "Raumzeit-Krümmung 🌌", isEn ? "Activate 10 black holes" : "Aktiviere 10 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 50, isEn ? "Wormhole 🌌" : "Wurmloch 🌌", isEn ? "Activate 50 black holes" : "Aktiviere 50 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 100, isEn ? "Singularity 🌌" : "Singularität 🌌", isEn ? "Activate 100 black holes" : "Aktiviere 100 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 500, isEn ? "Cosmic Vortex 🌌" : "Kosmischer Wirbel 🌌", isEn ? "Activate 500 black holes" : "Aktiviere 500 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Supermassive 🌌" : "Supermassereich 🌌", isEn ? "Activate 1,000 black holes" : "Aktiviere 1.000 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Cosmic Maw 🌌" : "Kosmischer Schlund 🌌", isEn ? "Activate 5,000 black holes" : "Aktiviere 5.000 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Galaxy Devourer 🌌" : "Galaxien-Verschlinger 🌌", isEn ? "Activate 10,000 black holes" : "Aktiviere 10.000 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Big Bang Pull 🌌" : "Urknall-Sog 🌌", isEn ? "Activate 50,000 black holes" : "Aktiviere 50.000 Schwarze Löcher");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Master of Dark Matter 🌌" : "Herr der Dunklen Materie 🌌", isEn ? "Activate 100,000 black holes" : "Aktiviere 100.000 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 1, isEn ? "Event Horizon 🌌" : "Ereignishorizont 🌌", isEn ? "Collect 1 black hole" : "Sammle ein Schwarzes Loch");
+                checkAndNotifyAchievement(key, 5, isEn ? "Gravity Wave 🌌" : "Gravitationswelle 🌌", isEn ? "Collect 5 black holes" : "Sammle 5 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 10, isEn ? "Spacetime Curvature 🌌" : "Raumzeit-Krümmung 🌌", isEn ? "Collect 10 black holes" : "Sammle 10 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 50, isEn ? "Wormhole 🌌" : "Wurmloch 🌌", isEn ? "Collect 50 black holes" : "Sammle 50 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 100, isEn ? "Singularity 🌌" : "Singularität 🌌", isEn ? "Collect 100 black holes" : "Sammle 100 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 500, isEn ? "Cosmic Vortex 🌌" : "Kosmischer Wirbel 🌌", isEn ? "Collect 500 black holes" : "Sammle 500 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Supermassive 🌌" : "Supermassereich 🌌", isEn ? "Collect 1,000 black holes" : "Sammle 1.000 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Cosmic Maw 🌌" : "Kosmischer Schlund 🌌", isEn ? "Collect 5,000 black holes" : "Sammle 5.000 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Galaxy Devourer 🌌" : "Galaxien-Verschlinger 🌌", isEn ? "Collect 10,000 black holes" : "Sammle 10.000 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Big Bang Pull 🌌" : "Urknall-Sog 🌌", isEn ? "Collect 50,000 black holes" : "Sammle 50.000 Schwarze Löcher");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Master of Dark Matter 🌌" : "Herr der Dunklen Materie 🌌", isEn ? "Collect 100,000 black holes" : "Sammle 100.000 Schwarze Löcher");
                 break;
 
             case "total_powerup_freeze":
-                checkAndNotifyAchievement(key, 1, isEn ? "Frost Touch ❄️" : "Frosthauch ❄️", isEn ? "Collect 1 freeze" : "Sammele 1 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 5, isEn ? "Ice Crystal ❄️" : "Eiskristall ❄️", isEn ? "Collect 5 freezes" : "Sammele 5 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 10, isEn ? "Cold Wave ❄️" : "Kältewelle ❄️", isEn ? "Collect 10 freezes" : "Sammele 10 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 50, isEn ? "Ice Age ❄️" : "Eiszeit ❄️", isEn ? "Collect 50 freezes" : "Sammele 50 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 100, isEn ? "Frost Master ❄️" : "Frost-Meister ❄️", isEn ? "Collect 100 freezes" : "Sammele 100 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 500, isEn ? "Glacier Storm ❄️" : "Gletschersturm ❄️", isEn ? "Collect 500 freezes" : "Sammele 500 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Permafrost King ❄️" : "Permafrost-König ❄️", isEn ? "Collect 1,000 freezes" : "Sammele 1.000 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Arctic Maw ❄️" : "Arktischer Schlund ❄️", isEn ? "Collect 5,000 freezes" : "Sammele 5.000 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Frost Titan ❄️" : "Frost-Titan ❄️", isEn ? "Collect 10,000 freezes" : "Sammele 10.000 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Ice God ❄️" : "Eis-Gott ❄️", isEn ? "Collect 50,000 freezes" : "Sammele 50.000 Mückeneinfrierer");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Master of Absolute Zero ❄️" : "Herr des Absoluten Nullpunkts ❄️", isEn ? "Collect 100,000 freezes" : "Sammele 100.000 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 1, isEn ? "Frost Touch ❄️" : "Frosthauch ❄️", isEn ? "Collect 1 freeze" : "Sammle ein Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 5, isEn ? "Ice Crystal ❄️" : "Eiskristall ❄️", isEn ? "Collect 5 freezes" : "Sammle 5 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 10, isEn ? "Cold Wave ❄️" : "Kältewelle ❄️", isEn ? "Collect 10 freezes" : "Sammle 10 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 50, isEn ? "Ice Age ❄️" : "Eiszeit ❄️", isEn ? "Collect 50 freezes" : "Sammle 50 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 100, isEn ? "Frost Master ❄️" : "Frost-Meister ❄️", isEn ? "Collect 100 freezes" : "Sammle 100 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 500, isEn ? "Glacier Storm ❄️" : "Gletschersturm ❄️", isEn ? "Collect 500 freezes" : "Sammle 500 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Permafrost King ❄️" : "Permafrost-König ❄️", isEn ? "Collect 1,000 freezes" : "Sammle 1.000 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Arctic Maw ❄️" : "Arktischer Schlund ❄️", isEn ? "Collect 5,000 freezes" : "Sammle 5.000 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Frost Titan ❄️" : "Frost-Titan ❄️", isEn ? "Collect 10,000 freezes" : "Sammle 10.000 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Ice God ❄️" : "Eis-Gott ❄️", isEn ? "Collect 50,000 freezes" : "Sammle 50.000 Mückeneinfrierer");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Master of Absolute Zero ❄️" : "Herr des Absoluten Nullpunkts ❄️", isEn ? "Collect 100,000 freezes" : "Sammle 100.000 Mückeneinfrierer");
                 break;
 
             case "total_powerup_bomb":
-                checkAndNotifyAchievement(key, 1, isEn ? "First Bang 💣" : "Erster Knall 💣", isEn ? "Detonate 1 bomb" : "Zünde 1 Bombe");
-                checkAndNotifyAchievement(key, 5, isEn ? "Small Blast 💣" : "Kleinsprengung 💣", isEn ? "Detonate 5 bombs" : "Zünde 5 Bomben");
-                checkAndNotifyAchievement(key, 10, isEn ? "Shockwave 💣" : "Druckwelle 💣", isEn ? "Detonate 10 bombs" : "Zünde 10 Bomben");
-                checkAndNotifyAchievement(key, 50, isEn ? "Detonation 💣" : "Detonation 💣", isEn ? "Detonate 50 bombs" : "Zünde 50 Bomben");
-                checkAndNotifyAchievement(key, 100, isEn ? "Blast Master 💣" : "Sprengmeister 💣", isEn ? "Detonate 100 bombs" : "Zünde 100 Bomben");
-                checkAndNotifyAchievement(key, 500, isEn ? "Explosive Force 💣" : "Sprengkraft 💣", isEn ? "Detonate 500 bombs" : "Zünde 500 Bomben");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Chain Reaction 💣" : "Kettenreaktion 💣", isEn ? "Detonate 1,000 bombs" : "Zünde 1.000 Bomben");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Megaton 💣" : "Megatonne 💣", isEn ? "Detonate 5,000 bombs" : "Zünde 5.000 Bomben");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Nuclear Strike 💣" : "Nuklear-Schlag 💣", isEn ? "Detonate 10,000 bombs" : "Zünde 10.000 Bomben");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Supernova 💣" : "Supernova 💣", isEn ? "Detonate 50,000 bombs" : "Zünde 50.000 Bomben");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Exterminator Apocalypse 💣" : "Kammerjäger-Apokalypse 💣", isEn ? "Detonate 100,000 bombs" : "Zünde 100.000 Bomben");
+                checkAndNotifyAchievement(key, 1, isEn ? "First Bang 💣" : "Erster Knall 💣", isEn ? "Collect 1 bomb" : "Sammle eine Bombe");
+                checkAndNotifyAchievement(key, 5, isEn ? "Small Blast 💣" : "Kleinsprengung 💣", isEn ? "Collect 5 bombs" : "Sammle 5 Bomben");
+                checkAndNotifyAchievement(key, 10, isEn ? "Shockwave 💣" : "Druckwelle 💣", isEn ? "Collect 10 bombs" : "Sammle 10 Bomben");
+                checkAndNotifyAchievement(key, 50, isEn ? "Detonation 💣" : "Detonation 💣", isEn ? "Collect 50 bombs" : "Sammle 50 Bomben");
+                checkAndNotifyAchievement(key, 100, isEn ? "Blast Master 💣" : "Sprengmeister 💣", isEn ? "Collect 100 bombs" : "Sammle 100 Bomben");
+                checkAndNotifyAchievement(key, 500, isEn ? "Explosive Force 💣" : "Sprengkraft 💣", isEn ? "Collect 500 bombs" : "Sammle 500 Bomben");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Chain Reaction 💣" : "Kettenreaktion 💣", isEn ? "Collect 1,000 bombs" : "Sammle 1.000 Bomben");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Megaton 💣" : "Megatonne 💣", isEn ? "Collect 5,000 bombs" : "Sammle 5.000 Bomben");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Nuclear Strike 💣" : "Nuklear-Schlag 💣", isEn ? "Collect 10,000 bombs" : "Sammle 10.000 Bomben");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Supernova 💣" : "Supernova 💣", isEn ? "Collect 50,000 bombs" : "Sammle 50.000 Bomben");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Exterminator Apocalypse 💣" : "Kammerjäger-Apokalypse 💣", isEn ? "Collect 100,000 bombs" : "Sammle 100.000 Bomben");
                 break;
 
             case "total_powerup_magnet":
-                checkAndNotifyAchievement(key, 1, isEn ? "Attraction 🧲" : "Anziehungskraft 🧲", isEn ? "Activate 1 magnet" : "Aktiviere 1 Magnet");
-                checkAndNotifyAchievement(key, 5, isEn ? "Magnetic Field 🧲" : "Magnetfeld 🧲", isEn ? "Activate 5 magnets" : "Aktiviere 5 Magnete");
-                checkAndNotifyAchievement(key, 10, isEn ? "North Pole 🧲" : "Nordpol 🧲", isEn ? "Activate 10 magnets" : "Aktiviere 10 Magnete");
-                checkAndNotifyAchievement(key, 50, isEn ? "Magnetic Pull 🧲" : "Magnetischer Sog 🧲", isEn ? "Activate 50 magnets" : "Aktiviere 50 Magnete");
-                checkAndNotifyAchievement(key, 100, isEn ? "Electromagnet 🧲" : "Elektromagnet 🧲", isEn ? "Activate 100 magnets" : "Aktiviere 100 Magnete");
-                checkAndNotifyAchievement(key, 500, isEn ? "Neodymium Pull 🧲" : "Neodym-Sog 🧲", isEn ? "Activate 500 magnets" : "Aktiviere 500 Magnete");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Magnet Tycoon 🧲" : "Magnet-Tycoon 🧲", isEn ? "Activate 1,000 magnets" : "Aktiviere 1.000 Magnete");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Gravity Magnet 🧲" : "Gravitations-Magnet 🧲", isEn ? "Activate 5,000 magnets" : "Aktiviere 5.000 Magnete");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Magnet Titan 🧲" : "Magnet-Titan 🧲", isEn ? "Activate 10,000 magnets" : "Aktiviere 10.000 Magnete");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Magnet God 🧲" : "Magnet-Gott 🧲", isEn ? "Activate 50,000 magnets" : "Aktiviere 50.000 Magnete");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Master of Magnetism 🧲" : "Herr des Magnetismus 🧲", isEn ? "Activate 100,000 magnets" : "Aktiviere 100.000 Magnete");
+                checkAndNotifyAchievement(key, 1, isEn ? "Attraction 🧲" : "Anziehungskraft 🧲", isEn ? "Collect 1 magnet" : "Sammle ein Magnet");
+                checkAndNotifyAchievement(key, 5, isEn ? "Magnetic Field 🧲" : "Magnetfeld 🧲", isEn ? "Collect 5 magnets" : "Sammle 5 Magnete");
+                checkAndNotifyAchievement(key, 10, isEn ? "North Pole 🧲" : "Nordpol 🧲", isEn ? "Collect 10 magnets" : "Sammle 10 Magnete");
+                checkAndNotifyAchievement(key, 50, isEn ? "Magnetic Pull 🧲" : "Magnetischer Sog 🧲", isEn ? "Collect 50 magnets" : "Sammle 50 Magnete");
+                checkAndNotifyAchievement(key, 100, isEn ? "Electromagnet 🧲" : "Elektromagnet 🧲", isEn ? "Collect 100 magnets" : "Sammle 100 Magnete");
+                checkAndNotifyAchievement(key, 500, isEn ? "Neodymium Pull 🧲" : "Neodym-Sog 🧲", isEn ? "Collect 500 magnets" : "Sammle 500 Magnete");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Magnet Tycoon 🧲" : "Magnet-Tycoon 🧲", isEn ? "Collect 1,000 magnets" : "Sammle 1.000 Magnete");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Gravity Magnet 🧲" : "Gravitations-Magnet 🧲", isEn ? "Collect 5,000 magnets" : "Sammle 5.000 Magnete");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Magnet Titan 🧲" : "Magnet-Titan 🧲", isEn ? "Collect 10,000 magnets" : "Sammle 10.000 Magnete");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Magnet God 🧲" : "Magnet-Gott 🧲", isEn ? "Collect 50,000 magnets" : "Sammle 50.000 Magnete");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Master of Magnetism 🧲" : "Herr des Magnetismus 🧲", isEn ? "Collect 100,000 magnets" : "Sammle 100.000 Magnete");
                 break;
 
             case "total_powerup_chain_lightning":
-                checkAndNotifyAchievement(key, 1, isEn ? "Spark ⚡" : "Funke ⚡", isEn ? "Activate 1 chain lightning" : "Aktiviere 1 Kettenblitz");
-                checkAndNotifyAchievement(key, 5, isEn ? "Plasma Flash ⚡" : "Plasmablitz ⚡", isEn ? "Activate 5 chain lightnings" : "Aktiviere 5 Kettenblitze");
-                checkAndNotifyAchievement(key, 10, isEn ? "High Voltage ⚡" : "Hochspannung ⚡", isEn ? "Activate 10 chain lightnings" : "Aktiviere 10 Kettenblitze");
-                checkAndNotifyAchievement(key, 50, isEn ? "Thunderstorm ⚡" : "Gewittersturm ⚡", isEn ? "Activate 50 chain lightnings" : "Aktiviere 50 Kettenblitze");
-                checkAndNotifyAchievement(key, 100, isEn ? "Chain Reaction ⚡" : "Kettenreaktion ⚡", isEn ? "Activate 100 chain lightnings" : "Aktiviere 100 Kettenblitze");
-                checkAndNotifyAchievement(key, 500, isEn ? "Lightning Storm ⚡" : "Blitzgewitter ⚡", isEn ? "Activate 500 chain lightnings" : "Aktiviere 500 Kettenblitze");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Plasma Tycoon ⚡" : "Plasmablitz-Tycoon ⚡", isEn ? "Activate 1,000 chain lightnings" : "Aktiviere 1.000 Kettenblitze");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Mega Chain Lightning ⚡" : "Mega-Kettenblitz ⚡", isEn ? "Activate 5,000 chain lightnings" : "Aktiviere 5.000 Kettenblitze");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Lightning Titan ⚡" : "Blitz-Titan ⚡", isEn ? "Activate 10,000 chain lightnings" : "Aktiviere 10.000 Kettenblitze");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Lightning God ⚡" : "Blitz-Gott ⚡", isEn ? "Activate 50,000 chain lightnings" : "Aktiviere 50.000 Kettenblitze");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Master of Electricity ⚡" : "Meister der Elektrizität ⚡", isEn ? "Activate 100,000 chain lightnings" : "Aktiviere 100.000 Kettenblitze");
+                checkAndNotifyAchievement(key, 1, isEn ? "Spark ⚡" : "Funke ⚡", isEn ? "Collect 1 chain lightning" : "Sammle ein Kettenblitz");
+                checkAndNotifyAchievement(key, 5, isEn ? "Plasma Flash ⚡" : "Plasmablitz ⚡", isEn ? "Collect 5 chain lightnings" : "Sammle 5 Kettenblitze");
+                checkAndNotifyAchievement(key, 10, isEn ? "High Voltage ⚡" : "Hochspannung ⚡", isEn ? "Collect 10 chain lightnings" : "Sammle 10 Kettenblitze");
+                checkAndNotifyAchievement(key, 50, isEn ? "Thunderstorm ⚡" : "Gewittersturm ⚡", isEn ? "Collect 50 chain lightnings" : "Sammle 50 Kettenblitze");
+                checkAndNotifyAchievement(key, 100, isEn ? "Chain Reaction ⚡" : "Kettenreaktion ⚡", isEn ? "Collect 100 chain lightnings" : "Sammle 100 Kettenblitze");
+                checkAndNotifyAchievement(key, 500, isEn ? "Lightning Storm ⚡" : "Blitzgewitter ⚡", isEn ? "Collect 500 chain lightnings" : "Sammle 500 Kettenblitze");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Plasma Tycoon ⚡" : "Plasmablitz-Tycoon ⚡", isEn ? "Collect 1,000 chain lightnings" : "Sammle 1.000 Kettenblitze");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Mega Chain Lightning ⚡" : "Mega-Kettenblitz ⚡", isEn ? "Collect 5,000 chain lightnings" : "Sammle 5.000 Kettenblitze");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Lightning Titan ⚡" : "Blitz-Titan ⚡", isEn ? "Collect 10,000 chain lightnings" : "Sammle 10.000 Kettenblitze");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Lightning God ⚡" : "Blitz-Gott ⚡", isEn ? "Collect 50,000 chain lightnings" : "Sammle 50.000 Kettenblitze");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Master of Electricity ⚡" : "Meister der Elektrizität ⚡", isEn ? "Collect 100,000 chain lightnings" : "Sammle 100.000 Kettenblitze");
                 break;
         }
+    }
+
+    private void incrementStat(String key) {
+        incrementStat(key, getSharedPreferences("StatsPrefs", MODE_PRIVATE).getInt(key, 0) + 1);
     }
 
     private void checkAndNotifyAchievement(String statKey, int milestone, String title, String desc) {
@@ -5890,6 +6188,18 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
 
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_catch_anim", true)) {
+            // Sofortiges Entfernen ohne Ausfaden/Drehen
+            if (gamePlayArea != null) {
+                gamePlayArea.removeView(view);
+            }
+            if (onComplete != null) {
+                onComplete.run();
+            }
+            return;
+        }
+
         // weitere Klicks auf dieselbe Mücke sperren
         view.setEnabled(false);
         view.setOnClickListener(null);
@@ -6009,11 +6319,27 @@ public class GameActivity extends AppCompatActivity {
 
     public void updateScoreDisplay() {
         if (tvScore != null) {
-            tvScore.setText(getString(R.string.hud_score, currentScore));
-            animateScoreZoom();
+            SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+            boolean scoreAnimEnabled = settingsPrefs.getBoolean("gfx_score_anim", true);
+
+            if (scoreAnimEnabled) {
+                animateScore(displayedScore, currentScore);
+            } else {
+                displayedScore = currentScore;
+                tvScore.setText(getString(R.string.hud_score, currentScore));
+                animateScoreZoom();
+            }
         }
         if (tvTotalScore != null) {
-            tvTotalScore.setText(getString(R.string.hud_total, totalRunScore));
+            SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+            boolean scoreAnimEnabled = settingsPrefs.getBoolean("gfx_score_anim", true);
+
+            if (scoreAnimEnabled) {
+                animateTotalScore(displayedTotalScore, totalRunScore);
+            } else {
+                displayedTotalScore = totalRunScore;
+                tvTotalScore.setText(getString(R.string.hud_total, totalRunScore));
+            }
         }
         if (tvProgressPercentage != null && targetScore > 0) {
             int percent = (int) Math.min(100, (currentScore * 100L) / targetScore);
@@ -6026,13 +6352,58 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    private void animateScore(int startScore, int targetScore) {
+        if (tvScore == null) {
+            return;
+        }
+
+        if (scoreAnimator != null && scoreAnimator.isRunning()) {
+            scoreAnimator.cancel();
+        }
+
+        scoreAnimator = ValueAnimator.ofInt(startScore, targetScore);
+        scoreAnimator.setDuration(300); // 0,3 Sekunden flüssiger Count-up
+        scoreAnimator.setInterpolator(new DecelerateInterpolator());
+        scoreAnimator.addUpdateListener(animation -> {
+            int val = (int) animation.getAnimatedValue();
+            displayedScore = val;
+            if (tvScore != null) {
+                tvScore.setText(getString(R.string.hud_score, val));
+            }
+        });
+        scoreAnimator.start();
+        animateScoreZoom();
+    }
+
+    private void animateTotalScore(int startScore, int targetScore) {
+        if (tvTotalScore == null) {
+            return;
+        }
+
+        if (totalScoreAnimator != null && totalScoreAnimator.isRunning()) {
+            totalScoreAnimator.cancel();
+        }
+
+        totalScoreAnimator = ValueAnimator.ofInt(startScore, targetScore);
+        totalScoreAnimator.setDuration(300); // 0,3 Sekunden flüssiger Count-up
+        totalScoreAnimator.setInterpolator(new DecelerateInterpolator());
+        totalScoreAnimator.addUpdateListener(animation -> {
+            int val = (int) animation.getAnimatedValue();
+            displayedTotalScore = val;
+            if (tvTotalScore != null) {
+                tvTotalScore.setText(getString(R.string.hud_total, val));
+            }
+        });
+        totalScoreAnimator.start();
+    }
+
     private void startMultiplierEnergyPulse() {
         if (multiplierEnergyAnimator != null && multiplierEnergyAnimator.isRunning()) {
             return;
         }
 
         multiplierEnergyAnimator = ValueAnimator.ofFloat(0f, 1f);
-        multiplierEnergyAnimator.setDuration(1200); // 1.2 Sekunden pro Puls-Zyklus
+        multiplierEnergyAnimator.setDuration(1200); // 1,2 Sekunden pro Puls-Zyklus
         multiplierEnergyAnimator.setRepeatCount(ValueAnimator.INFINITE);
         multiplierEnergyAnimator.setRepeatMode(ValueAnimator.REVERSE);
         multiplierEnergyAnimator.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
@@ -6203,6 +6574,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void spawnRainbowMosquito() {
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
         if (gamePlayArea == null || isGameOver) {
             return;
         }
@@ -6225,7 +6597,7 @@ public class GameActivity extends AppCompatActivity {
         data.x = startX;
         data.y = startY;
         data.maxLifeTicks = 450; // 7,5 Sekunden Lebensdauer
-        data.angleOffset = 90f; // Exakt wie bei normalen Mücken, Panzer, Zickzack & Gold Mücken!
+        data.angleOffset = 90f; // Exakt wie bei normalen Mücken, Panzer, Zickzack & Gold Mücken
         data.isRainbow = true;
 
         float angle = random.nextFloat() * 2 * (float) Math.PI;
@@ -6233,7 +6605,7 @@ public class GameActivity extends AppCompatActivity {
         data.vy = (float) Math.sin(angle) * (baseSpeed * 1.4f);
         data.rotation = (float) Math.toDegrees(angle) + data.angleOffset; // Sofortige Ausrichtung in Flugrichtung
 
-        // Regenbogen-Farbwechsel-Animation für das Sprite
+        // Regenbogen-Farbwechsel-Animation
         float[] hsv = new float[]{0f, 1f, 1f};
         ValueAnimator colorAnim = ValueAnimator.ofFloat(0f, 360f);
         colorAnim.setDuration(1500);
@@ -6248,6 +6620,7 @@ public class GameActivity extends AppCompatActivity {
         data.colorAnimator = colorAnim;
 
         Background3DHelper.applyGlowPulseAnimation(rainbowView);
+        playSound(soundRainbowSpawn);
 
         rainbowView.setOnClickListener(v -> {
             if (isGameOver) {
@@ -6259,6 +6632,76 @@ public class GameActivity extends AppCompatActivity {
         });
 
         gamePlayArea.addView(rainbowView);
+        activeMosquitos.add(data);
+    }
+
+    private void spawnSuperRainbowMosquito() {
+        if (isCountdownActive || (isBlitzMode && isBlitzCountdownRunning)) return;
+        if (gamePlayArea == null || isGameOver) {
+            return;
+        }
+
+        ImageView superRainbowView = new ImageView(this);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(140, 140);
+        superRainbowView.setLayoutParams(params);
+        superRainbowView.setImageResource(R.drawable.muecke);
+
+        int validWidth = areaWidth > 120 ? areaWidth : 800;
+        int validHeight = areaHeight > 120 ? areaHeight : 1200;
+        float startX = random.nextInt(Math.max(100, validWidth - 150));
+        float startY = random.nextInt(Math.max(100, validHeight - 150));
+
+        superRainbowView.setX(startX);
+        superRainbowView.setY(startY);
+
+        MueckeData data = new MueckeData();
+        data.view = superRainbowView;
+        data.x = startX;
+        data.y = startY;
+        data.maxLifeTicks = 450; // 7,5 Sekunden Lebensdauer
+        data.angleOffset = 90f; // Exakt wie bei normalen Mücken, Panzer, Zickzack & Gold Mücken
+        data.isSuperRainbow = true;
+        data.isRainbow = true;
+
+        float angle = random.nextFloat() * 2 * (float) Math.PI;
+        data.vx = (float) Math.cos(angle) * (baseSpeed * 1.4f);
+        data.vy = (float) Math.sin(angle) * (baseSpeed * 1.4f);
+        data.rotation = (float) Math.toDegrees(angle) + data.angleOffset; // Sofortige Ausrichtung in Flugrichtung
+
+        // Leuchtender, pulsierender goldener Aura-Rahmen
+        GradientDrawable superGlow = new GradientDrawable();
+        superGlow.setColor(Color.TRANSPARENT);
+        superGlow.setStroke(8, Color.parseColor("#FFD700")); // 8px goldene Aura
+        superGlow.setCornerRadius(90f);
+        superRainbowView.setBackground(superGlow);
+        superRainbowView.setPadding(10,10,10,10);
+        Background3DHelper.applyGlowPulseAnimation(superRainbowView);
+        playSound(soundSuperRainbowSpawn);
+
+        // Regenbogen-Farbwechsel-Animation
+        float[] hsv = new float[]{0f, 1f, 1f};
+        ValueAnimator colorAnim = ValueAnimator.ofFloat(0f, 360f);
+        colorAnim.setDuration(1500);
+        colorAnim.setRepeatCount(ValueAnimator.INFINITE);
+        colorAnim.setInterpolator(new LinearInterpolator());
+        colorAnim.addUpdateListener(animation -> {
+            hsv[0] = (float) animation.getAnimatedValue();
+            int color = Color.HSVToColor(hsv);
+            superRainbowView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+        });
+        colorAnim.start();
+        data.colorAnimator = colorAnim;
+
+        superRainbowView.setOnClickListener(v -> {
+            if (isGameOver) {
+                return;
+            }
+            float w = superRainbowView.getWidth() > 0 ? superRainbowView.getWidth() : 110f;
+            float h = superRainbowView.getHeight() > 0 ? superRainbowView.getHeight() : 110f;
+            catchMosquitoOrAnt(data, data.x + w / 2f, data.y + h / 2f);
+        });
+
+        gamePlayArea.addView(superRainbowView);
         activeMosquitos.add(data);
     }
 
@@ -6301,6 +6744,11 @@ public class GameActivity extends AppCompatActivity {
 
     public void triggerScreenShake(float customIntensity) {
         if (mainLayout == null) {
+            return;
+        }
+
+        SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!settingsPrefs.getBoolean("gfx_camera_shake", true)) {
             return;
         }
 
@@ -6380,6 +6828,7 @@ public class GameActivity extends AppCompatActivity {
         if (gamePlayArea == null || startMuecke == null) {
             return;
         }
+
         List<MueckeData> targets = new ArrayList<>();
         List<float[]> pointsList = new ArrayList<>();
 
@@ -6436,7 +6885,10 @@ public class GameActivity extends AppCompatActivity {
         long jumpDelayMs = 20; // 20ms Sprung-Verzögerung pro Kettenglied für flüssigen Stromfluss
 
         // Visuellen Zickzack-Kettenblitz auf dem Canvas-Overlay anzeigen
-        if (pointsList.size() >= 2) {
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        boolean showLightningAnim = prefs.getBoolean("gfx_lightning", true) && prefs.getBoolean("gfx_special_powerup_anims", true);
+
+        if (showLightningAnim && pointsList.size() >= 2) {
             ChainLightningOverlayView lightningView = new ChainLightningOverlayView(this, pointsList, jumpDelayMs);
             ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(ConstraintLayout.LayoutParams.MATCH_PARENT, ConstraintLayout.LayoutParams.MATCH_PARENT);
             lightningView.setLayoutParams(params);
@@ -6487,7 +6939,7 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
-    // Custom View für den gezeichneten Zickzack-Kettenblitz mit gestaffeltem Sprüngen & Funken
+    // Custom View für den gezeichneten Zickzack-Kettenblitz
     private static class ChainLightningOverlayView extends View {
         private final Paint outerGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint innerCorePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -6636,7 +7088,7 @@ public class GameActivity extends AppCompatActivity {
             sparkGlowPaint.setAlpha((int) (baseAlpha * 0.6f));
             sparkCorePaint.setAlpha(baseAlpha);
 
-            // Funken-Leuchten (Cyan Außenkreis & Weißer Innenkern)
+            // Funken-Leuchten (Cyan Außenkreis & weißer Innenkern)
             canvas.drawCircle(x, y, sparkRadiusPx * 1.6f, sparkGlowPaint);
             canvas.drawCircle(x, y, sparkRadiusPx * 0.8f, sparkCorePaint);
 
@@ -6816,6 +7268,11 @@ public class GameActivity extends AppCompatActivity {
             return;
         }
 
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_splash_effects", true)) {
+            return;
+        }
+
         View splashView = new View(this) {
             private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final List<float[]> blobs = new ArrayList<>();
@@ -6901,6 +7358,10 @@ public class GameActivity extends AppCompatActivity {
 
     private void showAchievementPopup(String achievementTitle, String description) {
         if (mainLayout == null || isGameOver) {
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_notifications", true)) {
             return;
         }
 
@@ -7006,6 +7467,11 @@ public class GameActivity extends AppCompatActivity {
 
     // Hilfsmethode
     private void checkNewHighscoreLive() {
+        // Endlos-Modi (weder regulär noch live, traditionell noch Swipe) spielen niemals den Highscore-Sound ab
+        if (isEndlessMode) {
+            return;
+        }
+
         if (hasTriggeredNewHighscore) {
             return;
         }
@@ -7465,7 +7931,8 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void updateHyperBorderEffect() {
-        if (!isHyperModeActive() || isGameOver) {
+        SharedPreferences settingsPrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!settingsPrefs.getBoolean("gfx_hyper_border", true) || !isHyperModeActive() || isGameOver) {
             hideHyperBorderEffect();
             return;
         }
@@ -7518,6 +7985,10 @@ public class GameActivity extends AppCompatActivity {
 
     private void spawnHyperSparkParticles(float centerX, float centerY, float multiplier) {
         if (gamePlayArea == null) return;
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_lightning", true)) {
+            return;
+        }
 
         int numParticles = (int) (6 * multiplier);
         int[] sparkColors = {
@@ -7567,6 +8038,7 @@ public class GameActivity extends AppCompatActivity {
         if (gamePlayArea == null) {
             return;
         }
+
         if (blackHoleView != null) {
             gamePlayArea.removeView(blackHoleView);
         }
@@ -7651,6 +8123,11 @@ public class GameActivity extends AppCompatActivity {
 
     private void spawnSnowfallVisualEffect() {
         if (gamePlayArea == null) {
+            return;
+        }
+
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_snowfall_effects", true)) {
             return;
         }
         if (snowfallOverlayView != null) {
@@ -7919,6 +8396,19 @@ public class GameActivity extends AppCompatActivity {
             float cy = h / 2f;
             float radius = Math.min(cx, cy) * 0.85f; // Großer Ereignishorizont
 
+            SharedPreferences prefs = getContext().getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
+            boolean specialAnims = prefs.getBoolean("gfx_special_powerup_anims", true);
+
+            if (!specialAnims) {
+                // Statische, ressourcenschonende Darstellung ohne Wirbel-/Partikel-Animation
+                canvas.drawCircle(cx, cy, radius * 0.55f, corePaint);
+                ringPaint.setStyle(Paint.Style.STROKE);
+                ringPaint.setStrokeWidth(7f);
+                ringPaint.setColor(Color.parseColor("#00E5FF"));
+                canvas.drawCircle(cx, cy, radius, ringPaint);
+                return;
+            }
+
             long elapsed = System.currentTimeMillis() - startTime;
             float phase = (elapsed % 1000f) / 1000f; // 0.0 bis 1.0 Schleife
 
@@ -7967,6 +8457,10 @@ public class GameActivity extends AppCompatActivity {
     // Öffentliche Getter für Zustandseingrenzungen
     public boolean isCountdownActive() {
         return isCountdownActive;
+    }
+
+    public void setCountdownActive(boolean active) {
+        this.isCountdownActive = active;
     }
 
     public boolean isLevelUpInProgress() {
@@ -8082,8 +8576,18 @@ public class GameActivity extends AppCompatActivity {
                 handleAntHit(3, "💥 Großameise erwischt! -3 Punkte", "💥 Giant ant hit! -3 points", localCenterX, localCenterY);
             } else if (data.isAnt) {
                 onAntCaught(localCenterX, localCenterY);
+            } else if (data.isSuperRainbow) {
+                incrementStat("total_super_rainbow_caught");
+                playSound(soundSuperRainbowCollect);
+                showToast("🌈 ULTRA-REGENBOGEN-MÜCKE GEFANGEN! +2.500 Punkte!", "🌈 ULTRA RAINBOW MOSQUITO CAUGHT! +2,500 points!");
+                showRainbowScorePopup(localCenterX, localCenterY, 2500);
+                currentScore += 2500;
+                totalRunScore += 2500;
+                updateScoreDisplay();
+                checkNewHighscoreLive();
             } else if (data.isRainbow) {
-                playSound(soundGoldenMuecke);
+                incrementStat("total_rainbow_caught");
+                playSound(soundRainbowCollect);
                 showToast("\uD83C\uDF08 REGENBOGEN-MÜCKE GEFANGEN! +500 Punkte!", "\uD83C\uDF08 RAINBOW MOSQUITO CAUGHT! +500 points!");
                 showRainbowScorePopup(localCenterX, localCenterY, 500);
                 currentScore += 500;
@@ -8182,7 +8686,7 @@ public class GameActivity extends AppCompatActivity {
 
         if (activeMosquitos != null && !activeMosquitos.isEmpty()) {
             for (MueckeData m : new ArrayList<>(activeMosquitos)) {
-                if (m == null || m.view == null || m.view.getVisibility() != View.VISIBLE || m.isCaught) {
+                if (m == null || m.view == null || m.view.getVisibility() != View.VISIBLE || m.isCaught || System.currentTimeMillis() - m.spawnTimeMs < 90L) {
                     continue;
                 }
                 if (hitInCurrentSwipe.contains(m)) {

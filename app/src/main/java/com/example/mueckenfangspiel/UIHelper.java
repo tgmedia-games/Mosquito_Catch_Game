@@ -3,6 +3,9 @@ package com.example.mueckenfangspiel;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,6 +17,46 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 public class UIHelper {
+    private static SoundPool buttonClickSoundPool;
+    private static int soundButtonClickId = 0;
+
+    public static void initButtonClickSoundPool(Context context) {
+        if (buttonClickSoundPool == null && context != null) {
+            AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            buttonClickSoundPool = new SoundPool.Builder()
+                    .setMaxStreams(5)
+                    .setAudioAttributes(audioAttributes)
+                    .build();
+            soundButtonClickId = buttonClickSoundPool.load(context.getApplicationContext(), R.raw.button_click_sound, 1);
+        }
+    }
+
+    public static void playButtonClickSound(Context context) {
+        if (context == null) {
+            return;
+        }
+        SharedPreferences prefs = context.getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("button_click_sound_enabled", true)) {
+            return;
+        }
+
+        int soundVolInt = prefs.getInt("sound_volume", 100);
+        float soundVolume = soundVolInt / 100.0f;
+        if (soundVolume <= 0f) {
+            return;
+        }
+
+        if (buttonClickSoundPool == null) {
+            initButtonClickSoundPool(context);
+        }
+
+        if (buttonClickSoundPool != null && soundButtonClickId != 0) {
+            buttonClickSoundPool.play(soundButtonClickId, soundVolume, soundVolume, 1, 0, 1.0f);
+        }
+    }
 
     public static boolean isEnglish(Context context) {
         androidx.core.os.LocaleListCompat locales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales();
@@ -52,9 +95,15 @@ public class UIHelper {
                 applyButtonPressEffectRecursive(group.getChildAt(i));
             }
         } else if (view instanceof Button || view instanceof ImageButton) {
+            // System-Standard-Klickton ausschalten, um Überlagerungen zu verhindern
+            view.setSoundEffectsEnabled(false);
+
             view.setOnTouchListener((v, event) -> {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
+                        // Eigenen latenzfreien Klicksound abspielen
+                        playButtonClickSound(v.getContext());
+
                         // Beim Drücken leicht verkleinern (93%)
                         v.animate()
                                 .scaleX(0.93f)

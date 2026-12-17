@@ -31,6 +31,8 @@ public class EndlessModeStrategy implements GameModeStrategy {
         activity.setBaseSpeed(4.5f);
         activity.setMaxMosquitos(5); // Standardmäßig exakt 5 Mücken zu Beginn
 
+        activity.incrementStat("endless_max_level", activity.getCurrentLevelNum());
+
         activity.setupLevel();
 
         // Timer und Zeitbalken im Endlos-Modus ausblenden
@@ -49,11 +51,16 @@ public class EndlessModeStrategy implements GameModeStrategy {
         }
 
         // Spielfeld bereinigen und Mücken starten
+        activity.setCountdownActive(false);
         if (activity.getGamePlayArea() != null) {
             activity.getGamePlayArea().removeAllViews();
         }
         activity.getActiveMosquitos().clear();
         activity.getActivePowerUps().clear();
+
+        if (activity.isSwipeMode()) {
+            activity.ensureSwipeTrailOverlay();
+        }
 
         for (int i = 0; i < activity.getMaxMosquitos(); i++) {
             activity.spawnMuecke();
@@ -132,6 +139,13 @@ public class EndlessModeStrategy implements GameModeStrategy {
     @Override
     public void proceedToNextLevel(GameActivity activity) {
         activity.setCurrentLevelNum(activity.getCurrentLevelNum() + 1);
+
+        // Maximales Level für den traditionellen Endlos-Modus in StatsPrefs aktualisieren
+        SharedPreferences stats = activity.getSharedPreferences("StatsPrefs", Context.MODE_PRIVATE);
+        int currentMaxLevel = stats.getInt("endless_max_level", 1);
+        if (activity.getCurrentLevelNum() > currentMaxLevel) {
+            stats.edit().putInt("endless_max_level", activity.getCurrentLevelNum()).apply();
+        }
 
         int newTarget = activity.getCurrentLevelNum() * 50;
         activity.setTargetScore(newTarget);

@@ -28,6 +28,8 @@ public class StatsActivity extends AppCompatActivity {
         TextView tvZigzag = findViewById(R.id.tv_stat_zigzag);
         TextView tvPanzer = findViewById(R.id.tv_stat_panzer);
         TextView tvGolden = findViewById(R.id.tv_stat_golden);
+        TextView tvRainbow = findViewById(R.id.tv_stat_rainbow);
+        TextView tvSuperRainbow = findViewById(R.id.tv_stat_super_rainbow);
         TextView tvHighestCombo = findViewById(R.id.tv_stat_highest_combo);
         TextView tvAnts = findViewById(R.id.tv_stat_ants);
         TextView tvGiantAnts = findViewById(R.id.tv_stat_giant_ants);
@@ -67,6 +69,8 @@ public class StatsActivity extends AppCompatActivity {
         int totalZigzag = prefs.getInt("total_zigzag_caught", 0);
         int totalPanzer = prefs.getInt("total_panzer_caught", 0);
         int totalGolden = prefs.getInt("total_golden_caught", 0);
+        int totalRainbow = prefs.getInt("total_rainbow_caught", 0);
+        int totalSuperRainbow = prefs.getInt("total_super_rainbow_caught", 0);
         int highestCombo = getSafeInt(prefs,"highest_combo_reached", 0);
         int ants = prefs.getInt("total_ants_caught", 0);
         int giantAnts = prefs.getInt("total_giant_ants_caught", 0);
@@ -106,6 +110,12 @@ public class StatsActivity extends AppCompatActivity {
         }
         if (tvGolden != null) {
             tvGolden.setText(getString(R.string.stat_golden, totalGolden));
+        }
+        if (tvRainbow != null) {
+            tvRainbow.setText(getString(R.string.stat_rainbow, totalRainbow));
+        }
+        if (tvSuperRainbow != null) {
+            tvSuperRainbow.setText(getString(R.string.stat_super_rainbow, totalSuperRainbow));
         }
         if (tvHighestCombo != null) {
             tvHighestCombo.setText(getString(R.string.stat_highest_combo, highestCombo));
@@ -218,6 +228,7 @@ public class StatsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         MenuMusicManager.startMusic(this);
+        Background3DHelper.applyBackgroundEffect(this);
     }
 
     @Override

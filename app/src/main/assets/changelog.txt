@@ -1,3 +1,13 @@
+📌 v1.4.1-b1
+-----------------------------------------
+• 🌈 Extrem seltene Groß-Regenbogen-Mücke: Neue legendäre Meilenstein-Mücke mit leuchtender Gold-Umrandung, satten +2.500 Bonuspunkten, eigenem Lexikon-Eintrag, Allzeit-Statistik-Erfassung sowie neuen, exklusiven Spawn- und Sammel-Sounds für beide Regenbogen-Varianten.
+• 🔘 Benutzerdefinierter Button-Klicksound: Neuer latenzfreier UI-Klicksound für alle Menü-, Dialog- und HUD-Buttons (inklusive separatem Ein-/Ausschalter in den erweiterten Audio-Einstellungen und Unterdrückung des trockenen Standard-Systemklicks).
+• 🎛️ neue Grafikeinstellungen (15 Optionen): Umfassendes Submenü zum feingranularen Ein- und Ausschalten von visuellen Effekten – darunter Splash-Spritzer & Blutflecken, Mücken-Fanganimationen (Schrumpfen/Drehen), Buff- & Power-Up-Rahmen, spezielle Power-Up-Wirbel (Schwarzes Loch / Kettenblitze), Wetter- & Schneefall-Effekte, Combo-Hyper-Modus-Rahmen, Kamera-Wackeln, Punktzahl-Animation sowie In-Game-Benachrichtigungen, FPS-Wahl und 3D-Hintergrundprismo-Effekte.
+• 🏆 Umfassende Erfolgs-Erweiterungen & Fixes: 22 neue Meilenstein-Erfolgsreihen (Level 1 bis 1.000) für den traditionellen Endlos-Modus und den Endlos-Swipe-Modus, neue Erfolge für Groß-Regenbogen-Mücken sowie die Behebung des Filter-Sorting-Bugs und der korrekten, sofortigen Zähleranzeige auf den Filter-Buttons beim Öffnen der Ansicht.
+• 📊 Erweiterte Highscore-Strukturen: Getrennte, übersichtliche Swipe-Highscore-Tabellen und Tabs für den regulären Swipe-Modus (Blitz-Swipe), Normal – Swipe und Endlos – Swipe.
+• 🎨 UI & HUD-Optimierungen: Kompakte Combo-Anzeige direkt unter dem Multiplikator und flüssige Punktzahl Hochzähl-Animation.
+• ⚖️ Balancing & Gameplay-Bugfixes: Drastisch reduzierte Ameisen-Spawnrate im Normal- und Normal-Swipe-Modus (von 52% auf 30%), deutlich flottere und dynamischere Mücken-Spawnintervalle bei leerem Spielfeld, strikte Blockade aller Spawns während des Start-Countdowns (keine Mücken mehr in der Mitte vor Rundenstart), unterbrechungsfreie Wisch-Spuren (SwipeTrailOverlay) über Levelaufstiege hinweg, Schutz vor unendlichen Mehrfach-Fängen in der Bildschirmmitte (90ms Spawn-Immunität), Erhalt des Pausen-Combo-Timers beim Resume sowie strikte Entkopplung der Kettenblitz-Spiellogik von Grafik-Toggles.
+
 📌 v1.4.0-b1
 -----------------------------------------
 • ⚡ Multiplikator-Energie- & Blitzeffekte: Neue prozedurale Hochspannungs-Blitze direkt unter Text und Fortschrittsring inklusive stufenweiser Vibrations- und Leucht-Animationen ab x2 bis x10.

@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.SeekBar;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,11 +42,19 @@ public class AdvancedAudioActivity extends AppCompatActivity {
         SeekBar seekCombos = findViewById(R.id.seek_combos);
 
         Button btnBackAdvanced = findViewById(R.id.btn_back_advanced);
+        Switch switchButtonClick = findViewById(R.id.switch_button_click_sound);
 
         int savedAnimals = prefs.getInt("vol_animals", 100);
         int savedPowerUps = prefs.getInt("vol_powerups", 100);
         int savedPops = prefs.getInt("vol_pops", 100);
         int savedCombos = prefs.getInt("vol_combos", 100);
+        boolean buttonClickEnabled = prefs.getBoolean("button_click_sound_enabled", true);
+
+        if (switchButtonClick != null) {
+            switchButtonClick.setChecked(buttonClickEnabled);
+            switchButtonClick.setOnCheckedChangeListener((buttonView, isChecked) ->
+                prefs.edit().putBoolean("button_click_sound_enabled", isChecked).apply());
+            }
 
         if (tvAnimals != null) tvAnimals.setText(getString(R.string.advanced_audio_animals, savedAnimals));
         if (seekAnimals != null) {
@@ -146,6 +155,7 @@ public class AdvancedAudioActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         MenuMusicManager.startMusic(this);
+        Background3DHelper.applyDialogBackgroundEffect(this);
     }
 
     @Override

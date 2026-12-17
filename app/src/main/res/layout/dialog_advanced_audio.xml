@@ -146,6 +146,16 @@
                     android:max="100"
                     android:progress="100" />
 
+                <!-- 5. Button-Klicksound Switch -->
+                <Switch
+                    android:id="@+id/switch_button_click_sound"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/advanced_audio_button_click"
+                    android:textColor="#000000"
+                    android:textSize="18sp" />
+
             </LinearLayout>
         </ScrollView>
     </LinearLayout>

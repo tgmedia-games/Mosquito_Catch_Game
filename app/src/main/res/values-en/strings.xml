@@ -27,7 +27,7 @@
 
     <string name="lexicon_title">📖 Insect Lexicon</string>
     <string name="lexicon_insects_header">🦟 Insects &amp; Enemies</string>
-    <string name="lexicon_insects_desc">🦟 Normal Mosquito:\nThe standard mosquito. Flies around peacefully and awards 1 point when caught.\n\n⚡ Zigzag Mosquito:\nDodges quick finger taps in a zigzag pattern. Requires good timing!\n\n🛡️ Armor Mosquito:\nProtected by a hard shell. Requires 2 hits to be caught.\n\n⭐ Golden Mosquito:\nRare mosquito! Awards lots of bonus points and never times out.\n\n🐜 Ant:\nCrawls along the edge of the board. CAUTION: Tapping it loses points!\n\n💥 Giant Ant:\nA huge, aggressive ant. Steals even more points if touched.\n\n👑 Boss Queen:\nAppears in boss levels. Has 10 hit points and pulses ominously.\n\n🌟 Mutated Boss Queen:\nExtremely strong boss variant with extra health and high speed.\n\n🌈 Rainbow Mosquito:\nExtremely rare bonus mosquito! Spawns ONLY when the score multiplier at max tier x10 is fully overcharged with 10 additional catches. Glows in vibrant cycling rainbow colors and rewards you upon catch with a massive fixed 500 bonus points (directly without re-multiplying)!</string>
+    <string name="lexicon_insects_desc">🦟 Normal Mosquito:\nThe standard mosquito. Flies around peacefully and awards 1 point when caught.\n\n⚡ Zigzag Mosquito:\nDodges quick finger taps in a zigzag pattern. Requires good timing!\n\n🛡️ Armor Mosquito:\nProtected by a hard shell. Requires 2 hits to be caught.\n\n⭐ Golden Mosquito:\nRare mosquito! Awards lots of bonus points and never times out.\n\n🐜 Ant:\nCrawls along the edge of the board. CAUTION: Tapping it loses points!\n\n💥 Giant Ant:\nA huge, aggressive ant. Steals even more points if touched.\n\n👑 Boss Queen:\nAppears in boss levels. Has 10 hit points and pulses ominously.\n\n🌟 Mutated Boss Queen:\nExtremely strong boss variant with extra health and high speed.\n\n🌈 Rainbow Mosquito:\nExtremely rare bonus mosquito! Spawns ONLY when the score multiplier at max tier x10 is fully overcharged with 10 additional catches. Glows in vibrant cycling rainbow colors and rewards you upon catch with a massive fixed 500 bonus points (directly without re-multiplying)!\n\n✨ Ultra Rainbow Mosquito:\nA gigantic, extremely rare rainbow variant, distinguished by its imposing size and a glowing, pulsating golden aura outline! Rotates gracefully in flight direction and rewards you upon catch with a massive 2,500 bonus points!</string>
     <string name="lexicon_powerups_header">✨ Power-Ups</string>
     <string name="lexicon_powerups_desc">❄️ Slow (Frost):\nSignificantly slows down all active insects on the field for 5 seconds.\n\n⏱️ Time Bonus:\nInstantly grants +10 seconds of extra game time (in Normal &amp; Blitz mode).\n\n⭐ Score Doubler:\nDoubles all points earned per hit for 5 seconds.\n\n⚡ Blitz: Speed Boost (Blitz Mode Exclusive):\nPermanently increases global mosquito speed by 10% and awards +1 extra point per catch.\n\n⚡ Blitz: Spawn Rate Boost (Blitz Mode Exclusive):\nIncreases the spawn rate of new mosquitoes by 10% for fast-paced action.\n\n⚡ Blitz: Spawn Limit Boost (Blitz Mode Exclusive):\nIncreases the maximum mosquito limit on the field by 10%.\n\n❓ Mystery Power-Up:\nGrants a random surprise effect.</string>
     <string name="lexicon_powerup_magnet">🧲 Magnet Power-Up:\nGently attracts all flying mosquitoes to a single spot for 5 seconds for massive combos.</string>
@@ -40,9 +40,9 @@
 
     <string name="tutorial_title">🎓 Tutorial &amp; Guide</string>
     <string name="tutorial_modes_header">🎮 Game Modes</string>
-    <string name="tutorial_modes_desc">🏆 Normal Mode:\nClassic mode without a time limit! Reach the level goal to advance to the next level. Be careful of catching not too many ants!\n\n🎯 Normal – Swipe:\nThe classic Normal Mode powered by smooth swipe controls and slightly larger mosquito waves! Reach level goals with no time limit, grab power-ups plus Multi-Swipe combo bonuses for 3+ mosquitoes per sweep, and avoid ants as well as empty swipes — complete with its own savegame and highscore.\n\n⚡ Blitz Mode:\nAction-packed and fast! Higher mosquito density and rapid pace test your reflexes to the max.\n\n🖐️ Swipe Mode (Blitz-Swipe):\nSwipe across the playfield instead of tapping to catch multiple mosquitoes and power-ups in a single sweep! Catching 3 or more mosquitoes in one swipe awards a hefty Multi-Swipe combo bonus. Keep an eye on the time limit, avoid ants, and do not lift your finger after an empty swipe without a catch, as it resets your multiplier progress or drops its tier.\n\n♾️ Endless Mode:\nNo time limit! Play indefinitely, chase your highscore, and test your endurance.\n\n♾️ Endless – Swipe:\nRelaxed, endless swiping with no time limit, no lives, and zero ants! Advance through levels every Level × 50 points, chain Multi-Swipe combo bonuses, and save your progress anytime for your own dedicated highscore chase separate from classic Endless Mode.</string>
+    <string name="tutorial_modes_desc">🏆 Normal Mode:\nClassic mode without a time limit! Reach the level goal to advance to the next level. Be careful of catching not too many ants!\n\n🎯 Normal – Swipe:\nThe classic Normal Mode powered by smooth swipe controls and slightly larger mosquito waves! Reach level goals with no time limit, grab power-ups plus Multi-Swipe combo bonuses for 3+ mosquitoes per sweep, and avoid ants as well as empty swipes — complete with its own savegame and highscore.\n\n⚡ Blitz Mode:\nAction-packed and fast! Higher mosquito density and rapid pace test your reflexes to the max.\n\n🖐️ Swipe Mode (Blitz-Swipe):\nSwipe across the playfield instead of tapping to catch multiple mosquitoes and power-ups in a single sweep! Catching 3 or more mosquitoes in one swipe awards a hefty Multi-Swipe combo bonus. Keep an eye on the time limit, avoid ants, and do not lift your finger after an empty swipe without a catch, as it resets your multiplier progress or drops its tier.\n\n♾️ Endless Mode:\nNo time limit! Play indefinitely, chase your highscore, and test your endurance.\n\n♾️ Endless – Swipe:\nRelaxed, endless swiping with no time limit, no lives, and zero ants! Advance through every level, chain Multi-Swipe combo bonuses, and save your progress anytime for your own dedicated highscore chase separate from classic Endless Mode.</string>
     <string name="tutorial_mechanics_header">⚡ Game Mechanics &amp; Tips</string>
-    <string name="tutorial_mechanics_desc">👆 Tap Mosquitoes:\nTap flying mosquitoes to score points before they disappear from the screen.\n\n🔥 Hyper Combos (up to 5.0x):\nReach a 10x combo to unleash Hyper Mode! Your score multiplier scales smoothly up to 5.0x (at 50x combo).\n\n💥 Critical Hits (10% Chance):\nEvery insect tap has a 10% chance to trigger a critical hit, dealing 2x damage against armored mosquitoes and boss queens while doubling points (2x)!\n\n🚫 Avoid Ants:\nDo NOT touch ants or giant ants along the edges, as they deduct points.\n\n⭐ Power-Ups &amp; Black Hole:\nCollect floating icons to gain the ultimate advantage.</string>
+    <string name="tutorial_mechanics_desc">👆 Tap Mosquitoes:\nTap flying mosquitoes to score points before they disappear from the screen.\n\n🔥 Hyper Combos (up to 5.0x):\nReach a 10x combo to unleash Hyper Mode! Your score multiplier scales smoothly up to 5.0x (at 50x combo).\n\n💥 Critical Hits (10% Chance):\nEvery insect tap has a 10% chance to trigger a critical hit, dealing 2x damage against armored mosquitoes and boss queens while doubling points (2x)!\n\n🚫 Avoid Ants:\nDo NOT touch ants or giant ants along the edges, as they deduct points.\n\n⭐ Power-Ups &amp; Black Hole:\nCollect floating icons to gain the ultimate advantage.\n</string>
     <string name="tutorial_multiplier_header">⭐ Score Multiplier (x1 to x10)</string>
     <string name="tutorial_multiplier_desc">Every caught insect multiplies your score according to your current multiplier tier (from x1 up to x10).\n\n• Tier Progression: 5 caught mosquitoes advance from x1 to x2; 7 for x2 to x3; exactly 10 mosquitoes per tier from x3 up to x10.\n• Miss Penalty System: Clicking into empty space first empties the current progress bar to 0. A subsequent miss before catching another mosquito drops your multiplier tier by 1 (never below x1).\n• Level-Ups: Multiplier tier and progress are fully preserved across regular level-ups.</string>
 
@@ -58,6 +58,7 @@
     <string name="hud_total">Total: %d</string>
     <string name="hud_level">Level: %d</string>
     <string name="hud_target">Target: %d</string>
+    <string name="hud_compact_combo">Combo: %d</string>
 
     <string name="pause_title">PAUSE</string>
     <string name="btn_resume">Resume Game</string>
@@ -80,10 +81,12 @@
     <string name="endless_resume">Resume</string>
     <string name="endless_new">Start New</string>
     <string name="highscore_mode_normal">Normal</string>
-    <string name="highscore_mode_endless">Endless</string>
+    <string name="highscore_mode_normal_swipe">Normal – Swipe</string>
+    <string name="highscore_mode_swipe">Swipe</string>
     <string name="highscore_mode_blitz">Blitz</string>
     <string name="highscore_title_normal">🏆 Normal Mode Highscores</string>
-    <string name="highscore_title_endless">🏆 Endless Mode Highscores</string>
+    <string name="highscore_title_normal_swipe">🎯 Normal – Swipe Highscores</string>
+    <string name="highscore_title_swipe">🖐️ Swipe Mode Highscores</string>
     <string name="highscore_title_blitz">⚡ Blitz Mode Highscores</string>
     <string name="highscore_rank">Rank</string>
     <string name="highscore_mode">Mode</string>
@@ -95,6 +98,7 @@
     <string name="advanced_audio_powerups">✨ Power-Up &amp; Debuff Sounds: %1$d%%</string>
     <string name="advanced_audio_effects">💥 Pop &amp; Effect Sounds: %1$d%%</string>
     <string name="advanced_audio_combos">🔥 Combo Sounds: %1$d%%</string>
+    <string name="advanced_audio_button_click">🔘 Button Click Sound</string>
     <string name="settings_sound_volume_value">Sound Volume: %1$d%%</string>
     <string name="settings_music_volume_value">Music Volume: %1$d%%</string>
     <string name="settings_vibration_strength_value">Vibration Strength: %1$d%%</string>
@@ -222,6 +226,12 @@
         <item>🔊 Test: Multiplier Up Sound 3 (x3)</item>
         <item>🔊 Test: Multiplier Up Sound 4 (x4-x10)</item>
         <item>🔊 Test: Multiplier Down Sound</item>
+        <item>🌈 Spawn Rainbow Mosquito</item>
+        <item>✨ Spawn Ultra Rainbow Mosquito</item>
+        <item>🔊 Test: Rainbow Mosquito Spawn Sound</item>
+        <item>🔊 Test: Rainbow Mosquito Collect Sound</item>
+        <item>🔊 Test: Ultra Rainbow Mosquito Spawn Sound</item>
+        <item>🔊 Test: Ultra Rainbow Mosquito Collect Sound</item>
     </string-array>
 
     <string name="debug_search_hint">🔍 Search option (e.g. mosquito, time, sound)...</string>
@@ -251,7 +261,9 @@
     <string name="stat_zigzag">⚡ Zigzag Mosquitoes: %d</string>
     <string name="stat_panzer">🛡️ Armored Mosquitoes: %d</string>
     <string name="stat_golden">⭐ Golden Mosquitoes: %d</string>
-    <string name="stat_highest_combo">🔥 Highest combo count: %1$d</string>
+    <string name="stat_rainbow">🌈 Rainbow Mosquitoes: %d</string>
+    <string name="stat_super_rainbow">✨ Ultra Rainbow Mosquitoes: %d</string>
+    <string name="stat_highest_combo">🔥 Highest Combo: %d</string>
     <string name="stat_ants">🐜 Ants Caught: %d</string>
     <string name="stat_giant_ants">💥 Giant Ants Caught: %d</string>
     <string name="stat_bosses">👽 Queens Defeated: %d</string>
@@ -315,4 +327,21 @@
     <string name="lexicon_crit_desc">💥 Critical Hits (10% Chance):\nEvery insect tap has a 10% chance to trigger a critical hit.\n\n✨ EFFECTS:\n• 2x Damage against Boss Queens and Armored Mosquitoes.\n• 2x Points for the catch (combines with Hyper Mode!).\n• Enlarged score popup &amp; crisp audio feedback.</string>
     <string name="lexicon_blackhole_header">🌌 Black Hole Power-Up</string>
     <string name="lexicon_blackhole_desc">🌌 Black Hole Power-Up:\nOpens a massive cosmic vortex in the center of the play area that sucks in all flying insects in a spiral orbit and automatically defeats them!\n\n✨ EFFECTS:\n• Pulls in normal and special mosquitoes (Gold, Zigzag, Armored), awarding points &amp; combos.\n• Pulls boss queens and deals massive gravitational damage (15 HP).\n• Ants are immune and ignored by the black hole.</string>
+
+    <string name="settings_advanced_graphics">Advanced Graphics Settings</string>
+
+    <string name="advanced_graphics_title">🎨 Advanced Graphics Settings</string>
+    <string name="gfx_notifications">In-Game Notifications (Toasts/Banners)</string>
+    <string name="gfx_borders">Border Effects (Screen Frame &amp; Borders)</string>
+    <string name="gfx_combo">Playfield Combo Display</string>
+    <string name="gfx_lightning">Multiplier Lightning &amp; Particle Effects</string>
+    <string name="gfx_floating">Floating Score Text</string>
+    <string name="gfx_splash_effects">Catch Splash Effects (Splashes &amp; Spots)</string>
+    <string name="gfx_catch_anim">Catch Animations (Shrink/Rotate)</string>
+    <string name="gfx_buff_borders">Buff &amp; Power-Up Border Effects</string>
+    <string name="gfx_special_powerup_anims">Special Power-Up Animations (Vortex/Lightnings)</string>
+    <string name="gfx_snowfall_effects">Weather &amp; Snowfall Effects</string>
+    <string name="gfx_hyper_border">Combo Hyper Mode Border</string>
+    <string name="gfx_camera_shake">Camera Shake (Screen Shake)</string>
+    <string name="gfx_score_anim">Score Count-up Animation</string>
 </resources>

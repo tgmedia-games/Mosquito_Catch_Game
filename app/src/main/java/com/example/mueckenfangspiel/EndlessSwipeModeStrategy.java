@@ -26,6 +26,8 @@ public class EndlessSwipeModeStrategy extends EndlessModeStrategy {
         activity.setBaseSpeed(calculateSpeedForLevel(activity.getCurrentLevelNum()));
         activity.setMaxMosquitos(SWIPE_MAX_SIMULTANEOUS_MOSQUITOS);
 
+        activity.incrementStat("endless_swipe_max_level", activity.getCurrentLevelNum());
+
         activity.setupLevel();
 
         // Timer und Zeitbalken im Endlos-Modus ausblenden
@@ -115,6 +117,13 @@ public class EndlessSwipeModeStrategy extends EndlessModeStrategy {
     @Override
     public void proceedToNextLevel(GameActivity activity) {
         activity.setCurrentLevelNum(activity.getCurrentLevelNum() + 1);
+
+        // Maximales Level für den Endlos-Swipe-Modus in StatsPrefs aktualisieren
+        SharedPreferences stats = activity.getSharedPreferences("StatsPrefs", Context.MODE_PRIVATE);
+        int currentMaxLevel = stats.getInt("endless_swipe_max_level", 1);
+        if (activity.getCurrentLevelNum() > currentMaxLevel) {
+            stats.edit().putInt("endless_swipe_max_level", activity.getCurrentLevelNum()).apply();
+        }
 
         int newTarget = activity.getCurrentLevelNum() * 50;
         activity.setTargetScore(newTarget);

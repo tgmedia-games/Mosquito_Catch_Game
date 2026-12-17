@@ -65,4 +65,41 @@
 
     </LinearLayout>
 
+    <!-- Kompakte Combo-Anzeige direkt unterhalb der rechten Multiplikator-Anzeige -->
+    <LinearLayout
+        android:id="@+id/container_compact_combo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="end"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@+id/linear_content"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="4dp">
+
+        <TextView
+            android:id="@+id/tv_compact_combo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Combo: 0"
+            android:textColor="#FF9800"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:shadowColor="#000000"
+            android:shadowDx="1"
+            android:shadowDy="1"
+            android:shadowRadius="2" />
+
+        <ProgressBar
+            android:id="@+id/progress_compact_combo"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="60dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="2dp"
+            android:max="5000"
+            android:progress="0"
+            android:progressTint="#FF9800" />
+
+    </LinearLayout>
+
 </androidx.constraintlayout.widget.ConstraintLayout>

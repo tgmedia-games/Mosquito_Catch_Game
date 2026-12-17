@@ -134,10 +134,9 @@ public class NormalModeStrategy implements GameModeStrategy {
             activity.setMaxMosquitos(activity.getMaxMosquitos() + inc);
         }
 
-        float startSpeed = isEasy ? 4.0f : (isProfi ? 9.0f : 6.0f);
-        float maxSpeed = startSpeed * 2.2f;
-        float newSpeed = activity.getBaseSpeed() * 1.025f;
-        activity.setBaseSpeed(Math.min(newSpeed, maxSpeed));
+        // Feste Geschwindigkeit je nach Schwierigkeitsgrad über alle Level beibehalten (wie im Endlos-Modus)
+        float fixedSpeed = isEasy ? 4.0f : (isProfi ? 9.0f : 6.5f);
+        activity.setBaseSpeed(fixedSpeed);
 
         GameModeManager.getInstance().saveProgress(activity);
         activity.setupLevel();

@@ -75,9 +75,7 @@ public class AnimatedBorderView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (animator != null && !animator.isRunning()) {
-            animator.start();
-        }
+        checkBorderState();
     }
 
     @Override
@@ -89,7 +87,50 @@ public class AnimatedBorderView extends View {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (hasWindowFocus) {
+            checkBorderState();
+        }
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (visibility == VISIBLE) {
+            checkBorderState();
+        }
+    }
+
+    private void checkBorderState() {
+        android.content.SharedPreferences prefs = getContext().getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
+        boolean bordersEnabled = prefs.getBoolean("gfx_borders", true);
+        if (!bordersEnabled) {
+            if (getVisibility() != View.GONE) {
+                setVisibility(View.GONE);
+            }
+            if (animator != null && animator.isRunning()) {
+                animator.cancel();
+            }
+        } else {
+            if (getVisibility() != View.VISIBLE) {
+                setVisibility(View.VISIBLE);
+            }
+            if (animator != null && !animator.isRunning()) {
+                animator.start();
+            }
+        }
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
+        android.content.SharedPreferences prefs = getContext().getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("gfx_borders", true)) {
+            if (animator != null && animator.isRunning()) {
+                animator.cancel();
+            }
+            return;
+        }
         super.onDraw(canvas);
         int w = getWidth();
         int h = getHeight();

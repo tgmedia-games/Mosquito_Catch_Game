@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 3D Cyan-Hintergrundbild -->
+    <ImageView
+        android:id="@+id/dialog_bg_cyan"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Hintergrund Blau"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mueckenstarthintergrund"
+        app:tint="#4000FFFF"
+        app:tintMode="screen" />
+
+    <!-- 3D Rot-Hintergrundbild -->
+    <ImageView
+        android:id="@+id/dialog_bg_red"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="4dp"
+        android:contentDescription="Hintergrund Rot"
+        android:scaleType="centerCrop"
+        android:src="@drawable/mueckenstarthintergrund"
+        app:tint="#40FF0000"
+        app:tintMode="screen" />
+
+    <TextView
+        android:id="@+id/tv_advanced_gfx_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="24dp"
+        android:layout_marginEnd="24dp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="@string/advanced_graphics_title"
+        android:textColor="#333333"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/container_advanced_gfx"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/menu_card_background"
+        android:orientation="vertical"
+        android:padding="16dp"
+        app:layout_constraintBottom_toTopOf="@+id/btn_back_advanced_gfx"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tv_advanced_gfx_title">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="8dp">
+
+                <!-- 1. Hintergrundeffekt (Verschoben) -->
+                <Switch
+                    android:id="@+id/switch_gfx_bg_effect"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/settings_bg_effect"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 2. FPS Auswahl (Verschoben) -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_fps"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <RadioGroup
+                    android:id="@+id/radiogroup_fps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="24dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/radio_30fps"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="16dp"
+                        android:text="30 FPS"
+                        android:textColor="#333333"
+                        android:textSize="15sp" />
+
+                    <RadioButton
+                        android:id="@+id/radio_60fps"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="16dp"
+                        android:text="60 FPS"
+                        android:textColor="#333333"
+                        android:textSize="15sp" />
+
+                    <RadioButton
+                        android:id="@+id/radio_120fps"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="120 FPS"
+                        android:textColor="#333333"
+                        android:textSize="15sp" />
+                </RadioGroup>
+
+                <!-- 3. In-Game-Benachrichtigungen -->
+                <Switch
+                    android:id="@+id/switch_gfx_notifications"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_notifications"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 4. Rahmeneffekte -->
+                <Switch
+                    android:id="@+id/switch_gfx_borders"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_borders"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 5. Combo-Anzeige -->
+                <Switch
+                    android:id="@+id/switch_gfx_combo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_combo"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 6. Blitze & Partikel -->
+                <Switch
+                    android:id="@+id/switch_gfx_lightning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_lightning"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 7. Schwebende Punktetexte -->
+                <Switch
+                    android:id="@+id/switch_gfx_floating"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/gfx_floating"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 8. Splash-Effekte -->
+                <Switch
+                    android:id="@+id/switch_gfx_splash_effects"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_splash_effects"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 9. Mücken-Fanganimationen -->
+                <Switch
+                    android:id="@+id/switch_gfx_catch_anim"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_catch_anim"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 10. Buff- & Power-Up-Rahmeneffekte -->
+                <Switch
+                    android:id="@+id/switch_gfx_buff_borders"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_buff_borders"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 11. Spezielle Power-Up-Animationen -->
+                <Switch
+                    android:id="@+id/switch_gfx_special_powerup_anims"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_special_powerup_anims"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 12. Wetter- & Schneefall-Effekte -->
+                <Switch
+                    android:id="@+id/switch_gfx_snowfall_effects"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/gfx_snowfall_effects"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 13. Combo-Hyper-Modus-Rahmen -->
+                <Switch
+                    android:id="@+id/switch_gfx_hyper_border"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="24dp"
+                    android:text="@string/gfx_hyper_border"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 14. Kamera wackeln -->
+                <Switch
+                    android:id="@+id/switch_gfx_camera_shake"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/gfx_camera_shake"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+                <!-- 15. Punktzahl-Animation -->
+                <Switch
+                    android:id="@+id/switch_gfx_score_anim"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/gfx_score_anim"
+                    android:textColor="#000000"
+                    android:textSize="17sp" />
+
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btn_back_advanced_gfx"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="24dp"
+        android:backgroundTint="#4CAF50"
+        android:text="@string/settings_save"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <com.example.mueckenfangspiel.AnimatedBorderView
+        android:id="@+id/animated_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="20dp" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

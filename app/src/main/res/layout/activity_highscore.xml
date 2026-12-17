@@ -55,7 +55,7 @@
         android:padding="16dp"
         android:clipToPadding="false"
 
-        app:layout_constraintBottom_toTopOf="@+id/layout_highscore_buttons"
+        app:layout_constraintBottom_toTopOf="@+id/scroll_mode_buttons"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tv_highscore_title">
@@ -69,46 +69,62 @@
 
     </ScrollView>
 
-    <!-- 3 direkt klickbare Modus-Buttons nebeneinander -->
-    <LinearLayout
-        android:id="@+id/layout_highscore_buttons"
+    <!-- 4 direkt klickbare Modus-Buttons nebeneinander -->
+    <HorizontalScrollView
+        android:id="@+id/scroll_mode_buttons"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="12dp"
-        android:orientation="horizontal"
+        android:background="@drawable/menu_card_background"
+        android:padding="8dp"
+        android:clipToPadding="false"
+        android:scrollbars="none"
         app:layout_constraintBottom_toTopOf="@+id/btn_back_main"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <Button
-            android:id="@+id/btn_mode_normal"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/layout_highscore_buttons"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="@string/highscore_mode_normal"
-            android:textSize="14sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btn_mode_endless"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="@string/highscore_mode_endless"
-            android:textSize="14sp" />
+            <Button
+                android:id="@+id/btn_mode_normal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="@string/highscore_mode_normal"
+                android:textSize="13sp" />
 
-        <Button
-            android:id="@+id/btn_mode_blitz"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/highscore_mode_blitz"
-            android:textSize="14sp" />
+            <Button
+                android:id="@+id/btn_mode_normal_swipe"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="@string/highscore_mode_normal_swipe"
+                android:textSize="13sp" />
 
-    </LinearLayout>
+            <Button
+                android:id="@+id/btn_mode_swipe"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="@string/highscore_mode_swipe"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_mode_blitz"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/highscore_mode_blitz"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+    </HorizontalScrollView>
 
     <!-- Zurück-Button unten -->
     <Button
