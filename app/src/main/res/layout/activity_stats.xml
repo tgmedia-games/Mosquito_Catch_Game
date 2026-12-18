@@ -73,6 +73,16 @@
                 android:textColor="#000000"
                 android:textSize="20sp" />
 
+            <!-- Große Standardmücken -->
+            <TextView
+                android:id="@+id/tv_stat_large_standard"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:text="🔍 Große Standardmücken: 0"
+                android:textColor="#000000"
+                android:textSize="20sp" />
+
             <!-- Zickzack-Mücken -->
             <TextView
                 android:id="@+id/tv_stat_zigzag"

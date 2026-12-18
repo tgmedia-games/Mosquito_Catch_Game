@@ -388,6 +388,43 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
+    <!-- ✔️ Neuer Boss-Lebensbalken (Rot für Standard, Lila für mutiert) -->
+    <LinearLayout
+        android:id="@+id/container_boss_hp"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/menu_card_background"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:elevation="30dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/progress_level"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:id="@+id/tv_boss_hp_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Boss-Königin | 15 / 15 HP"
+            android:textColor="#E53935"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:id="@+id/progress_boss_hp"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="10dp"
+            android:layout_marginTop="4dp"
+            android:max="15"
+            android:progress="15"
+            android:progressTint="#E53935" />
+    </LinearLayout>
+
     <!-- Fortschrittsanzeige (GRÜN) -->
     <ProgressBar
         android:id="@+id/progress_level"

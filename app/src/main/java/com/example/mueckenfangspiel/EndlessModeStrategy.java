@@ -138,14 +138,11 @@ public class EndlessModeStrategy implements GameModeStrategy {
 
     @Override
     public void proceedToNextLevel(GameActivity activity) {
+        activity.stopAllSpecialSoundsAndHandlers();
         activity.setCurrentLevelNum(activity.getCurrentLevelNum() + 1);
 
-        // Maximales Level für den traditionellen Endlos-Modus in StatsPrefs aktualisieren
-        SharedPreferences stats = activity.getSharedPreferences("StatsPrefs", Context.MODE_PRIVATE);
-        int currentMaxLevel = stats.getInt("endless_max_level", 1);
-        if (activity.getCurrentLevelNum() > currentMaxLevel) {
-            stats.edit().putInt("endless_max_level", activity.getCurrentLevelNum()).apply();
-        }
+        // Maximales Level für den traditionellen Endlos-Modus in StatsPrefs aktualisieren & Live-Erfolge auslösen
+        activity.incrementStat("endless_max_level", activity.getCurrentLevelNum());
 
         int newTarget = activity.getCurrentLevelNum() * 50;
         activity.setTargetScore(newTarget);

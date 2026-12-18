@@ -27,7 +27,7 @@
 
     <string name="lexicon_title">📖 Insect Lexicon</string>
     <string name="lexicon_insects_header">🦟 Insects &amp; Enemies</string>
-    <string name="lexicon_insects_desc">🦟 Normal Mosquito:\nThe standard mosquito. Flies around peacefully and awards 1 point when caught.\n\n⚡ Zigzag Mosquito:\nDodges quick finger taps in a zigzag pattern. Requires good timing!\n\n🛡️ Armor Mosquito:\nProtected by a hard shell. Requires 2 hits to be caught.\n\n⭐ Golden Mosquito:\nRare mosquito! Awards lots of bonus points and never times out.\n\n🐜 Ant:\nCrawls along the edge of the board. CAUTION: Tapping it loses points!\n\n💥 Giant Ant:\nA huge, aggressive ant. Steals even more points if touched.\n\n👑 Boss Queen:\nAppears in boss levels. Has 10 hit points and pulses ominously.\n\n🌟 Mutated Boss Queen:\nExtremely strong boss variant with extra health and high speed.\n\n🌈 Rainbow Mosquito:\nExtremely rare bonus mosquito! Spawns ONLY when the score multiplier at max tier x10 is fully overcharged with 10 additional catches. Glows in vibrant cycling rainbow colors and rewards you upon catch with a massive fixed 500 bonus points (directly without re-multiplying)!\n\n✨ Ultra Rainbow Mosquito:\nA gigantic, extremely rare rainbow variant, distinguished by its imposing size and a glowing, pulsating golden aura outline! Rotates gracefully in flight direction and rewards you upon catch with a massive 2,500 bonus points!</string>
+    <string name="lexicon_insects_desc">🦟 Normal Mosquito:\nThe standard mosquito. Flies around peacefully and awards 1 point when caught.\n\n🔍 Large Standard Mosquito:\nA slightly larger standard variant (~10% spawn chance). Behaves like a normal mosquito, but rewards you with 3 base points instead of 1 when caught!\n\n⚡ Zigzag Mosquito:\nDodges quick finger taps in a zigzag pattern. Requires good timing!\n\n🛡️ Armor Mosquito:\nProtected by a hard shell. Requires 2 hits to be caught.\n\n⭐ Golden Mosquito:\nRare mosquito! Awards 5 (Variant 1) or 10 (Variant 2) bonus points and does not despawn over time.\n\n🐜 Ant:\nCrawls along the edge of the board. CAUTION: Tapping it loses points!\n\n💥 Giant Ant:\nA huge, aggressive ant. Steals even more points if touched.\n\n👑 Boss Queen:\nAppears in boss levels. Has 10 hit points and pulses ominously.\n\n🌟 Mutated Boss Queen:\nExtremely strong boss variant with extra health and high speed.\n\n🌈 Rainbow Mosquito:\nExtremely rare bonus mosquito! Spawns ONLY when the score multiplier at max tier x10 is fully overcharged with 10 additional catches. Glows in vibrant cycling rainbow colors and rewards you upon catch with a massive fixed 500 bonus points (directly without re-multiplying)!\n\n✨ Ultra Rainbow Mosquito:\nA gigantic, extremely rare rainbow variant, distinguished by its imposing size and a glowing, pulsating golden aura outline! Rotates gracefully in flight direction and rewards you upon catch with a massive 2,500 bonus points!</string>
     <string name="lexicon_powerups_header">✨ Power-Ups</string>
     <string name="lexicon_powerups_desc">❄️ Slow (Frost):\nSignificantly slows down all active insects on the field for 5 seconds.\n\n⏱️ Time Bonus:\nInstantly grants +10 seconds of extra game time (in Normal &amp; Blitz mode).\n\n⭐ Score Doubler:\nDoubles all points earned per hit for 5 seconds.\n\n⚡ Blitz: Speed Boost (Blitz Mode Exclusive):\nPermanently increases global mosquito speed by 10% and awards +1 extra point per catch.\n\n⚡ Blitz: Spawn Rate Boost (Blitz Mode Exclusive):\nIncreases the spawn rate of new mosquitoes by 10% for fast-paced action.\n\n⚡ Blitz: Spawn Limit Boost (Blitz Mode Exclusive):\nIncreases the maximum mosquito limit on the field by 10%.\n\n❓ Mystery Power-Up:\nGrants a random surprise effect.</string>
     <string name="lexicon_powerup_magnet">🧲 Magnet Power-Up:\nGently attracts all flying mosquitoes to a single spot for 5 seconds for massive combos.</string>
@@ -258,6 +258,7 @@
 
     <!-- Stat items -->
     <string name="stat_mosquitos">🐝 Caught Mosquitoes: %d</string>
+    <string name="stat_large_standard">🦟 Large Standard Mosquitoes: %d</string>
     <string name="stat_zigzag">⚡ Zigzag Mosquitoes: %d</string>
     <string name="stat_panzer">🛡️ Armored Mosquitoes: %d</string>
     <string name="stat_golden">⭐ Golden Mosquitoes: %d</string>
@@ -331,7 +332,9 @@
     <string name="settings_advanced_graphics">Advanced Graphics Settings</string>
 
     <string name="advanced_graphics_title">🎨 Advanced Graphics Settings</string>
-    <string name="gfx_notifications">In-Game Notifications (Toasts/Banners)</string>
+    <string name="gfx_show_fps">Show FPS Counter in Game</string>
+    <string name="gfx_wave_animation">Wave Animation (Mosquitoes)</string>
+    <string name="gfx_notifications">In-Game Notifications</string>
     <string name="gfx_borders">Border Effects (Screen Frame &amp; Borders)</string>
     <string name="gfx_combo">Playfield Combo Display</string>
     <string name="gfx_lightning">Multiplier Lightning &amp; Particle Effects</string>
@@ -342,6 +345,6 @@
     <string name="gfx_special_powerup_anims">Special Power-Up Animations (Vortex/Lightnings)</string>
     <string name="gfx_snowfall_effects">Weather &amp; Snowfall Effects</string>
     <string name="gfx_hyper_border">Combo Hyper Mode Border</string>
-    <string name="gfx_camera_shake">Camera Shake (Screen Shake)</string>
+    <string name="gfx_camera_shake">Camera Shake</string>
     <string name="gfx_score_anim">Score Count-up Animation</string>
 </resources>

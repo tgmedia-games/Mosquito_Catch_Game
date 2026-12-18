@@ -116,14 +116,11 @@ public class EndlessSwipeModeStrategy extends EndlessModeStrategy {
 
     @Override
     public void proceedToNextLevel(GameActivity activity) {
+        activity.stopAllSpecialSoundsAndHandlers();
         activity.setCurrentLevelNum(activity.getCurrentLevelNum() + 1);
 
-        // Maximales Level für den Endlos-Swipe-Modus in StatsPrefs aktualisieren
-        SharedPreferences stats = activity.getSharedPreferences("StatsPrefs", Context.MODE_PRIVATE);
-        int currentMaxLevel = stats.getInt("endless_swipe_max_level", 1);
-        if (activity.getCurrentLevelNum() > currentMaxLevel) {
-            stats.edit().putInt("endless_swipe_max_level", activity.getCurrentLevelNum()).apply();
-        }
+        // Maximales Level für den Endlos-Swipe-Modus in StatsPrefs aktualisieren & Live-Erfolge auslösen
+        activity.incrementStat("endless_swipe_max_level", activity.getCurrentLevelNum());
 
         int newTarget = activity.getCurrentLevelNum() * 50;
         activity.setTargetScore(newTarget);

@@ -23,7 +23,7 @@
     <string name="lang_dialog_title">Sprache wählen</string>
     <string name="lexicon_title">📖 Insekten-Lexikon</string>
     <string name="lexicon_insects_header">🦟 Insekten &amp; Gegner</string>
-    <string name="lexicon_insects_desc">🦟 Normale Mücke:\nDie Standard-Mücke. Fliegt friedlich herum und bringt 1 Punkt beim Fangen.\n\n⚡ Zickzack-Mücke:\nWeicht schnellen Fingerberührungen im Zickzack aus. Erfordert gutes Timing!\n\n🛡️ Panzer-Mücke:\nGeschützt durch einen harten Panzer. Benötigt 2 Treffer, um gefangen zu werden.\n\n⭐ Goldene Mücke:\nSeltene Mücke! Bringt viele Bonuspunkte und verfällt nicht nach Zeit.\n\n🐜 Ameise:\nKrabbelt am Spielfeldrand entlang. VORSICHT: Beim Berühren verlierst du Punkte!\n\n💥 Großameise:\nEine riesige, aggressive Ameise. Zieht bei Berührung noch mehr Punkte ab!\n\n👑 Boss-Königin:\nErscheint in Boss-Levels. Besitzt 10 Trefferpunkte und pulsiert bedrohlich.\n\n🌟 Mutierte Boss-Königin:\nExtrem starke Boss-Variante mit zusätzlichen Trefferpunkten und hoher Geschwindigkeit.\n\n🌈 Regenbogen-Mücke:\nExtrem seltene Bonus-Mücke! Spawnt nur, wenn der Multiplikator auf der Maximalstufe x10 durch 10 weitere Fänge vollständig überladen wurde. Erfordert schnelle Reflexe, leuchtet in bunten Regenbogenfarben und belohnt dich beim Fangen sofort mit satten 500 Bonuspunkten (direkt ohne erneute Multiplikation)!\n\n✨ Ultra-Regenbogen-Mücke:\nEine gigantische, äußerst seltene Regenbogen-Variante, erkennbar an ihrer imposanten Größe und einer leuchtenden, pulsierenden goldenen Aura-Umrandung! Dreht sich flüssig in Flugrichtung und belohnt dich beim Fangen mit phänomenalen 2.500 Bonuspunkten!</string>
+    <string name="lexicon_insects_desc">🦟 Normale Mücke:\nDie Standard-Mücke. Fliegt friedlich herum und bringt 1 Punkt beim Fangen.\n\n🔍 Große Standardmücke:\nEine etwas größere Standard-Variante (~10 % Spawn-Chance). Verhält sich wie eine normale Mücke, belohnt dich beim Fangen jedoch mit 3 statt 1 Basispunkt!\n\n⚡ Zickzack-Mücke:\nWeicht schnellen Fingerberührungen im Zickzack aus. Erfordert gutes Timing!\n\n🛡️ Panzer-Mücke:\nGeschützt durch einen harten Panzer. Benötigt 2 Treffer, um gefangen zu werden.\n\n⭐ Goldene Mücke:\nSeltene Mücke! Bringt 5 (Variante 1) bzw. 10 (Variante 2) Bonuspunkte und verfällt nicht nach Zeit.\n\n🐜 Ameise:\nKrabbelt am Spielfeldrand entlang. VORSICHT: Beim Berühren verlierst du Punkte!\n\n💥 Großameise:\nEine riesige, aggressive Ameise. Zieht bei Berührung noch mehr Punkte ab!\n\n👑 Boss-Königin:\nErscheint in Boss-Levels. Besitzt 10 Trefferpunkte und pulsiert bedrohlich.\n\n🌟 Mutierte Boss-Königin:\nExtrem starke Boss-Variante mit zusätzlichen Trefferpunkten und hoher Geschwindigkeit.\n\n🌈 Regenbogen-Mücke:\nExtrem seltene Bonus-Mücke! Spawnt nur, wenn der Multiplikator auf der Maximalstufe x10 durch 10 weitere Fänge vollständig überladen wurde. Erfordert schnelle Reflexe, leuchtet in bunten Regenbogenfarben und belohnt dich beim Fangen sofort mit satten 500 Bonuspunkten (direkt ohne erneute Multiplikation)!\n\n✨ Ultra-Regenbogen-Mücke:\nEine gigantische, äußerst seltene Regenbogen-Variante, erkennbar an ihrer imposanten Größe und einer leuchtenden, pulsierenden goldenen Aura-Umrandung! Dreht sich flüssig in Flugrichtung und belohnt dich beim Fangen mit phänomenalen 2.500 Bonuspunkten!</string>
 
     <string name="lexicon_powerups_header">✨ Power-Ups</string>
     <string name="lexicon_powerups_desc">❄️ Verlangsamung (Frost):\nBremst alle aktiven Insekten auf dem Feld für 5 Sekunden stark ab.\n\n⏱️ Zeit-Bonus:\nSchenkt dir sofort +10 Sekunden zusätzliche Spielzeit (im Normal- &amp; Blitz-Modus).\n\n⭐ Punkte-Doppler:\nVerdoppelt für 5 Sekunden alle erzielten Punkte pro Treffer.\n\n⚡ Blitz: Verschnellerung (Exklusiv im Blitz-Modus):\nErhöht dauerhaft die weltweite Mückengeschwindigkeit um 10 % und gewährt +1 Extra-Punkt pro Fang.\n\n⚡ Blitz: Spawnrate-Boost (Exklusiv im Blitz-Modus):\nErhöht die Spawn-Geschwindigkeit neuer Mücken um 10 % für rasante Action.\n\n⚡ Blitz: Spawnlimit-Boost (Exklusiv im Blitz-Modus):\nErhöht das maximale Mücken-Limit auf dem Spielfeld um 10 %.\n\n❓ Mystery-Power-Up:\nGewährt dir einen zufälligen Überraschungseffekt.</string>
@@ -257,6 +257,7 @@
 
     <!-- Stat items -->
     <string name="stat_mosquitos">🐝 Gefangene Mücken: %d</string>
+    <string name="stat_large_standard">🦟 Große Standardmücken: %d</string>
     <string name="stat_zigzag">⚡ Zickzack-Mücken: %d</string>
     <string name="stat_panzer">🛡️ Panzer-Mücken: %d</string>
     <string name="stat_golden">⭐ Goldene Mücken: %d</string>
@@ -330,17 +331,19 @@
     <string name="settings_advanced_graphics">Erweiterte Grafikeinstellungen</string>
 
     <string name="advanced_graphics_title">🎨 Erweiterte Grafikeinstellungen</string>
-    <string name="gfx_notifications">In-Game-Benachrichtigungen (Toasts/Banner)</string>
+    <string name="gfx_show_fps">FPS-Zähler im Spiel anzeigen</string>
+    <string name="gfx_wave_animation">Wellen-Animation (Mücken)</string>
+    <string name="gfx_notifications">In-Game-Benachrichtigungen</string>
     <string name="gfx_borders">Rahmeneffekte (Bildschirmrand &amp; Rahmen)</string>
     <string name="gfx_combo">Combo-Anzeige auf dem Spielfeld</string>
     <string name="gfx_lightning">Multiplikator-Blitze &amp; Partikeleffekte</string>
-    <string name="gfx_floating">Schwebende Punktetexte (Floating Text)</string>
+    <string name="gfx_floating">Schwebende Punktetexte</string>
     <string name="gfx_splash_effects">Splash-Effekte (Spritzer &amp; Blutflecken)</string>
     <string name="gfx_catch_anim">Mücken-Fanganimationen (Schrumpfen/Drehen)</string>
     <string name="gfx_buff_borders">Buff- &amp; Power-Up-Rahmeneffekte</string>
-    <string name="gfx_special_powerup_anims">Spezielle Power-Up-Animationen (Wirbel/Blitze)</string>
+    <string name="gfx_special_powerup_anims">Spezielle Power-Up-Animationen</string>
     <string name="gfx_snowfall_effects">Wetter- &amp; Schneefall-Effekte</string>
     <string name="gfx_hyper_border">Combo-Hyper-Modus-Rahmen</string>
-    <string name="gfx_camera_shake">Kamera wackeln (Screen-Shake)</string>
-    <string name="gfx_score_anim">Punktzahl-Animation (Score Count-up)</string>
+    <string name="gfx_camera_shake">Kamera wackeln</string>
+    <string name="gfx_score_anim">Punktzahl-Animation</string>
 </resources>

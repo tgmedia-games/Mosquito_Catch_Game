@@ -25,6 +25,7 @@ public class StatsActivity extends AppCompatActivity {
 
         //Views binden
         TextView tvMosquitos = findViewById(R.id.tv_stat_mosquitos);
+        TextView tvLargeStandard = findViewById(R.id.tv_stat_large_standard);
         TextView tvZigzag = findViewById(R.id.tv_stat_zigzag);
         TextView tvPanzer = findViewById(R.id.tv_stat_panzer);
         TextView tvGolden = findViewById(R.id.tv_stat_golden);
@@ -66,6 +67,7 @@ public class StatsActivity extends AppCompatActivity {
         // Statistik-Daten laden
         SharedPreferences prefs = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
         int mosquitos = prefs.getInt("total_mosquitos_caught", 0);
+        int totalLargeStandard = prefs.getInt("total_large_standard_caught", 0);
         int totalZigzag = prefs.getInt("total_zigzag_caught", 0);
         int totalPanzer = prefs.getInt("total_panzer_caught", 0);
         int totalGolden = prefs.getInt("total_golden_caught", 0);
@@ -101,6 +103,9 @@ public class StatsActivity extends AppCompatActivity {
         // Texte füllen
         if (tvMosquitos != null) {
             tvMosquitos.setText(getString(R.string.stat_mosquitos, mosquitos));
+        }
+        if (tvLargeStandard != null) {
+            tvLargeStandard.setText(getString(R.string.stat_large_standard, totalLargeStandard));
         }
         if (tvZigzag != null) {
             tvZigzag.setText(getString(R.string.stat_zigzag, totalZigzag));

@@ -1,3 +1,12 @@
+📌 v1.4.2-b1
+-----------------------------------------
+• 🦟 New Large Standard Mosquito: New standard mosquito variant (3 base points, ~10% spawn chance) featuring a smooth grey-white wave animation (coupled with the "Wave Animation" graphics switch), all-time stats tracking, 11 new milestone achievements, live achievements, and debug spawn.
+• 🌟 New Base Points for Golden Mosquitoes: Golden Mosquito Variant 1 now awards 5 base points, Large Golden Mosquito Variant 2 awards 10 base points.
+• 👑 Boss HP Bar & Swipe Support: Dynamic real-time gliding HP bar above the lower HUD (Red for standard queen, Purple for mutated queen) with smooth animations and removal of old overlapping toasts. Boss queens are now fully swipeable across 360° in all swipe modes (1 damage per sweep, incl. Score Doubler power-up).
+• ⚖️ Boss Combos & Normal Mode Scaling: Intermediate hits on boss queens now grant 0 points and 0 combo progress (full points and exactly 1 combo step are granted upon final defeat). Normal and Normal – Swipe modes start at Level 1 with 50 points and scale with the 1.08f formula per level.
+• 🎛️ Expanded Graphics Settings: New toggle options for the in-game FPS counter and wave animations.
+• 🐛 Gameplay & Audio Bug Fixes: Boss queens now spawn real ants instead of mosquitoes, all ant types are correctly frozen by the Freeze power-up, and robust master audio stream tracking & handler resets upon level-ups reliably prevent lingering power-up sounds (Black Hole, Freeze, Magnet, Chain Lightning, Bomb).
+
 📌 v1.4.1-b1
 -----------------------------------------
 • 🌈 Ultra-Rare Giant Rainbow Mosquito: New legendary milestone mosquito featuring a glowing gold outline, a massive +2,500 bonus points, its own encyclopedia entry, all-time stats tracking, and brand-new exclusive spawn and collection sounds for both rainbow variants.
@@ -6,7 +15,7 @@
 • 🏆 Comprehensive Achievement Expansions & Fixes: 22 new milestone achievement tiers (Level 1 to 1,000) for both traditional Endless Mode and Endless – Swipe Mode, new achievements for Giant Rainbow Mosquitoes, plus fixes for the filter sorting bug and accurate, instant counter displays on filter buttons upon opening the view.
 • 📊 Expanded High Score Structures: Separate, clean swipe high score tables and tabs for standard Swipe Mode (Blitz-Swipe), Normal – Swipe, and Endless – Swipe.
 • 🎨 UI & HUD Optimizations: Compact combo display positioned directly beneath the multiplier and smooth score count-up animations.
-• ⚖️ Balancing & Gameplay Bug Fixes: Drastically reduced ant spawn rate in Normal and Normal – Swipe modes (from 52% down to 30%), noticeably faster and more dynamic mosquito spawn intervals when the board is empty, strict blocking of all spawns during the starting countdown (no more mosquitoes appearing in the center before the round begins), uninterrupted swipe trails (SwipeTrailOverlay) across level-ups, protection against infinite multi-catches in the center of the screen (90ms spawn immunity), preservation of the paused combo timer upon resuming, and strict decoupling of chain lightning gameplay logic from graphics toggles.
+• ⚖️ Balancing & Gameplay Bug Fixes: Refined ant spawn rate in Normal and Normal – Swipe modes, noticeably faster and more dynamic mosquito spawn intervals when the board is empty, strict blocking of all spawns during the starting countdown, uninterrupted swipe trails, protection against infinite multi-catches in the center of the screen, preservation of the paused combo timer upon resuming, and strict decoupling of chain lightning gameplay logic from graphics toggles.
 
 📌 v1.4.0-b1
 -----------------------------------------
@@ -61,20 +70,20 @@
 
 📌 v1.0.10-b1
 -----------------------------------------
-• 📊 Progress Bars & Percentage Display for Achievements: Locked achievements now feature a clean progress bar with a centered percentage text and exact score progress.
-• 🔔 Periodic Background Update Check: Automatic check periodically checks for new GitHub releases in the background and posts system notifications.
+• 📊 Fortschrittsbalken & Prozentanzeige bei Erfolgen: Gesperrte Erfolge zeigen nun einen dezenten Fortschrittsbalken mit zentrierter Prozentanzeige sowie den genauen Punktestand.
+• 🔔 Regelmäßige Hintergrund-Update-Prüfung: Automatischer Check prüft periodisch im Hintergrund auf neue GitHub-Releases und benachrichtigt bei Updates.
 
 📌 v1.0.9-b3
 -----------------------------------------
-• ♾️ Endless Mode Menu Streamlined: The "Start New" button in Endless mode has been removed, ensuring seamless continuation of your persistent save state.
-• 🎵 Normal Mode Music Fix: In higher levels (>5), Normal mode now correctly plays Normal mode music instead of Endless music.
-• 📊 Normal & Blitz Total Score Stats: Added highscore recording for total run scores and new statistics entries for Normal and Blitz total points.
-• 🏆 Achievements Cleanup: Redundant Endless Mode achievements have been removed, ensuring Endless Mode total score achievements are now correctly displayed without UI glitches.
+• ♾️ Endlos-Modus Menü vereinfacht: Der „Neu beginnen“-Button im Endlos-Modus wurde entfernt, sodass man seinen dauerhaften Spielstand nun reibungslos fortsetzt.
+• 🎵 Normal-Modus Musik-Fix: In höheren Leveln (>5) wird im Normal-Modus nun fehlerfrei wieder die Normal-Modus-Musik statt der Endlos-Musik gespielt.
+• 📊 Normal- & Blitz-Modus Gesamtpunkte: Highscore-Einträge und neue Statistiken für Normal- und Blitz-Modus-Gesamtpunkte hinzugefügt.
+• 🏆 Erfolge-Bereinigung: Überflüssige Endlos-Modus-Erfolge wurden entfernt, sodass die Endlos-Modus Gesamtpunkterfolge nun fehlerfrei und ohne Anzeigefehler dargestellt werden.
 
 📌 v1.0.9-b2
 -----------------------------------------
 • 🔔 Android System Notifications for Updates: New updates are now subtly posted as system notifications in the status bar during automatic background checks.
-• 🎮 Game Over Menu Navigation Fix: The "Back to Main Menu" button on the Game Over screen now works reliably again.
+• 🎮 Game Over Menu Navigation Fix: Der „Zurück zum Hauptmenü“-Button im Game-Over-Screen funktioniert nun wieder zuverlässig.
 
 📌 v1.0.9-b1
 -----------------------------------------
@@ -88,9 +97,9 @@
 
 📌 v1.0.7-b2
 -----------------------------------------
-• ♾️ Endless Mode Direct Start & Protection: Endless mode now launches directly into gameplay without an intermediate menu, and its save state is permanently protected upon Game Over (progress is not wiped).
-• ⚠️ Normal Mode Overwrite Confirmation: Starting a new game in Normal mode now requires confirmation, ensuring accidental cancellations leave the existing save game intact.
-• 🐜 Combo Reset on Ant Tap: Tapping an ant now also immediately resets the current combo counter to 0 (1x).
+• ♾️ Endless Mode Direct Start & Protection: The Endlos-Modus startet nun ohne Zwischenmenü direkt in die Runde und sein Spielstand bleibt bei einem Game Over dauerhaft geschützt (kein Löschen des Fortschritts).
+• ⚠️ Normal-Modus Sicherheitsabfrage: Das Starten eines neuen Spiels im Normal-Modus erfordert nun eine Bestätigung, wodurch versehentliches Abbrechen den alten Spielstand intakt lässt.
+• 🐜 Combo-Reset bei Ameisen: Das Antippen einer Ameise setzt nun zusätzlich den Combo-Zähler sofort auf 0 (1x) zurück.
 
 📌 v1.0.7-b1
 -----------------------------------------
@@ -102,7 +111,7 @@
 
 📌 v1.0.5-b1
 -----------------------------------------
-• 🚀 GitHub In-App Update System: Automatic update check on app launch and new manual update button in the main menu for direct downloading and installing of new APK releases.
+• 🚀 GitHub In-App-Update-System: Automatic update check on app launch and new manual update button in the main menu for direct downloading and installing of new APK releases.
 • 🌐 Complete Debug Localization: Reliable detection of the selected app language (including Android 13+) for all developer debug menu toasts and actions.
 
 📌 v1.0.4-b1
@@ -163,7 +172,7 @@
 
 📌 v1.0-prerelease-build21
 -----------------------------------------
-• 📖 Insekten-Lexikon: Neuer Hauptmenü-Menüpunkt mit detaillierten Erklärungen zu allen Mückenarten, Bossen, Ameisen, Power-Ups und Debuffs.
+• 📖 Insekten-Lexikon: Neuer Hauptmenü-Menüpunkt mit detaillerten Erklärungen zu allen Mückenarten, Bossen, Ameisen, Power-Ups und Debuffs.
 • 🎓 Tutorial & Spielanleitung: Neuer Menüpunkt zur Erklärung aller Spielmodi (Normal, Blitz, Endlos) und Kernmechaniken (Combos, Ameisen-Strafen, Levelaufstieg).
 • 🛠️ Game-Over HUD-Fix: Der Mini-Musikplayer ragt beim Game-Over-Bildschirm nicht mehr störend in den Vordergrund.
 

@@ -34,18 +34,18 @@ public class PowerUpSpawnManager {
         this.timerTicks = 0f;
         switch (mode) {
             case BLITZ:
-                this.spawnIntervalTicks = 200f; // ~3,3 Sekunden
-                this.maxPowerUpsOnField = 4;
+                this.spawnIntervalTicks = GameProbabilities.POWERUP_SPAWN_INTERVAL_BLITZ;
+                this.maxPowerUpsOnField = GameProbabilities.POWERUP_MAX_FIELD_BLITZ;
                 break;
             case SANDBOX:
-                this.spawnIntervalTicks = 150f;
-                this.maxPowerUpsOnField = 10;
+                this.spawnIntervalTicks = GameProbabilities.POWERUP_SPAWN_INTERVAL_SANDBOX;
+                this.maxPowerUpsOnField = GameProbabilities.POWERUP_MAX_FIELD_SANDBOX;
                 break;
             case NORMAL:
             case ENDLESS:
             default:
-                this.spawnIntervalTicks = 500f; // ~8,3 Sekunden
-                this.maxPowerUpsOnField = 2;
+                this.spawnIntervalTicks = GameProbabilities.POWERUP_SPAWN_INTERVAL_NORMAL;
+                this.maxPowerUpsOnField = GameProbabilities.POWERUP_MAX_FIELD_NORMAL;
                 break;
         }
     }

@@ -104,6 +104,7 @@ public class AchievementsActivity extends AppCompatActivity {
             // Statistiken auslesen
             SharedPreferences stats = getSharedPreferences("StatsPrefs", MODE_PRIVATE);
             int totalMosquitos = stats.getInt("total_mosquitos_caught", 0);
+            int totalLargeStandard = stats.getInt("total_large_standard_caught", 0);
             int totalZigZag = stats.getInt("total_zigzag_caught", 0);
             int totalPanzer = stats.getInt("total_panzer_caught", 0);
             int totalRainbow = stats.getInt("total_rainbow_caught", 0);
@@ -155,7 +156,20 @@ public class AchievementsActivity extends AppCompatActivity {
             addAchievementView(container, isEn ? "Mosquito God I ⚡" : "Mücken-Gott I ⚡", isEn ? "Catch 50,000 mosquitoes in total" : "Fange insgesamt 50.000 Mücken", totalMosquitos, 50000);
             addAchievementView(container, isEn ? "Mosquito God II ⚡" : "Mücken-Gott II ⚡", isEn ? "Catch 100,000 mosquitoes in total" : "Fange insgesamt 100.000 Mücken", totalMosquitos, 100000);
 
-            //Zickzack-Mücken-Erfolge
+            // Größe-Standardmücken-Erfolge
+            addAchievementView(container, isEn ? "Large Standard Hunter I 🦟" : "Große-Standard-Jäger I 🦟", isEn ? "Catch 1 large standard mosquito" : "Fange 1 große Standardmücke", totalLargeStandard, 1);
+            addAchievementView(container, isEn ? "Large Standard Hunter II 🦟" : "Große-Standard-Jäger II 🦟", isEn ? "Catch 5 large standard mosquitoes" : "Fange 5 große Standardmücken", totalLargeStandard, 5);
+            addAchievementView(container, isEn ? "Large Standard Hunter III 🦟" : "Große-Standard-Jäger III 🦟", isEn ? "Catch 10 large standard mosquitoes" : "Fange 10 große Standardmücken", totalLargeStandard, 10);
+            addAchievementView(container, isEn ? "Large Standard Collector I 🦟" : "Große-Standard-Sammler I 🦟", isEn ? "Catch 50 large standard mosquitoes" : "Fange 50 große Standardmücken", totalLargeStandard, 50);
+            addAchievementView(container, isEn ? "Large Standard Collector II 🦟" : "Große-Standard-Sammler II 🦟", isEn ? "Catch 100 large standard mosquitoes" : "Fange 100 große Standardmücken", totalLargeStandard, 100);
+            addAchievementView(container, isEn ? "Large Standard Master I 🦟" : "Große-Standard-Meister I 🦟", isEn ? "Catch 500 large standard mosquitoes" : "Fange 500 große Standardmücken", totalLargeStandard, 500);
+            addAchievementView(container, isEn ? "Large Standard Master II 🦟" : "Große-Standard-Meister II 🦟", isEn ? "Catch 1,000 large standard mosquitoes" : "Fange 1.000 große Standardmücken", totalLargeStandard, 1000);
+            addAchievementView(container, isEn ? "Large Standard Conqueror 🦟" : "Große-Standard-Bezwinger 🦟", isEn ? "Catch 5,000 large standard mosquitoes" : "Fange 5.000 große Standardmücken", totalLargeStandard, 5000);
+            addAchievementView(container, isEn ? "Large Standard Titan 🦟" : "Große-Standard-Titan 🦟", isEn ? "Catch 10,000 large standard mosquitoes" : "Fange 10.000 große Standardmücken", totalLargeStandard, 10000);
+            addAchievementView(container, isEn ? "Large Standard God I 🦟" : "Große-Standard-Gott I 🦟", isEn ? "Catch 50,000 large standard mosquitoes" : "Fange 50.000 große Standardmücken", totalLargeStandard, 50000);
+            addAchievementView(container, isEn ? "Large Standard God II 🦟" : "Große-Standard-Gott II 🦟", isEn ? "Catch 100,000 large standard mosquitoes" : "Fange 100.000 große Standardmücken", totalLargeStandard, 100000);
+
+            // Zickzack-Mücken-Erfolge
             addAchievementView(container, isEn ? "Zigzag Terror I ⚡" : "Zickzack-Schreck I ⚡", isEn ? "Catch 1 zigzag mosquito" : "Fange eine Zickzack-Mücke", totalZigZag, 1);
             addAchievementView(container, isEn ? "Zigzag Terror II ⚡" : "Zickzack-Schreck II ⚡", isEn ? "Catch 5 zigzag mosquitoes" : "Fange 5 Zickzack-Mücken", totalZigZag, 5);
             addAchievementView(container, isEn ? "Zigzag Terror III ⚡" : "Zickzack-Schreck III ⚡", isEn ? "Catch 10 zigzag mosquitoes" : "Fange 10 Zickzack-Mücken", totalZigZag, 10);

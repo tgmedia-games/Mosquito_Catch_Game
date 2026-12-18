@@ -110,9 +110,10 @@ public class NormalModeStrategy implements GameModeStrategy {
 
     @Override
     public void proceedToNextLevel(GameActivity activity) {
+        activity.stopAllSpecialSoundsAndHandlers();
         activity.setCurrentLevelNum(activity.getCurrentLevelNum() + 1);
 
-        int newTarget = (int) Math.round(10.0 * Math.pow(1.08, activity.getCurrentLevelNum()));
+        int newTarget = (int) Math.round(GameProbabilities.NORMAL_MODE_BASE_TARGET * Math.pow(GameProbabilities.NORMAL_MODE_TARGET_GROWTH, activity.getCurrentLevelNum() - 1));
         activity.setTargetScore(newTarget);
         activity.setCurrentScore(0);
         activity.updateScoreDisplay();

@@ -73,6 +73,9 @@ public class GameActivity extends AppCompatActivity {
     private ProgressBar progressLevel, progressTime;
     private TextView tvProgressPercentage;
     private TextView tvTimeDisplay;
+    private LinearLayout containerBossHp;
+    private TextView tvBossHpTitle;
+    private ProgressBar progressBossHp;
     private Button btnRestart;
     private ConstraintLayout layoutPause;
     private View overlayDarkness;
@@ -196,14 +199,27 @@ public class GameActivity extends AppCompatActivity {
     private boolean isCountdownActive = false;
     private FrameLayout activeCountdownOverlay = null;
     private int soundGo;
+
     private int lastDebugSoundStreamId = 0; // Tracking für Debug-Soundtests (verhindert Überlappung)
     private int goldenMueckeStreamId = 0;
+    private int rainbowMueckeStreamId = 0;
+    private int blackHoleStreamId = 0;
+    private int chainLightningStreamId = 0;
+    private int magnetStreamId = 0;
+    private int freezeStreamId = 0;
+    private int bombStreamId = 0;
+    private final java.util.Set<Integer> activeRainbowStreamIds = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private final java.util.Set<Integer> allActiveEffectStreamIds = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private final Handler chainLightningHandler = new Handler(Looper.getMainLooper());
+    private final Handler powerUpHandler = new Handler(Looper.getMainLooper());
+
     private boolean isPaused = false;
     private int currentScore = 0;
     private int displayedScore = 0; // für die flüssige Punktzahl-Animation
     private int displayedTotalScore = 0; // für die flüssige Gesamtpunktzahl-Animation
     private ValueAnimator scoreAnimator = null;
     private ValueAnimator totalScoreAnimator = null;
+    private ValueAnimator bossHpAnimator = null; // Referenz für sauberes Abbrechen
     private TextView tvAntsCounter;
     private int currentLevelAntHits = 0;
     private int scoreMultiplier = 1; // Standardmäßig bei 1 (globaler Standardfaktor für Mücken)
@@ -223,7 +239,7 @@ public class GameActivity extends AppCompatActivity {
     private ValueAnimator multiplierEnergyAnimator = null;
 
     private int currentLevelNum = 1;
-    private int targetScore = 10;
+    private int targetScore = GameProbabilities.NORMAL_MODE_BASE_TARGET;
     private int totalRunScore = 0; // gesammelte Gesamtpunktzahl
     private TextView tvTotalScore;
     private int maxMosquitos = 3;
@@ -280,8 +296,8 @@ public class GameActivity extends AppCompatActivity {
     private long lastFpsTime = System.currentTimeMillis();
     private boolean isDebugForceCrit = false; // Test-Schalter für 100% kritische Treffer
 
-    public boolean checkIsCrit() {
-        return isDebugForceCrit || (random != null && random.nextFloat() < 0.10f);
+    private boolean checkIsCrit() {
+        return isDebugForceCrit || (random != null && random.nextFloat() < GameProbabilities.CRIT_HIT_CHANCE);
     }
 
     private HyperVignetteBorderView hyperBorderView = null;
@@ -314,6 +330,7 @@ public class GameActivity extends AppCompatActivity {
         boolean isZigZag = false; // Flag für Zickzack-Mücke
         boolean isPanzer = false; // Flag für Panzer-Mücke
         int hp = 1; // Trefferpunkte (10 für den Boss bei Level 5)
+        int maxHp = 10;
         float ageTicks = 0f; // Zähler für Alter der Mücke
         int maxLifeTicks = 300; // Maximale Alterzeit in Ticks (30 Sekunden)
         float zigzagTimer = 0f; // Zähler für Haken-Schlagen
@@ -323,8 +340,10 @@ public class GameActivity extends AppCompatActivity {
         float angleOffset = 0f;
         boolean isRainbow = false;
         boolean isSuperRainbow = false; // Flag für Groß-Regenbogen-Mücke
+        boolean isLargeStandard = false; // Flag für größere Standardmücke (3 Punkte)
         boolean isCaught = false;
         long spawnTimeMs = System.currentTimeMillis();
+        int soundStreamId = 0;
         ValueAnimator colorAnimator = null;
     }
 
@@ -441,6 +460,9 @@ public class GameActivity extends AppCompatActivity {
         btnRestart = findViewById(R.id.btn_restart);
         layoutPause = findViewById(R.id.layout_pause);
         tvDebugCoordsHud = findViewById(R.id.tv_debug_coords_hud);
+        containerBossHp = findViewById(R.id.container_boss_hp);
+        tvBossHpTitle = findViewById(R.id.tv_boss_hp_title);
+        progressBossHp = findViewById(R.id.progress_boss_hp);
         Button btnPause = findViewById(R.id.btn_pause);
         Button btnResume = findViewById(R.id.btn_resume);
         Button btnPauseRestart = findViewById(R.id.btn_pause_restart);
@@ -984,7 +1006,7 @@ public class GameActivity extends AppCompatActivity {
             default:
                 baseSpeed = 6.5f; // Ausgewogene Geschwindigkeit
                 timeLimitInMs = 60000;
-                targetScore = 10;
+                targetScore = GameProbabilities.NORMAL_MODE_BASE_TARGET;
                 maxMosquitos = 3;
                 break;
         }
@@ -1048,7 +1070,82 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    private void trackStream(int streamId) {
+        if (streamId > 0) {
+            synchronized (allActiveEffectStreamIds) {
+                allActiveEffectStreamIds.add(streamId);
+                if (allActiveEffectStreamIds.size() > 60) {
+                    java.util.Iterator<Integer> it = allActiveEffectStreamIds.iterator();
+                    if (it.hasNext()) {
+                        it.next();
+                        it.remove();
+                    }
+                }
+            }
+        }
+    }
+
+    public void stopAllSpecialSoundsAndHandlers() {
+        if (chainLightningHandler != null) {
+            chainLightningHandler.removeCallbacksAndMessages(null);
+        }
+        if (powerUpHandler != null) {
+            powerUpHandler.removeCallbacksAndMessages(null);
+        }
+
+        scoreMultiplier = 1;
+        if (overlayDarkness != null) {
+            overlayDarkness.setVisibility(View.GONE);
+        }
+
+        if (soundPool != null) {
+            if (goldenMueckeStreamId != 0) {
+                soundPool.stop(goldenMueckeStreamId);
+                goldenMueckeStreamId = 0;
+            }
+            if (blackHoleStreamId != 0) {
+                soundPool.stop(blackHoleStreamId);
+                blackHoleStreamId = 0;
+            }
+            if (chainLightningStreamId != 0) {
+                soundPool.stop(chainLightningStreamId);
+                chainLightningStreamId = 0;
+            }
+            if (magnetStreamId != 0) {
+                soundPool.stop(magnetStreamId);
+                magnetStreamId = 0;
+            }
+            if (freezeStreamId != 0) {
+                soundPool.stop(freezeStreamId);
+                freezeStreamId = 0;
+            }
+            if (bombStreamId != 0) {
+                soundPool.stop(bombStreamId);
+                bombStreamId = 0;
+            }
+            synchronized (activeRainbowStreamIds) {
+                for (int streamId : activeRainbowStreamIds) {
+                    soundPool.stop(streamId);
+                }
+                activeRainbowStreamIds.clear();
+            }
+            synchronized (allActiveEffectStreamIds) {
+                for (int streamId : allActiveEffectStreamIds) {
+                    soundPool.stop(streamId);
+                }
+                allActiveEffectStreamIds.clear();
+            }
+        }
+
+        isMagnetActive = false;
+        magnetDurationTicks = 0f;
+
+        stopFreezeEffect();
+        stopBlackHoleEffect();
+    }
+
     public void setupLevel() {
+        stopAllSpecialSoundsAndHandlers();
         if (borderHandler != null) {
             borderHandler.removeCallbacksAndMessages(null);
         }
@@ -1091,6 +1188,9 @@ public class GameActivity extends AppCompatActivity {
 
         if (tvLevel != null) {
             tvLevel.setText(getString(R.string.hud_level, currentLevelNum));
+        }
+        if (containerBossHp != null) {
+            containerBossHp.setVisibility(View.GONE);
         }
         if (tvTarget != null) {
             tvTarget.setText(getString(R.string.hud_target, targetScore));
@@ -1387,7 +1487,11 @@ public class GameActivity extends AppCompatActivity {
             fpsCounter = 0;
             lastFpsTime = now;
             if (tvFps != null) {
-                tvFps.setText("FPS: " + currentFps);
+                boolean showFps = getSharedPreferences("SettingsPrefs", MODE_PRIVATE).getBoolean("gfx_show_fps", true);
+                tvFps.setVisibility(showFps ? View.VISIBLE : View.GONE);
+                if (showFps) {
+                    tvFps.setText("FPS: " + currentFps);
+                }
             }
         }
 
@@ -1419,21 +1523,19 @@ public class GameActivity extends AppCompatActivity {
 
         List<MueckeData> toDespawn = new ArrayList<>();
         for (MueckeData muecke : activeMosquitos) {
-            // Wenn der Freeze-Effekt aktiv ist, altern/despawnen eingefrorene Mücken nicht von selbst
-            if (isFreezeActive && !muecke.isAnt && !muecke.isGiantAnt) {
+            // Freeze stoppt das Altern/Despawnen aller Insekten (Mücken & Ameisen)
+            if (isFreezeActive) {
                 continue;
             }
 
-            // Im Drag-Modus verfallen die Ticks nicht = Insekten bleiben dauerhaft auf dem Feld
             if (!isManualDragDebugEnabled && muecke.maxLifeTicks > 0) {
                 muecke.ageTicks += deltaFactor;
                 if (muecke.ageTicks >= muecke.maxLifeTicks) {
-                    toDespawn.add(muecke); // Für Despawn vormerken
+                    toDespawn.add(muecke);
                     continue;
                 }
             }
 
-            // Im gameLoop für den Boss
             if (muecke.isBoss && muecke.view != null) {
                 float pulse = 1.0f + 0.15f * (float) Math.sin(System.currentTimeMillis() / 200.0);
                 muecke.view.setScaleX(pulse);
@@ -1441,15 +1543,13 @@ public class GameActivity extends AppCompatActivity {
             }
         }
 
-        // bestehende Bewegungsschleife für Mücken
         for (MueckeData muecke : activeMosquitos) {
-            // Wenn das Schwarze Loch aktiv ist, überspringe normale Bewegung für alle Nicht-Ameisen
             if (isBlackHoleActive && !muecke.isAnt && !muecke.isGiantAnt) {
                 continue;
             }
 
-            // Wenn der Freeze-Effekt aktiv ist, stehen alle Mücken außer Ameisen komplett still (0 Bewegung)
-            if (isFreezeActive && !muecke.isAnt && !muecke.isGiantAnt) {
+            // Freeze stoppt die Bewegung absolut aller Insekten (Mücken & Ameisen)
+            if (isFreezeActive) {
                 continue;
             }
 
@@ -1574,12 +1674,12 @@ public class GameActivity extends AppCompatActivity {
         if (!isDebugSandbox && !(isBlitzMode && isBlitzCountdownRunning)) {
             spawnTimerTicks += deltaFactor;
 
-            // Flottere Spawn-Intervalle im Normal-Modus (100 Ticks / ~1,66s statt 180 Ticks / 3,0s)
-            int baseTicks = isBlitzMode ? 45 : (isEndlessMode ? 160 : (isSwipeMode ? 90 : 100));
+            // Flottere Spawn-Intervalle im Normal-Modus
+            int baseTicks = isBlitzMode ? GameProbabilities.SPAWN_BASE_TICKS_BLITZ : (isEndlessMode ? GameProbabilities.SPAWN_BASE_TICKS_ENDLESS : (isSwipeMode ? GameProbabilities.SPAWN_BASE_TICKS_SWIPE : GameProbabilities.SPAWN_BASE_TICKS_NORMAL));
 
             // Dynamische Beschleunigung: Wenn das Spielfeld leerer ist (< 50% Belegung), Spawn-Intervall halbieren
             if (activeMosquitos.size() < (maxMosquitos / 2)) {
-                baseTicks = Math.max(25, baseTicks / 2);
+                baseTicks = Math.max(GameProbabilities.SPAWN_ACCELERATION_MIN_TICKS, baseTicks / 2);
             }
 
             int spawnThreshold = Math.max(15, (int) (baseTicks / blitzSpawnRateMultiplier));
@@ -1613,6 +1713,10 @@ public class GameActivity extends AppCompatActivity {
             if (magnetDurationTicks <= 0) {
                 // Freigabe nach Ablauf der 5 Sekunden
                 isMagnetActive = false;
+                if (magnetStreamId != 0 && soundPool != null) {
+                    soundPool.stop(magnetStreamId);
+                    magnetStreamId = 0;
+                }
             } else {
                 for (MueckeData m : activeMosquitos) {
                     if (m != null && m.view != null && !m.isAnt && !m.isGiantAnt) {
@@ -1913,13 +2017,14 @@ public class GameActivity extends AppCompatActivity {
         // Bilder zuweisen mit try-catch-Schutz
         float chance = random.nextFloat();
         if (isEndlessMode) {
-            if ((chance >= 0.165f && chance < 0.195f) || (chance >= 0.265f && chance < 0.565f)) {
-                chance = 0.70f; // Im Endlos-Modus Ameisen auf normale Mücke umleiten
+            if ((chance >= GameProbabilities.SPAWN_THRESHOLD_ZIGZAG && chance < (GameProbabilities.SPAWN_THRESHOLD_ZIGZAG + 0.030f)) 
+                    || (chance >= (GameProbabilities.SPAWN_THRESHOLD_ZIGZAG + 0.100f) && chance < (GameProbabilities.SPAWN_THRESHOLD_ANT + 0.080f))) {
+                chance = GameProbabilities.ENDLESS_ANT_REROUTE_VALUE; // Im Endlos-Modus Ameisen auf normale Mücke umleiten
             }
         }
 
         try {
-            if (chance < 0.002f && multiplierManager != null && multiplierManager.getTier() >= 10) {
+            if (chance < GameProbabilities.SUPER_RAINBOW_SPAWN_CHANCE && multiplierManager != null && multiplierManager.getTier() >= 10) {
                 // 0,2% Chance für die seltene Groß-Regenbogen-Mücke (strikt erst ab erreichtem x10-Multiplikator)
                 data.isSuperRainbow = true;
                 data.isRainbow = true;
@@ -1944,7 +2049,13 @@ public class GameActivity extends AppCompatActivity {
                 insektView.setBackground(superGlow);
                 insektView.setPadding(10, 10, 10, 10);
                 Background3DHelper.applyGlowPulseAnimation(insektView);
-                playSound(soundSuperRainbowSpawn);
+                if (soundPool != null && soundVolume > 0f) {
+                    int streamId = soundPool.play(soundSuperRainbowSpawn, soundVolume, soundVolume, 1, 0, 1.0f);
+                    if (streamId > 0) {
+                        data.soundStreamId = streamId;
+                        activeRainbowStreamIds.add(streamId);
+                    }
+                }
 
                 // Regenbogen-Farblauf des Sprites
                 float[] hsv = new float[]{0f, 1f, 1f};
@@ -1960,14 +2071,14 @@ public class GameActivity extends AppCompatActivity {
                 colorAnim.start();
                 data.colorAnimator = colorAnim;
 
-            } else if (chance < 0.002f) {
+            } else if (chance < GameProbabilities.SUPER_RAINBOW_SPAWN_CHANCE) {
                 // Falls Zufall < 0.002f, aber x10 noch nicht erreicht -> als normale Mücke spawnen
                 data.goldenVariant = 0;
                 data.isAnt = false;
                 data.isGiantAnt = false;
                 insektView.setImageResource(R.drawable.muecke);
 
-            } else if (chance < 0.007f) {
+            } else if (chance < GameProbabilities.SPAWN_THRESHOLD_GOLDEN_LARGE) {
                 // 0,5% Chance (0,002 bis 0,007) für die große goldene Mücke (Variante 2)
                 data.goldenVariant = 2;
                 data.isAnt = false;
@@ -1993,7 +2104,7 @@ public class GameActivity extends AppCompatActivity {
                 params.height = 140;
                 insektView.setLayoutParams(params);
 
-            } else if (chance < 0.017f) {
+            } else if (chance < GameProbabilities.SPAWN_THRESHOLD_GOLDEN_NORMAL) {
                 // 1,0% Chance (0,007 bis 0,017) für die goldene Mücke (Variante 1)
                 data.goldenVariant = 1;
                 data.isAnt = false;
@@ -2020,7 +2131,7 @@ public class GameActivity extends AppCompatActivity {
                 params.height = 100;
                 insektView.setLayoutParams(params);
 
-            } else if (chance < 0.165f) {
+            } else if (chance < GameProbabilities.SPAWN_THRESHOLD_ZIGZAG) {
                 // 15% Chance für Zickzack-Mücke
                 data.isZigZag = true;
                 data.rotationSpeed = 8.0f; // Drehung um 8 Grad pro Frame im gameLoop
@@ -2038,7 +2149,7 @@ public class GameActivity extends AppCompatActivity {
                 insektView.setBackground(grayBorder);
                 insektView.setPadding(6, 6, 6, 6); // Innenabstand
 
-            } else if (!isEndlessMode && chance < 0.185f) {
+            } else if (!isEndlessMode && chance < GameProbabilities.SPAWN_THRESHOLD_GIANT_ANT) {
                 // FEINJUSTIERUNG: 2% Chance für Großameise (von 0.165 bis 0.185)
                 if (isBlitzMode && getActiveAntsCount() >= 3) {
                     // Ameisen-Limit (3) voll = Auf normale Mücke umleiten (falls Mücken < 5)
@@ -2064,7 +2175,7 @@ public class GameActivity extends AppCompatActivity {
                     Background3DHelper.applyGlowPulseAnimation(insektView);
                 }
 
-            } else if (!isEndlessMode && chance < 0.485f) {
+            } else if (!isEndlessMode && chance < GameProbabilities.SPAWN_THRESHOLD_ANT) {
                 // FEINJUSTIERUNG: Genau 30% Chance für normale Ameise (von 0.185 bis 0.485)
                 if (isBlitzMode && getActiveAntsCount() >= 3) {
                     // Ameisen-Limit (3) voll = Auf normale Mücke umleiten (falls Mücken < 5)
@@ -2085,7 +2196,6 @@ public class GameActivity extends AppCompatActivity {
             } else {
                 // Restliche Chance für normale Mücke
                 if (isBlitzMode && getActiveFlyingMosquitosCount() >= 5) {
-                    // Mücken-Limit (5) voll = Auf Ameise umleiten (falls Ameisen < 3)
                     if (getActiveAntsCount() < 3) {
                         data.goldenVariant = 0;
                         data.isAnt = true;
@@ -2095,13 +2205,42 @@ public class GameActivity extends AppCompatActivity {
                         params.height = 120;
                         insektView.setLayoutParams(params);
                     } else {
-                        return; // Beide Limits erreicht
+                        return;
                     }
                 } else {
                     data.goldenVariant = 0;
                     data.isAnt = false;
                     data.isGiantAnt = false;
+
+                    // ~10% Chance für eine größere Standardmücke (3 Basispunkte)
+                    if (random.nextFloat() < GameProbabilities.LARGE_STANDARD_MOSQUITO_CHANCE) {
+                        data.isLargeStandard = true;
+                        params.width = 140; // 140x140 dp
+                        params.height = 140;
+                    } else {
+                        data.isLargeStandard = false;
+                        params.width = 100;
+                        params.height = 100;
+                    }
                     insektView.setImageResource(R.drawable.muecke);
+                    insektView.setLayoutParams(params);
+                    insektView.setColorFilter(null); // Normale Mückenfarbe
+
+                    // Dynamischer Grau-Weiß-Welleneffekt (Exakt wie Regenbogenmücke mit SRC_IN und 1500ms, ohne Grafik-Switch-Sperre)
+                    if (data.isLargeStandard) {
+                        ValueAnimator greyWhiteAnim = ValueAnimator.ofArgb(Color.parseColor("#616161"), Color.WHITE, Color.parseColor("#616161"));
+                        greyWhiteAnim.setDuration(1500);
+                        greyWhiteAnim.setRepeatCount(ValueAnimator.INFINITE);
+                        greyWhiteAnim.setInterpolator(new LinearInterpolator());
+                        greyWhiteAnim.addUpdateListener(animation -> {
+                            int col = (int) animation.getAnimatedValue();
+                            insektView.setColorFilter(new PorterDuffColorFilter(col, PorterDuff.Mode.SRC_IN));
+                        });
+                        greyWhiteAnim.start();
+                        data.colorAnimator = greyWhiteAnim;
+
+                        Background3DHelper.applyGlowPulseAnimation(insektView);
+                    }
                 }
             }
         } catch (Exception e) { // Schutz gegen fehlende Ressourcen
@@ -2454,7 +2593,7 @@ public class GameActivity extends AppCompatActivity {
             showToast("❄️ Mücken um 30% verlangsamt!", "❄️ Mosquitoes slowed down by 30%!");
 
             // Nach 5 Sekunden die normale Geschwindigkeit wiederherstellen
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            powerUpHandler.postDelayed(() -> {
                 for (MueckeData muecke : activeMosquitos) {
                     muecke.vx /= 0.7f;
                     muecke.vy /= 0.7f;
@@ -2482,7 +2621,7 @@ public class GameActivity extends AppCompatActivity {
             showToast("⭐ 2x Punkte für 10 Sekunden!", "⭐ 2x points for 10 seconds!");
 
             // Nach 10 Sekunden wieder auf 1 zurücksetzen
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            powerUpHandler.postDelayed(() -> {
                 scoreMultiplier = 1;
                 showToast("Punkte-Doppler abgelaufen", "Score doubler expired");
             }, 10000);
@@ -2501,7 +2640,7 @@ public class GameActivity extends AppCompatActivity {
             showToast("⚡ SCHOCK! Alle Mücken sind doppelt so schnell!", "⚡ SHOCK! All mosquitoes are twice as fast!");
 
             // Nach 5 Sekunden Mücken-Geschwindigkeit wieder halbieren
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            powerUpHandler.postDelayed(() -> {
                 for (MueckeData muecke : activeMosquitos) {
                     muecke.vx /= 2.0f; // Geschwindigkeit halbieren
                     muecke.vy /= 2.0f;
@@ -2517,7 +2656,7 @@ public class GameActivity extends AppCompatActivity {
             showToast("❌ PECH! 5 Sekunden lang keine Punkte!", "❌ NO SCORE! No points for 5 seconds!");
 
             // Nach 5 Sekunden wieder auf Normalwert 1 zurücksetzen
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            powerUpHandler.postDelayed(() -> {
                 scoreMultiplier = 1;
                 showToast("Punkte-Sperre vorbei", "No-score debuff ended");
             }, 5000);
@@ -2532,7 +2671,7 @@ public class GameActivity extends AppCompatActivity {
             showToast("🌑 LICHT AUS! Es ist stockfinster!", "🌑 LIGHTS OUT! It is pitch black!");
 
             // Nach 3 Sekunden Licht wieder einschalten
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            powerUpHandler.postDelayed(() -> {
                 if (overlayDarkness != null) {
                     overlayDarkness.setVisibility(View.GONE);
                 }
@@ -2566,7 +2705,10 @@ public class GameActivity extends AppCompatActivity {
                     "⚡ Blitz Limit! Mosquito limit on field increased to " + limit + "!");
         } else if (type == 11) { // Typ 11: Magnet-Power-Up
             incrementStat("total_powerup_magnet");
-            playSound(soundMagnetActivate);
+            if (soundPool != null && soundVolume > 0f) {
+                if (magnetStreamId != 0) soundPool.stop(magnetStreamId);
+                magnetStreamId = soundPool.play(soundMagnetActivate, soundVolume, soundVolume, 1, 0, 1.0f);
+            }
             triggerImpactEffect();
 
             isMagnetActive = true;
@@ -2578,7 +2720,10 @@ public class GameActivity extends AppCompatActivity {
 
         } else if (type == 12) { // Typ 12: Bomben-Power-Up
             incrementStat("total_powerup_bomb");
-            playSound(soundBombActivate);
+            if (soundPool != null && soundVolume > 0f) {
+                if (bombStreamId != 0) soundPool.stop(bombStreamId);
+                bombStreamId = soundPool.play(soundBombActivate, soundVolume, soundVolume, 1, 0, 1.0f);
+            }
             triggerCircularCameraShake(); // Runder 360°-Camera Shake
 
             // Allen Mücken & Bossen auf dem Feld 10 Schaden zufügen (Ameisen bleiben verschont)
@@ -2607,7 +2752,10 @@ public class GameActivity extends AppCompatActivity {
 
         } else if (type == 13) { // Typ 13: Schwarzes-Loch-Power-Up
             incrementStat("total_powerup_black_hole");
-            playSound(soundBlackHoleActivate);
+            if (soundPool != null && soundVolume > 0f) {
+                if (blackHoleStreamId != 0) soundPool.stop(blackHoleStreamId);
+                blackHoleStreamId = soundPool.play(soundBlackHoleActivate, soundVolume, soundVolume, 1, 0, 1.0f);
+            }
             triggerImpactEffect();
 
             isBlackHoleActive = true;
@@ -2619,7 +2767,10 @@ public class GameActivity extends AppCompatActivity {
 
         } else if (type == 14) { // Typ 14: Kettenblitz-Power-Up
             incrementStat("total_powerup_chain_lightning");
-            playSound(soundChainLightningActivate);
+            if (soundPool != null && soundVolume > 0f) {
+                if (chainLightningStreamId != 0) soundPool.stop(chainLightningStreamId);
+                chainLightningStreamId = soundPool.play(soundChainLightningActivate, soundVolume, soundVolume, 1, 0, 1.0f);
+            }
             triggerImpactEffect();
 
             isChainLightningActive = true;
@@ -2629,7 +2780,10 @@ public class GameActivity extends AppCompatActivity {
 
         } else if (type == 15) { // Typ 15: Mückeneinfrierer Power-Up
             incrementStat("total_powerup_freeze");
-            playSound(soundFreezeActivate);
+            if (soundPool != null && soundVolume > 0f) {
+                if (freezeStreamId != 0) soundPool.stop(freezeStreamId);
+                freezeStreamId = soundPool.play(soundFreezeActivate, soundVolume, soundVolume, 1, 0, 1.0f);
+            }
             triggerImpactEffect();
 
             isFreezeActive = true;
@@ -2677,14 +2831,12 @@ public class GameActivity extends AppCompatActivity {
             return;
 
         ImageView insektView = new ImageView(this);
-        //Etwas kleinere "Baby-Mücken" (80x80 statt 100x100)
-        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(80, 80);
+        ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(100, 100);
         insektView.setLayoutParams(params);
-        insektView.setImageResource(R.drawable.muecke);
+        insektView.setImageResource(R.drawable.ant); // Korrektes Ameisen-Sprite
 
-        // Entstehen exakt an der aktuellen Position der Königin (Mitte der Königin)
-        float startX = boss.x + 70f;
-        float startY = boss.y + 70f;
+        float startX = boss.x + 60f;
+        float startY = boss.y + 60f;
 
         insektView.setX(startX);
         insektView.setY(startY);
@@ -2693,8 +2845,10 @@ public class GameActivity extends AppCompatActivity {
         data.view = insektView;
         data.x = startX;
         data.y = startY;
+        data.isAnt = true; // Als echte Ameise markiert
+        data.isGiantAnt = false;
+        data.angleOffset = 270f; // Korrekte Ameisen-Ausrichtung
 
-        // Fliegen von der Königin weg in eine zufällige Richtung
         float angle = random.nextFloat() * 2 * (float) Math.PI;
         data.vx = (float) Math.cos(angle) * (baseSpeed * 1.2f);
         data.vy = (float) Math.sin(angle) * (baseSpeed * 1.2f);
@@ -2703,8 +2857,8 @@ public class GameActivity extends AppCompatActivity {
             if (isGameOver) {
                 return;
             }
-            float w = insektView.getWidth() > 0 ? insektView.getWidth() : 80f;
-            float h = insektView.getHeight() > 0 ? insektView.getHeight() : 80f;
+            float w = insektView.getWidth() > 0 ? insektView.getWidth() : 100f;
+            float h = insektView.getHeight() > 0 ? insektView.getHeight() : 100f;
             catchMosquitoOrAnt(data, data.x + w / 2f, data.y + h / 2f);
         });
 
@@ -2748,9 +2902,10 @@ public class GameActivity extends AppCompatActivity {
         bossData.angleOffset = 90f;
         bossData.maxLifeTicks = -1; // Königin ist so lange auf dem Spielfeld, bis der Spieler sie besiegt
 
-        // Dynamische Trefferpunktenskalierung (Level 5 = 10 HP | Level 10 = 15 HP | Level 15 = 20 HP | usw.)
-        int bossHp = 10 + ((currentLevelNum / 5) - 1) * 5;
+        // Dynamische Trefferpunktenskalierung (Level 5 = 15 HP | Level 10 = 20 HP | Level 15 = 25 HP | usw.)
+        int bossHp = 15 + ((currentLevelNum / 5) - 1) * 5;
         bossData.hp = bossHp;
+        bossData.maxHp = bossHp;
 
         // Boss fliegt etwas langsamer und majestätischer
         bossData.vx = baseSpeed * 0.6f;
@@ -2812,13 +2967,14 @@ public class GameActivity extends AppCompatActivity {
         bossData.isBoss = true;
         bossData.angleOffset = 90f;
         bossData.maxLifeTicks = -1; // Despawnt nicht von allein
-        bossData.pointsReward = 15 + random.nextInt(16); // Generiert zufällig Punktwerte von 15 bis 30 (inklusive)
+        bossData.pointsReward = GameProbabilities.BOSS_MIN_POINTS_REWARD + random.nextInt(GameProbabilities.BOSS_RANDOM_POINTS_RANGE); // Generiert zufällig Punktwerte von 15 bis 30 (inklusive)
 
         // Zufallswerte für Trefferpunkte & Fluggeschwindigkeit
         int baseHP = 10 + ((currentLevelNum / 5) - 1) * 5;
-        bossData.hp = baseHP + random.nextInt(8); // Zufalls-Bonus Trefferpunkte
+        bossData.hp = baseHP + random.nextInt(GameProbabilities.BOSS_RANDOM_HP_BONUS_RANGE); // Zufalls-Bonus Trefferpunkte
+        bossData.maxHp = bossData.hp;
 
-        float speedMultiplier = 0.4f + random.nextFloat() * 0.8f; // Zufallsbonus Geschwindigkeit (Träge bis schnell)
+        float speedMultiplier = GameProbabilities.BOSS_SPEED_MIN_MULTIPLIER + random.nextFloat() * GameProbabilities.BOSS_SPEED_RANDOM_RANGE; // Zufallsbonus Geschwindigkeit (Träge bis schnell)
         bossData.vx = baseSpeed * speedMultiplier;
         bossData.vy = baseSpeed * (speedMultiplier * 0.7f);
 
@@ -2919,13 +3075,13 @@ public class GameActivity extends AppCompatActivity {
         String msgEn;
 
         if (variant == 2) {
-            points = 5;
-            msgDe = "Große Goldene Mücke! +5 Punkte!";
-            msgEn = "Large Golden Mosquito! +5 points!";
+            points = GameProbabilities.GOLDEN_MOSQUITO_POINTS_LARGE;
+            msgDe = "Große Goldene Mücke! +" + points + " Punkte!";
+            msgEn = "Large Golden Mosquito! +" + points + " points!";
         } else {
-            points = 3;
-            msgDe = "Goldene Mücke! +3 Punkte!";
-            msgEn = "Golden Mosquito! +3 points!";
+            points = GameProbabilities.GOLDEN_MOSQUITO_POINTS_NORMAL;
+            msgDe = "Goldene Mücke! +" + points + " Punkte!";
+            msgEn = "Golden Mosquito! +" + points + " points!";
         }
 
         addScore(calculatePoints(points), localX, localY, isCrit);
@@ -3015,21 +3171,33 @@ public class GameActivity extends AppCompatActivity {
     private void onMueckeCaught(boolean isCrit) {
         float splashX = gamePlayArea != null ? gamePlayArea.getWidth() / 2f : 500f;
         float splashY = gamePlayArea != null ? gamePlayArea.getHeight() / 2f : 500f;
-        onMueckeCaught(isCrit, splashX, splashY);
+        onMueckeCaught(isCrit, splashX, splashY, false);
     }
 
     private void onMueckeCaught(boolean isCrit, float localX, float localY) {
+        onMueckeCaught(isCrit, localX, localY, false);
+    }
+
+    private void onMueckeCaught(boolean isCrit, float localX, float localY, boolean isLargeStandard) {
         runMosquitos++;
         incrementStat("total_mosquitos_caught");
+        if (isLargeStandard) {
+            incrementStat("total_large_standard_caught");
+        }
         if (isCrit) {
             playSound(soundCriticalHit);
         } else {
             playSound(soundPopMuecke);
         }
 
-        addScore(calculatePoints(1), localX, localY, isCrit);
+        int basePts = isLargeStandard ? 3 : 1;
+        addScore(calculatePoints(basePts), localX, localY, isCrit);
 
-        if (isCrit) {
+        if (isLargeStandard) {
+            String msgDe = isCrit ? "💥 CRIT! Große Standardmücke! +" + (basePts * 2) + " Punkte!" : "Große Standardmücke! +" + basePts + " Punkte!";
+            String msgEn = isCrit ? "💥 CRIT! Large Standard Mosquito! +" + (basePts * 2) + " points!" : "Large Standard Mosquito! +" + basePts + " points!";
+            showToast(msgDe, msgEn);
+        } else if (isCrit) {
             showToast("💥 CRIT! Mücke erwischt! +2 Punkte!", "💥 CRIT! Mosquito caught! +2 points!");
         }
 
@@ -3048,11 +3216,21 @@ public class GameActivity extends AppCompatActivity {
         if (m == null || m.view == null) {
             return;
         }
+
+        if (m.soundStreamId != 0 && soundPool != null) {
+            soundPool.stop(m.soundStreamId);
+            activeRainbowStreamIds.remove(m.soundStreamId);
+            m.soundStreamId = 0;
+        }
         float w = m.view.getWidth() > 0 ? m.view.getWidth() : 100f;
         float h = m.view.getHeight() > 0 ? m.view.getHeight() : 100f;
         float localX = m.x + w / 2f;
         float localY = m.y + h / 2f;
         if (m.isSuperRainbow) {
+            if (rainbowMueckeStreamId != 0 && soundPool != null) {
+                soundPool.stop(rainbowMueckeStreamId);
+                rainbowMueckeStreamId = 0;
+            }
             float splashX = gamePlayArea.getX() + localX;
             float splashY = gamePlayArea.getY() + localY;
             showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
@@ -3065,6 +3243,10 @@ public class GameActivity extends AppCompatActivity {
             updateScoreDisplay();
             checkNewHighscoreLive();
         } else if (m.isRainbow) {
+            if (rainbowMueckeStreamId != 0 && soundPool != null) {
+                soundPool.stop(rainbowMueckeStreamId);
+                rainbowMueckeStreamId = 0;
+            }
             float splashX = gamePlayArea.getX() + localX;
             float splashY = gamePlayArea.getY() + localY;
             showProceduralInkSplash(splashX, splashY, Color.parseColor("#FFD700"));
@@ -3085,7 +3267,7 @@ public class GameActivity extends AppCompatActivity {
         } else if (m.goldenVariant > 0) {
             onGoldenMueckeCaught(m.goldenVariant, isCritHit, localX, localY);
         } else {
-            onMueckeCaught(isCritHit, localX, localY);
+            onMueckeCaught(isCritHit, localX, localY, m.isLargeStandard);
         }
     }
 
@@ -3151,7 +3333,7 @@ public class GameActivity extends AppCompatActivity {
         }
         isLevelUpInProgress = true;
 
-        stopBlackHoleEffect();
+        stopAllSpecialSoundsAndHandlers();
         stopFreezeEffect();
         // Blitz-Modus Level-Up Check
         if (isBlitzMode) {
@@ -3162,10 +3344,22 @@ public class GameActivity extends AppCompatActivity {
         isMagnetActive = false;
         magnetDurationTicks = 0f;
 
-        // Goldene Mücke Sound beim Level-Up zurücksetzen
+        // Goldene Mücke & Spezielle Audio-Streams beim Level-Up zurücksetzen
         if (goldenMueckeStreamId != 0 && soundPool != null) {
             soundPool.stop(goldenMueckeStreamId);
             goldenMueckeStreamId = 0;
+        }
+        if (rainbowMueckeStreamId != 0 && soundPool != null) {
+            soundPool.stop(rainbowMueckeStreamId);
+            rainbowMueckeStreamId = 0;
+        }
+        if (blackHoleStreamId != 0 && soundPool != null) {
+            soundPool.stop(blackHoleStreamId);
+            blackHoleStreamId = 0;
+        }
+        if (chainLightningStreamId != 0 && soundPool != null) {
+            soundPool.stop(chainLightningStreamId);
+            chainLightningStreamId = 0;
         }
 
         // Laufende Timer und Spielschleife für den Wechsel stoppen
@@ -3207,6 +3401,7 @@ public class GameActivity extends AppCompatActivity {
 
     // Eigentlicher Level-Wechsel (zuvor in triggerLevelUp)
     private void proceedToNextLevel() {
+        stopAllSpecialSoundsAndHandlers();
         displayedScore = 0;
         displayedTotalScore = 0;
         GameModeManager.getInstance().getActiveStrategy().proceedToNextLevel(this);
@@ -3456,7 +3651,7 @@ public class GameActivity extends AppCompatActivity {
         blitzSpawnRateMultiplier = 1.0f;
         blitzMaxMosquitosLimit = 15.0f;
         currentLevelNum = 1;
-        targetScore = 10; // Startziel für Level 1 wieder bei 10
+        targetScore = GameProbabilities.NORMAL_MODE_BASE_TARGET; // Startziel für Level 1 bei 50
         maxMosquitos = 3;
         displayedScore = 0;
         displayedTotalScore = 0;
@@ -3464,15 +3659,15 @@ public class GameActivity extends AppCompatActivity {
         String difficulty = getIntent().getStringExtra("DIFFICULTY");
         if ("Anfänger".equals(difficulty)) {
             baseSpeed = 4.0f; // Langsam für Anfänger
-            targetScore = 8;
+            targetScore = GameProbabilities.NORMAL_MODE_BASE_TARGET;
             maxMosquitos = 3;
         } else if ("Profi".equals(difficulty)) {
             baseSpeed = 9.0f;
-            targetScore = 12;
+            targetScore = GameProbabilities.NORMAL_MODE_BASE_TARGET;
             maxMosquitos = 4;
         } else {
             baseSpeed = 6.0f;
-            targetScore = 10;
+            targetScore = GameProbabilities.NORMAL_MODE_BASE_TARGET;
             maxMosquitos = 3;
         }
 
@@ -3855,6 +4050,30 @@ public class GameActivity extends AppCompatActivity {
                 insektView.setPadding(8, 8, 8, 8);
                 Background3DHelper.applyGlowPulseAnimation(insektView);
                 break;
+            case 8: // Große Standardmücke (Debug)
+                data.isLargeStandard = true;
+                params.width = 140; // 140x140 dp
+                params.height = 140;
+                insektView.setLayoutParams(params);
+                insektView.setImageResource(R.drawable.muecke);
+                insektView.setColorFilter(null); // Normale Mückenfarbe
+
+                // Dynamischer Grau-Weiß-Welleneffekt (Exakt wie Regenbogenmücke)
+                if (data.isLargeStandard) {
+                    ValueAnimator greyWhiteAnim = ValueAnimator.ofArgb(Color.parseColor("#616161"), Color.WHITE, Color.parseColor("#616161"));
+                    greyWhiteAnim.setDuration(1500);
+                    greyWhiteAnim.setRepeatCount(ValueAnimator.INFINITE);
+                    greyWhiteAnim.setInterpolator(new LinearInterpolator());
+                    greyWhiteAnim.addUpdateListener(animation -> {
+                        int col = (int) animation.getAnimatedValue();
+                        insektView.setColorFilter(new PorterDuffColorFilter(col, PorterDuff.Mode.SRC_IN));
+                    });
+                    greyWhiteAnim.start();
+                    data.colorAnimator = greyWhiteAnim;
+
+                    Background3DHelper.applyGlowPulseAnimation(insektView);
+                }
+                break;
         }
 
         if (data.isAnt || data.isGiantAnt) {
@@ -4015,7 +4234,7 @@ public class GameActivity extends AppCompatActivity {
                 runMysteryPowerUps++;
                 incrementStat("total_powerup_mystery");
 
-                int maxTypes = isBlitzMode ? 9 : 6;
+                int maxTypes = isBlitzMode ? GameProbabilities.MYSTERY_POWERUP_MAX_TYPES_BLITZ : GameProbabilities.MYSTERY_POWERUP_MAX_TYPES_NORMAL;
                 int randomEffect = 1 + random.nextInt(maxTypes);
 
                 // Sound passend zum zufällig gezogenen Effekt abspielen
@@ -4718,13 +4937,17 @@ public class GameActivity extends AppCompatActivity {
                     playDebugSound(soundRainbowCollect);
                     showToast("🔊 Test: Regenbogen-Mücke Fang Sound", "🔊 Test: Rainbow Mosquito Collect Sound");
                     break;
-                case 105: // Test: Ultra-Regenbogen-Mücke Spawn Sound
+                case 105: // Test: Groß-Regenbogen-Mücke Spawn Sound
                     playDebugSound(soundSuperRainbowSpawn);
                     showToast("🔊 Test: Groß-Regenbogen-Mücke Spawn Sound", "🔊 Test: Ultra Rainbow Mosquito Spawn Sound");
                     break;
-                case 106: // Test: Ultra-Regenbogen-Mücke Fang Sound
+                case 106: // Test: Groß-Regenbogen-Mücke Fang Sound
                     playDebugSound(soundSuperRainbowCollect);
                     showToast("🔊 Test: Groß-Regenbogen-Mücke Fang Sound", "🔊 Test: Ultra Rainbow Mosquito Collect Sound");
+                    break;
+                case 107: // Große Standardmücke spawnen
+                    spawnSpecificInsect(8);
+                    showToast("Debug: Große Standardmücke gespawnt", "Debug: Large standard mosquito spawned");
                     break;
             }
         });
@@ -4906,6 +5129,60 @@ public class GameActivity extends AppCompatActivity {
                 }
                 progressComboTime.setProgress(0);
             }
+        }
+    }
+
+    private void animateBossHp(int startHp, int targetHp) {
+        if (progressBossHp == null) {
+            return;
+        }
+        if (bossHpAnimator != null && bossHpAnimator.isRunning()) {
+            bossHpAnimator.cancel(); // Bricht laufende Animation bei schnellen Treffern ab
+        }
+        bossHpAnimator = ValueAnimator.ofInt(startHp, targetHp);
+        bossHpAnimator.setDuration(300); // 0,3 Sekunden flüssiges Heruntergleiten
+        bossHpAnimator.setInterpolator(new DecelerateInterpolator());
+        bossHpAnimator.addUpdateListener(animation -> {
+            int val = (int) animation.getAnimatedValue();
+            if (progressBossHp != null) {
+                progressBossHp.setProgress(val);
+            }
+        });
+        bossHpAnimator.start();
+    }
+
+    public void updateBossHpDisplay(MueckeData boss) {
+        if (containerBossHp == null || tvBossHpTitle == null || progressBossHp == null) return;
+        if (boss != null && boss.isBoss && boss.hp > 0 && !isGameOver) {
+            boolean isNewSpawn = (containerBossHp.getVisibility() != View.VISIBLE);
+            containerBossHp.setVisibility(View.VISIBLE);
+            if (boss.maxHp <= 0) boss.maxHp = Math.max(boss.hp, 15);
+            int currentHp = Math.max(0, boss.hp);
+            String title = boss.bossTitle != null ? boss.bossTitle : (UIHelper.isEnglish(this) ? "Boss Queen" : "Boss-Königin");
+            tvBossHpTitle.setText(title + " | " + currentHp + " / " + boss.maxHp + " HP");
+            progressBossHp.setMax(boss.maxHp);
+
+            if (isNewSpawn) {
+                // Beim Spawnen: Sofort auf 100% (maxHp) ohne Verzögerung
+                if (bossHpAnimator != null && bossHpAnimator.isRunning()) {
+                    bossHpAnimator.cancel();
+                }
+                progressBossHp.setProgress(boss.maxHp);
+            } else {
+                // Bei Treffern: Flüssiges Heruntergleiten vom aktuellen Stand zum neuen Zielwert
+                animateBossHp(progressBossHp.getProgress(), currentHp);
+            }
+
+            int themeColor = boss.isMutatedBoss ? Color.parseColor("#7C4DFF") : Color.parseColor("#E53935");
+            tvBossHpTitle.setTextColor(themeColor);
+            if (progressBossHp.getProgressDrawable() != null) {
+                progressBossHp.getProgressDrawable().setColorFilter(new PorterDuffColorFilter(themeColor, PorterDuff.Mode.SRC_IN));
+            }
+        } else {
+            if (bossHpAnimator != null && bossHpAnimator.isRunning()) {
+                bossHpAnimator.cancel(); // Beim Besiegen/Level-Up: Animator sauber abbrechen
+            }
+            containerBossHp.setVisibility(View.GONE);
         }
     }
 
@@ -5393,7 +5670,7 @@ public class GameActivity extends AppCompatActivity {
 
     private void playSound(int soundId) {
         if (soundId == soundPopMuecke) {
-            float randomPitch = 0.95f + random.nextFloat() * 0.10f; // Mikro-Pitching ±5%
+            float randomPitch = GameProbabilities.AUDIO_PITCH_MIN + random.nextFloat() * GameProbabilities.AUDIO_PITCH_RANGE; // Mikro-Pitching ±5%
             playSound(soundId, randomPitch);
         } else {
             playSound(soundId, 1.0f);
@@ -5403,7 +5680,8 @@ public class GameActivity extends AppCompatActivity {
     private void playComboSound(int soundId) {
         if (soundPool != null && soundVolume > 0f && comboVolumeFactor > 0f) {
             float vol = soundVolume * comboVolumeFactor;
-            soundPool.play(soundId, vol, vol, 1, 0, 1.0f);
+            int sid = soundPool.play(soundId, vol, vol, 1, 0, 1.0f);
+            trackStream(sid);
         }
     }
 
@@ -5421,6 +5699,7 @@ public class GameActivity extends AppCompatActivity {
                 vol = Math.min(1.0f, soundVolume * 1.5f);
             }
             lastDebugSoundStreamId = soundPool.play(soundId, vol, vol, 1, 0, rate);
+            trackStream(lastDebugSoundStreamId);
         }
     }
 
@@ -5432,7 +5711,8 @@ public class GameActivity extends AppCompatActivity {
                 vol = Math.min(1.0f, soundVolume * 1.5f); // Maximal 1.0f
             }
 
-            soundPool.play(soundId, vol, vol, 1, 0, rate);
+            int sid = soundPool.play(soundId, vol, vol, 1, 0, rate);
+            trackStream(sid);
         }
     }
 
@@ -5668,6 +5948,20 @@ public class GameActivity extends AppCompatActivity {
                 checkAndNotifyAchievement(key, 100000, isEn ? "Mosquito God II ⚡" : "Mücken-Gott II ⚡", isEn ? "Collect 100,000 mosquitoes" : "Sammle 100.000 Mücken");
                 break;
 
+            case "total_large_standard_caught":
+                checkAndNotifyAchievement(key, 1, isEn ? "Large Standard Hunter I 🦟" : "Große-Standard-Jäger I 🦟", isEn ? "Collect 1 large standard mosquito" : "Sammle 1 große Standardmücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Large Standard Hunter II 🦟" : "Große-Standard-Jäger II 🦟", isEn ? "Collect 5 large standard mosquitoes" : "Sammle 5 große Standardmücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Large Standard Hunter III 🦟" : "Große-Standard-Jäger III 🦟", isEn ? "Collect 10 large standard mosquitoes" : "Sammle 10 große Standardmücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Large Standard Collector I 🦟" : "Große-Standard-Sammler I 🦟", isEn ? "Collect 50 large standard mosquitoes" : "Sammle 50 große Standardmücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Large Standard Collector II 🦟" : "Große-Standard-Sammler II 🦟", isEn ? "Collect 100 large standard mosquitoes" : "Sammle 100 große Standardmücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Large Standard Master I 🦟" : "Große-Standard-Meister I 🦟", isEn ? "Collect 500 large standard mosquitoes" : "Sammle 500 große Standardmücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Large Standard Master II 🦟" : "Große-Standard-Meister II 🦟", isEn ? "Collect 1,000 large standard mosquitoes" : "Sammle 1.000 große Standardmücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Large Standard Conqueror 🦟" : "Große-Standard-Bezwinger 🦟", isEn ? "Collect 5,000 large standard mosquitoes" : "Sammle 5.000 große Standardmücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Large Standard Titan 🦟" : "Große-Standard-Titan 🦟", isEn ? "Collect 10,000 large standard mosquitoes" : "Sammle 10.000 große Standardmücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Large Standard God I 🦟" : "Große-Standard-Gott I 🦟", isEn ? "Collect 50,000 large standard mosquitoes" : "Sammle 50.000 große Standardmücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Large Standard God II 🦟" : "Große-Standard-Gott II 🦟", isEn ? "Collect 100,000 large standard mosquitoes" : "Sammle 100.000 große Standardmücken");
+                break;
+
             case "total_zigzag_caught":
                 checkAndNotifyAchievement(key, 1, isEn ? "Zigzag Terror I ⚡" : "Zickzack-Schreck I ⚡", isEn ? "Collect 1 zigzag mosquito" : "Sammle eine Zickzack-Mücke");
                 checkAndNotifyAchievement(key, 5, isEn ? "Zigzag Terror II ⚡" : "Zickzack-Schreck II ⚡", isEn ? "Collect 5 zigzag mosquitoes" : "Sammle 5 Zickzack-Mücken");
@@ -5711,17 +6005,17 @@ public class GameActivity extends AppCompatActivity {
                 break;
 
             case "total_super_rainbow_caught":
-                checkAndNotifyAchievement(key, 1, isEn ? "Ultra Rainbow Hunter I ✨" : "Ultra-Regenbogen-Jäger I ✨", isEn ? "Collect 1 ultra rainbow mosquito" : "Sammle 1 Groß-Regenbogen-Mücke");
-                checkAndNotifyAchievement(key, 5, isEn ? "Ultra Rainbow Hunter II ✨" : "Ultra-Regenbogen-Jäger II ✨", isEn ? "Collect 5 ultra rainbow mosquitoes" : "Sammle 5 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 10, isEn ? "Ultra Rainbow Hunter III ✨" : "Ultra-Regenbogen-Jäger III ✨", isEn ? "Collect 10 ultra rainbow mosquitoes" : "Sammle 10 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 50, isEn ? "Ultra Rainbow Collector I ✨" : "Ultra-Regenbogen-Sammler I ✨", isEn ? "Collect 50 ultra rainbow mosquitoes" : "Sammle 50 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 100, isEn ? "Ultra Rainbow Collector II ✨" : "Ultra-Regenbogen-Sammler II ✨", isEn ? "Collect 100 ultra rainbow mosquitoes" : "Sammle 100 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 500, isEn ? "Ultra Rainbow Master I ✨" : "Ultra-Regenbogen-Meister I ✨", isEn ? "Collect 500 ultra rainbow mosquitoes" : "Sammle 500 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 1000, isEn ? "Ultra Rainbow Master II ✨" : "Ultra-Regenbogen-Meister II ✨", isEn ? "Collect 1,000 ultra rainbow mosquitoes" : "Sammle 1.000 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 5000, isEn ? "Ultra Rainbow Conqueror ✨" : "Ultra-Regenbogen-Bezwinger ✨", isEn ? "Collect 5,000 ultra rainbow mosquitoes" : "Sammle 5.000 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 10000, isEn ? "Ultra Rainbow Titan ✨" : "Ultra-Regenbogen-Titan ✨", isEn ? "Collect 10,000 ultra rainbow mosquitoes" : "Sammle 10.000 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 50000, isEn ? "Ultra Rainbow God I ✨" : "Ultra-Regenbogen-Gott I ✨", isEn ? "Collect 50,000 ultra rainbow mosquitoes" : "Sammle 50.000 Groß-Regenbogen-Mücken");
-                checkAndNotifyAchievement(key, 100000, isEn ? "Ultra Rainbow God II ✨" : "Ultra-Regenbogen-Gott II ✨", isEn ? "Collect 100,000 ultra rainbow mosquitoes" : "Sammle 100.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 1, isEn ? "Ultra Rainbow Hunter I ✨" : "Groß-Regenbogen-Jäger I ✨", isEn ? "Collect 1 ultra rainbow mosquito" : "Sammle 1 Groß-Regenbogen-Mücke");
+                checkAndNotifyAchievement(key, 5, isEn ? "Ultra Rainbow Hunter II ✨" : "Groß-Regenbogen-Jäger II ✨", isEn ? "Collect 5 ultra rainbow mosquitoes" : "Sammle 5 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 10, isEn ? "Ultra Rainbow Hunter III ✨" : "Groß-Regenbogen-Jäger III ✨", isEn ? "Collect 10 ultra rainbow mosquitoes" : "Sammle 10 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 50, isEn ? "Ultra Rainbow Collector I ✨" : "Groß-Regenbogen-Sammler I ✨", isEn ? "Collect 50 ultra rainbow mosquitoes" : "Sammle 50 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 100, isEn ? "Ultra Rainbow Collector II ✨" : "Groß-Regenbogen-Sammler II ✨", isEn ? "Collect 100 ultra rainbow mosquitoes" : "Sammle 100 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 500, isEn ? "Ultra Rainbow Master I ✨" : "Groß-Regenbogen-Meister I ✨", isEn ? "Collect 500 ultra rainbow mosquitoes" : "Sammle 500 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 1000, isEn ? "Ultra Rainbow Master II ✨" : "Groß-Regenbogen-Meister II ✨", isEn ? "Collect 1,000 ultra rainbow mosquitoes" : "Sammle 1.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 5000, isEn ? "Ultra Rainbow Conqueror ✨" : "Groß-Regenbogen-Bezwinger ✨", isEn ? "Collect 5,000 ultra rainbow mosquitoes" : "Sammle 5.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 10000, isEn ? "Ultra Rainbow Titan ✨" : "Groß-Regenbogen-Titan ✨", isEn ? "Collect 10,000 ultra rainbow mosquitoes" : "Sammle 10.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 50000, isEn ? "Ultra Rainbow God I ✨" : "Groß-Regenbogen-Gott I ✨", isEn ? "Collect 50,000 ultra rainbow mosquitoes" : "Sammle 50.000 Groß-Regenbogen-Mücken");
+                checkAndNotifyAchievement(key, 100000, isEn ? "Ultra Rainbow God II ✨" : "Groß-Regenbogen-Gott II ✨", isEn ? "Collect 100,000 ultra rainbow mosquitoes" : "Sammle 100.000 Groß-Regenbogen-Mücken");
                 break;
 
             case "total_bosses_defeated":
@@ -6605,22 +6899,31 @@ public class GameActivity extends AppCompatActivity {
         data.vy = (float) Math.sin(angle) * (baseSpeed * 1.4f);
         data.rotation = (float) Math.toDegrees(angle) + data.angleOffset; // Sofortige Ausrichtung in Flugrichtung
 
-        // Regenbogen-Farbwechsel-Animation
-        float[] hsv = new float[]{0f, 1f, 1f};
-        ValueAnimator colorAnim = ValueAnimator.ofFloat(0f, 360f);
-        colorAnim.setDuration(1500);
-        colorAnim.setRepeatCount(ValueAnimator.INFINITE);
-        colorAnim.setInterpolator(new LinearInterpolator());
-        colorAnim.addUpdateListener(animation -> {
-            hsv[0] = (float) animation.getAnimatedValue();
-            int color = Color.HSVToColor(hsv);
-            rainbowView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
-        });
-        colorAnim.start();
-        data.colorAnimator = colorAnim;
+        // Regenbogen-Farbwechsel-Animation gekoppelt an gfx_wave_animation
+        SharedPreferences wavePrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (wavePrefs.getBoolean("gfx_wave_animation", true)) {
+            float[] hsv = new float[]{0f, 1f, 1f};
+            ValueAnimator colorAnim = ValueAnimator.ofFloat(0f, 360f);
+            colorAnim.setDuration(1500);
+            colorAnim.setRepeatCount(ValueAnimator.INFINITE);
+            colorAnim.setInterpolator(new LinearInterpolator());
+            colorAnim.addUpdateListener(animation -> {
+                hsv[0] = (float) animation.getAnimatedValue();
+                int color = Color.HSVToColor(hsv);
+                rainbowView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            });
+            colorAnim.start();
+            data.colorAnimator = colorAnim;
 
-        Background3DHelper.applyGlowPulseAnimation(rainbowView);
-        playSound(soundRainbowSpawn);
+            Background3DHelper.applyGlowPulseAnimation(rainbowView);
+        }
+        if (soundPool != null && soundVolume > 0f) {
+            int streamId = soundPool.play(soundRainbowSpawn, soundVolume, soundVolume, 1, 0, 1.0f);
+            if (streamId > 0) {
+                data.soundStreamId = streamId;
+                activeRainbowStreamIds.add(streamId);
+            }
+        }
 
         rainbowView.setOnClickListener(v -> {
             if (isGameOver) {
@@ -6675,22 +6978,37 @@ public class GameActivity extends AppCompatActivity {
         superGlow.setCornerRadius(90f);
         superRainbowView.setBackground(superGlow);
         superRainbowView.setPadding(10,10,10,10);
-        Background3DHelper.applyGlowPulseAnimation(superRainbowView);
-        playSound(soundSuperRainbowSpawn);
 
-        // Regenbogen-Farbwechsel-Animation
-        float[] hsv = new float[]{0f, 1f, 1f};
-        ValueAnimator colorAnim = ValueAnimator.ofFloat(0f, 360f);
-        colorAnim.setDuration(1500);
-        colorAnim.setRepeatCount(ValueAnimator.INFINITE);
-        colorAnim.setInterpolator(new LinearInterpolator());
-        colorAnim.addUpdateListener(animation -> {
-            hsv[0] = (float) animation.getAnimatedValue();
-            int color = Color.HSVToColor(hsv);
-            superRainbowView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
-        });
-        colorAnim.start();
-        data.colorAnimator = colorAnim;
+        SharedPreferences wavePrefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        boolean waveAnimEnabled = wavePrefs.getBoolean("gfx_wave_animation", true);
+
+        if (waveAnimEnabled) {
+            Background3DHelper.applyGlowPulseAnimation(superRainbowView);
+        }
+
+        if (soundPool != null && soundVolume > 0f) {
+            int streamId = soundPool.play(soundSuperRainbowSpawn, soundVolume, soundVolume, 1, 0, 1.0f);
+            if (streamId > 0) {
+                data.soundStreamId = streamId;
+                activeRainbowStreamIds.add(streamId);
+            }
+        }
+
+        // Regenbogen-Farbwechsel-Animation gekoppelt an gfx_wave_animation
+        if (waveAnimEnabled) {
+            float[] hsv = new float[]{0f, 1f, 1f};
+            ValueAnimator colorAnim = ValueAnimator.ofFloat(0f, 360f);
+            colorAnim.setDuration(1500);
+            colorAnim.setRepeatCount(ValueAnimator.INFINITE);
+            colorAnim.setInterpolator(new LinearInterpolator());
+            colorAnim.addUpdateListener(animation -> {
+                hsv[0] = (float) animation.getAnimatedValue();
+                int color = Color.HSVToColor(hsv);
+                superRainbowView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            });
+            colorAnim.start();
+            data.colorAnimator = colorAnim;
+        }
 
         superRainbowView.setOnClickListener(v -> {
             if (isGameOver) {
@@ -6880,7 +7198,12 @@ public class GameActivity extends AppCompatActivity {
             currY = nearestY;
         }
 
-        playSound(soundChainLightningActivate);
+        if (soundPool != null && soundVolume > 0f) {
+            if (chainLightningStreamId != 0) {
+                soundPool.stop(chainLightningStreamId);
+            }
+            chainLightningStreamId = soundPool.play(soundChainLightningActivate, soundVolume, soundVolume, 1, 0, 1.0f);
+        }
 
         long jumpDelayMs = 20; // 20ms Sprung-Verzögerung pro Kettenglied für flüssigen Stromfluss
 
@@ -6910,14 +7233,12 @@ public class GameActivity extends AppCompatActivity {
         }
 
         // Gestaffelte Schadens- und Punkteverarbeitung für alle verketteten Mücken
-        Handler handler = new Handler(Looper.getMainLooper());
-
-        // Schaden & Punkte für alle weiteren Mücken der Blitzkette
         for (int i = 0; i < targets.size(); i++) {
             MueckeData m = targets.get(i);
             long delay = (i + 1) * jumpDelayMs;
 
-            handler.postDelayed(() -> {
+            chainLightningHandler.postDelayed(() -> {
+                if (isGameOver || isPaused || isLevelUpInProgress) return;
                 if (m != null && m.view != null) {
                     boolean isCritHit = checkIsCrit();
                     playSound(isCritHit ? soundCriticalHit : soundPopMuecke);
@@ -7115,99 +7436,107 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void addScore(int points, float touchX, float touchY, boolean isCrit) {
+        addScore(points, touchX, touchY, isCrit, true);
+    }
+
+    private void addScore(int points, float touchX, float touchY, boolean isCrit, boolean advanceMultiplierProgress) {
         int finalPoints = multiplierManager.applyMultiplier(points);
 
-        // Partikeleffekt nun auch bei x10 aktiv, um den Regenbogen-Ring aufzuladen
-        animateMultiplierSpark(touchX, touchY, () -> {
-            playSound(soundMultiplierProgress);
-            int leveledUpTier = multiplierManager.onMosquitoCaught();
+        if (advanceMultiplierProgress) {
+            // Partikeleffekt nun auch bei x10 aktiv, um den Regenbogen-Ring aufzuladen
+            animateMultiplierSpark(touchX, touchY, () -> {
+                playSound(soundMultiplierProgress);
+                int leveledUpTier = multiplierManager.onMosquitoCaught();
 
-            // Prüfen, ob x10 Überladung (10 Fänge) voll ist = Regenbogen-Mücke spawnen
-            if (multiplierManager.getTier() >= 10 && multiplierManager.isOverchargeReady()) {
-                spawnRainbowMosquito();
-                showToast("🌈 ÜBERLADUNG! Regenbogen-Mücke gespawnt!", "🌈 OVERCHARGE! Rainbow mosquito spawned!");
-            }
-
-            if (leveledUpTier > 1) {
-                if (leveledUpTier == 2) {
-                    playSound(soundMultiplierUp2);
-                } else if (leveledUpTier == 3) {
-                    playSound(soundMultiplierUp3);
-                } else {
-                    playSound(soundMultiplierUp4);
+                // Prüfen, ob x10 Überladung (10 Fänge) voll ist = Regenbogen-Mücke spawnen
+                if (multiplierManager.getTier() >= 10 && multiplierManager.isOverchargeReady()) {
+                    spawnRainbowMosquito();
+                    showToast("🌈 ÜBERLADUNG! Regenbogen-Mücke gespawnt!", "🌈 OVERCHARGE! Rainbow mosquito spawned!");
                 }
 
-                if (tvMultiplierDisplay != null) {
-                    tvMultiplierDisplay.animate().cancel();
-                    tvMultiplierDisplay.setRotation(0f);
-                    tvMultiplierDisplay.setScaleX(1.0f);
-                    tvMultiplierDisplay.setScaleY(1.0f);
-                    tvMultiplierDisplay.animate().scaleX(1.3f).scaleY(1.3f).setDuration(150).withEndAction(() -> {
-                        if (tvMultiplierDisplay != null) {
-                            tvMultiplierDisplay.animate().cancel();
-                            tvMultiplierDisplay.setScaleX(1.0f);
-                            tvMultiplierDisplay.setScaleY(1.0f);
-                            tvMultiplierDisplay.setRotation(0f);
-                        }
-                    }).start();
+                if (leveledUpTier > 1) {
+                    if (leveledUpTier == 2) {
+                        playSound(soundMultiplierUp2);
+                    } else if (leveledUpTier == 3) {
+                        playSound(soundMultiplierUp3);
+                    } else {
+                        playSound(soundMultiplierUp4);
+                    }
+
+                    if (tvMultiplierDisplay != null) {
+                        tvMultiplierDisplay.animate().cancel();
+                        tvMultiplierDisplay.setRotation(0f);
+                        tvMultiplierDisplay.setScaleX(1.0f);
+                        tvMultiplierDisplay.setScaleY(1.0f);
+                        tvMultiplierDisplay.animate().scaleX(1.3f).scaleY(1.3f).setDuration(150).withEndAction(() -> {
+                            if (tvMultiplierDisplay != null) {
+                                tvMultiplierDisplay.animate().cancel();
+                                tvMultiplierDisplay.setScaleX(1.0f);
+                                tvMultiplierDisplay.setScaleY(1.0f);
+                                tvMultiplierDisplay.setRotation(0f);
+                            }
+                        }).start();
+                    }
+                } else if (multiplierManager.getTier() == 1 && multiplierManager.getProgress() == 1) {
+                    playSound(soundMultiplierUp1);
                 }
-            } else if (multiplierManager.getTier() == 1 && multiplierManager.getProgress() == 1) {
-                playSound(soundMultiplierUp1);
+                updateMultiplierHud();
+            });
+
+            long now = System.currentTimeMillis();
+            if (now - lastCatchTimeMs <= 5000) { // 5 Sekunden großzügiges Zeitfenster für Combos
+                comboCount++;
+
+                if (comboCount > runHighestCombo) {
+                    runHighestCombo = comboCount;
+                }
+
+                // Stufen-Sounds beim erstmaligen Erreichen von Combo 10, 30 und 50 abspielen
+                if (comboCount >= 50 && lastHyperComboTierReached < 3) {
+                    lastHyperComboTierReached = 3;
+                    playComboSound(soundHyperCombo3);
+                } else if (comboCount >= 30 && lastHyperComboTierReached < 2) {
+                    lastHyperComboTierReached = 2;
+                    playComboSound(soundHyperCombo2);
+                } else if (comboCount >= 10 && lastHyperComboTierReached < 1) {
+                    lastHyperComboTierReached = 1;
+                    playComboSound(soundHyperCombo1);
+                }
+
+                // Combo-Meilenstein-Blitz bei 10x, 20x, usw. auslösen
+                triggerComboMilestoneFlash(comboCount);
+
+                // Passenden Combo-Sound abspielen (Stufe 1 bis 5+)
+                int comboSound = soundCombo1;
+                if (comboCount == 2) {
+                    comboSound = soundCombo2;
+                } else if (comboCount == 3) {
+                    comboSound = soundCombo3;
+                } else if (comboCount == 4) {
+                    comboSound = soundCombo4;
+                } else if (comboCount >= 5) {
+                    comboSound = soundCombo5;
+                }
+                playComboSound(comboSound);
+
+                if (comboCount >= 2) {
+                    // Exklusiv im Blitz-Modus unendliche Skalierung, sonst auf max +5 gedeckelt
+                    int comboBonus = isBlitzMode ? comboCount : Math.min(5, comboCount);
+                    finalPoints += comboBonus;
+                    showComboPopup(touchX, touchY, comboCount);
+                }
+            } else {
+                // Wenn zu lange gewartet wurde, vorherige Combo war beendet
+                if (comboCount > 1) {
+                    playComboSound(soundComboFinished);
+                }
+                comboCount = 1;
+                lastHyperComboTierReached = 0;
             }
-            updateMultiplierHud();
-        });
-
-        long now = System.currentTimeMillis();
-        if (now - lastCatchTimeMs <= 5000) { // 5 Sekunden großzügiges Zeitfenster für Combos
-            comboCount++;
-
-            if (comboCount > runHighestCombo) {
-                runHighestCombo = comboCount;
-            }
-
-            // Stufen-Sounds beim erstmaligen Erreichen von Combo 10, 30 und 50 abspielen
-            if (comboCount >= 50 && lastHyperComboTierReached < 3) {
-                lastHyperComboTierReached = 3;
-                playComboSound(soundHyperCombo3);
-            } else if (comboCount >= 30 && lastHyperComboTierReached < 2) {
-                lastHyperComboTierReached = 2;
-                playComboSound(soundHyperCombo2);
-            } else if (comboCount >= 10 && lastHyperComboTierReached < 1) {
-                lastHyperComboTierReached = 1;
-                playComboSound(soundHyperCombo1);
-            }
-
-            // Combo-Meilenstein-Blitz bei 10x, 20x, usw. auslösen
-            triggerComboMilestoneFlash(comboCount);
-
-            // Passenden Combo-Sound abspielen (Stufe 1 bis 5+)
-            int comboSound = soundCombo1;
-            if (comboCount == 2) {
-                comboSound = soundCombo2;
-            } else if (comboCount == 3) {
-                comboSound = soundCombo3;
-            } else if (comboCount == 4) {
-                comboSound = soundCombo4;
-            } else if (comboCount >= 5) {
-                comboSound = soundCombo5;
-            }
-            playComboSound(comboSound);
-
-            if (comboCount >= 2) {
-                // Exklusiv im Blitz-Modus unendliche Skalierung, sonst auf max +5 gedeckelt
-                int comboBonus = isBlitzMode ? comboCount : Math.min(5, comboCount);
-                finalPoints += comboBonus;
-                showComboPopup(touchX, touchY, comboCount);
-            }
+            lastCatchTimeMs = now;
         } else {
-            // Wenn zu lange gewartet wurde, vorherige Combo war beendet
-            if (comboCount > 1) {
-                playComboSound(soundComboFinished);
-            }
-            comboCount = 1;
-            lastHyperComboTierReached = 0;
+            showFloatingScorePopup(touchX, touchY, finalPoints, isCrit);
         }
-        lastCatchTimeMs = now;
 
         // 2x Punkte bei kritischem Treffer
         if (isCrit) {
@@ -7582,15 +7911,15 @@ public class GameActivity extends AppCompatActivity {
             backgroundAmbiance.pause();
         }
 
-        // 3. Laufende SoundPool-Loops (z. B. Sound der goldenen Mücke) stoppen
-        if (goldenMueckeStreamId != 0 && soundPool != null) {
-            soundPool.stop(goldenMueckeStreamId);
-            goldenMueckeStreamId = 0;
-        }
+        // 3. Laufende SoundPool-Loops (goldene Mücke, Regenbogen, Schwarzes Loch, Kettenblitz) stoppen
+        stopAllSpecialSoundsAndHandlers();
 
         // 4. Speicherstände sichern
         if (!isGameOver) {
             GameModeManager.getInstance().saveProgress(this);
+        }
+        if (containerBossHp != null) {
+            containerBossHp.setVisibility(View.GONE);
         }
     }
 
@@ -8076,6 +8405,12 @@ public class GameActivity extends AppCompatActivity {
     private void stopBlackHoleEffect() {
         isBlackHoleActive = false;
         blackHoleDurationTicks = 0f;
+        blackHoleEndTimeMs = 0L;
+
+        if (blackHoleStreamId != 0 && soundPool != null) {
+            soundPool.stop(blackHoleStreamId);
+            blackHoleStreamId = 0;
+        }
 
         // Nach Ablauf des Schwarzen Lochs: Mücken wieder mit normaler Fluggeschwindigkeit versorgen
         for (MueckeData m : activeMosquitos) {
@@ -8150,6 +8485,11 @@ public class GameActivity extends AppCompatActivity {
     private void stopFreezeEffect() {
         isFreezeActive = false;
         freezeDurationTicks = 0f;
+
+        if (freezeStreamId != 0 && soundPool != null) {
+            soundPool.stop(freezeStreamId);
+            freezeStreamId = 0;
+        }
 
         // Bewegung für alle lebenden Mücken (außer Ameisen) wiederherstellen
         for (MueckeData m : activeMosquitos) {
@@ -8522,36 +8862,30 @@ public class GameActivity extends AppCompatActivity {
 
         if (data.isBoss) {
             data.hp -= damage;
-            if (data.hp > 0) {
-                if (data.isMutatedBoss && data.bossTitle != null) {
-                    if (isCritHit) {
-                        showToast("💥 KRITISCHER TREFFER! " + data.bossTitle + " -2 HP (" + Math.max(0, data.hp) + " HP übrig)",
-                                "💥 CRITICAL HIT! " + data.bossTitle + " -2 HP (" + Math.max(0, data.hp) + " HP left)");
-                        triggerVibration(120);
-                    } else {
-                        showToast(data.bossTitle + "! Noch " + data.hp + " HP",
-                                data.bossTitle + "! " + data.hp + " HP remaining");
-                    }
-                } else {
-                    showToast("Königin getroffen! Noch " + data.hp + " HP",
-                            "Queen hit! " + data.hp + " HP remaining");
-                }
-                return;
+            updateBossHpDisplay(data); // Aktualisiert den HP-Balken (Rot oder Lila) flüssig
+
+            // Treffer-Sound & Vibration für jeden Wisch- oder Tipp-Treffer
+            if (isCritHit) {
+                playSound(soundCriticalHit);
+                triggerVibration(120);
+            } else {
+                playSound(soundPopMuecke);
+                triggerVibration(60);
             }
-        } else if (data.isPanzer && data.hp > 1) {
-            data.hp -= damage;
+
             if (data.hp > 0) {
-                if (isCritHit) {
-                    showToast("💥 KRITISCHER TREFFER! Panzer -2 HP", "💥 CRITICAL HIT! Armor -2 HP");
-                    triggerVibration(120);
-                } else {
-                    showToast("Panzer-Mücke getroffen! Noch 1 HP", "Armored mosquito hit! 1 HP remaining");
-                }
-                return;
+                return; // Solange HP > 0: 0 Punkte, 0 Combos, nur HP-Balken, Sound & Vibration
+            } else {
+                updateBossHpDisplay(null); // Sobald besiegt, HP-Balken ausblenden
             }
         }
 
         data.isCaught = true;
+        if (data.soundStreamId != 0 && soundPool != null) {
+            soundPool.stop(data.soundStreamId);
+            activeRainbowStreamIds.remove(data.soundStreamId);
+            data.soundStreamId = 0;
+        }
         if (data.colorAnimator != null) {
             data.colorAnimator.cancel();
             data.colorAnimator = null;
@@ -8607,7 +8941,7 @@ public class GameActivity extends AppCompatActivity {
             } else if (data.goldenVariant > 0) {
                 onGoldenMueckeCaught(data.goldenVariant, isCritHit, localCenterX, localCenterY);
             } else {
-                onMueckeCaught(isCritHit, localCenterX, localCenterY);
+                onMueckeCaught(isCritHit, localCenterX, localCenterY, data.isLargeStandard);
             }
         });
     }
@@ -8633,7 +8967,7 @@ public class GameActivity extends AppCompatActivity {
         if (type == PowerUpType.MYSTERY) {
             runMysteryPowerUps++;
             incrementStat("total_powerup_mystery");
-            int maxTypes = isBlitzMode ? 9 : 6;
+            int maxTypes = isBlitzMode ? GameProbabilities.MYSTERY_POWERUP_MAX_TYPES_BLITZ : GameProbabilities.MYSTERY_POWERUP_MAX_TYPES_NORMAL;
             int randomEffect = 1 + random.nextInt(maxTypes);
             if (randomEffect >= 4 && randomEffect <= 6) {
                 playSound(soundDebuff);
@@ -8646,13 +8980,13 @@ public class GameActivity extends AppCompatActivity {
         }
 
         if (type == PowerUpType.MAGNET) {
-            playSound(soundMagnetActivate);
+            // Audio-Stream-Start & Tracking erfolgt gezielt in activatePowerUp(11)
         } else if (type == PowerUpType.BOMB) {
-            playSound(soundBombActivate);
+            // Audio-Stream-Start & Tracking erfolgt gezielt in activatePowerUp(12)
         } else if (type == PowerUpType.BLACK_HOLE) {
-            playSound(soundBlackHoleActivate);
+            // Audio-Stream-Start & Tracking erfolgt gezielt in activatePowerUp(13)
         } else if (type == PowerUpType.CHAIN_LIGHTNING) {
-            playSound(soundChainLightningActivate);
+            // Audio-Stream-Start & Tracking erfolgt gezielt in activatePowerUp(14)
         } else if (type == PowerUpType.FREEZE) {
             playSound(soundFreezeActivate);
         } else if (type.isDebuff()) {
@@ -8686,22 +9020,40 @@ public class GameActivity extends AppCompatActivity {
 
         if (activeMosquitos != null && !activeMosquitos.isEmpty()) {
             for (MueckeData m : new ArrayList<>(activeMosquitos)) {
-                if (m == null || m.view == null || m.view.getVisibility() != View.VISIBLE || m.isCaught || System.currentTimeMillis() - m.spawnTimeMs < 90L) {
+                if (m == null || m.view == null || m.view.getVisibility() != View.VISIBLE || m.isCaught) {
                     continue;
                 }
-                if (hitInCurrentSwipe.contains(m)) {
-                    continue;
+
+                long now = System.currentTimeMillis();
+
+                // ✔️ Mücken-Sperre vs. Boss-Wisch-Cooldown (150ms pro Treffer beim Hin- und Herwischen)
+                if (m.isBoss) {
+                    if (now - m.spawnTimeMs < 150L) {
+                        continue;
+                    }
+                } else {
+                    if (hitInCurrentSwipe.contains(m) || now - m.spawnTimeMs < 90L) {
+                        continue;
+                    }
                 }
 
                 float w = m.view.getWidth() > 0 ? m.view.getWidth() : (m.isGiantAnt ? 160f : (m.isAnt ? 120f : (m.isBoss ? 220f : 100f)));
                 float h = m.view.getHeight() > 0 ? m.view.getHeight() : (m.isGiantAnt ? 160f : (m.isAnt ? 120f : (m.isBoss ? 220f : 100f)));
-                float mX = m.x + w / 2f;
-                float mY = m.y + h / 2f;
-                float radius = Math.max(w, h) / 2f + 14f;
 
+                // ✔️ Exakte Live-Bildschirm-Position der View im gamePlayArea
+                float mX = (m.view.getX() > 0 ? m.view.getX() : m.x) + w / 2f;
+                float mY = (m.view.getY() > 0 ? m.view.getY() : m.y) + h / 2f;
+                float radius = Math.max(w, h) / 2f + (m.isBoss ? 30f : 14f); // ✔️ Großzügige Boss-Hitbox
+
+                // ✔️ 360°-Segment-Check erfasst Sprünge in allen Richtungen
                 if (intersectLineCircle(x1, y1, x2, y2, mX, mY, radius)) {
+                    if (m.isBoss) {
+                        m.spawnTimeMs = now; // Cooldown zurücksetzen
+                    } else {
+                        hitInCurrentSwipe.add(m);
+                    }
+
                     swiperCaughtAnyThisGesture = true;
-                    hitInCurrentSwipe.add(m);
                     if (!m.isAnt && !m.isGiantAnt) {
                         swipeMosquitoCatchCountInGesture++;
                     }

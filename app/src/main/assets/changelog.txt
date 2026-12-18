@@ -1,3 +1,12 @@
+📌 v1.4.2-b1
+-----------------------------------------
+• 🦟 Neue Große Standardmücke: Neue Standard-Mückenvariante (3 Basispunkte, ~10 % Spawn-Chance) mit flüssiger Grau-Weiß-Wellenanimation (gekoppelt an den Grafik-Schalter „Wellen-Animation“), Allzeit-Statistik-Erfassung, 11 neuen Meilenstein-Erfolgen, Live-Erfolgen und Debug-Spawn.
+• 🌟 Neue Basispunkte für Goldene Mücken: Goldene Mücke Variante 1 vergibt nun 5 Basispunkte, Große Goldene Mücke Variante 2 vergibt 10 Basispunkte.
+• 👑 Boss-Lebensanzeige & Swipe-Unterstützung: Dynamischer, flüssig gleitender Echtzeit-HP-Balken über dem unteren HUD (Rot für die Standard-Königin, Lila für die mutierte Königin) mit sanften Animationen sowie Entfernung der alten überlappenden Benachrichtigungen. Boss-Königinnen sind nun in allen Swipe-Modi in alle 360°-Richtungen wischbar (1 Schaden pro Wischzug, inkl. Doppelpunkte-Power-Up).
+• ⚖️ Boss-Combos & Normal-Modus-Skalierung: Zwischentreffer auf Boss-Königinnen gewähren ab sofort 0 Punkte und 0 Combo-Fortschritt (die vollen Punkte sowie genau 1 Combo-Schritt werden erst beim endgültigen Besiegen vergeben). Normal- und Normal – Swipe-Modus starten ab Level 1 mit 50 Punkten und skalieren pro Level mit dem Faktor 1.08f.
+• 🎛️ Erweiterte Grafikeinstellungen: Neue Ein-/Ausschalt-Optionen für die In-Game-FPS-Anzeige und Wellen-Animationen.
+• 🐛 Gameplay- & Audio-Bugfixes: Boss-Königinnen spawnen nun echte Ameisen statt Mücken, alle Ameisenarten werden vom Freeze-Power-Up zuverlässig eingefroren und eine überarbeitete zentrale Audio-Stream-Verwaltung samt Handler-Resets bei Levelaufstiegen verhindert zuverlässig das Weiterspielen von Power-Up-Sounds (Schwarzes Loch, Frier, Magnet, Kettenblitz, Bombe).
+
 📌 v1.4.1-b1
 -----------------------------------------
 • 🌈 Extrem seltene Groß-Regenbogen-Mücke: Neue legendäre Meilenstein-Mücke mit leuchtender Gold-Umrandung, satten +2.500 Bonuspunkten, eigenem Lexikon-Eintrag, Allzeit-Statistik-Erfassung sowie neuen, exklusiven Spawn- und Sammel-Sounds für beide Regenbogen-Varianten.

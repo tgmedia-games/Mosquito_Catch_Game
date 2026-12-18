@@ -49,6 +49,8 @@ public class AdvancedGraphicsActivity extends AppCompatActivity {
         }
 
         Switch switchNotifications = findViewById(R.id.switch_gfx_notifications);
+        Switch switchShowFps = findViewById(R.id.switch_gfx_show_fps);
+        Switch switchWaveAnim = findViewById(R.id.switch_gfx_wave_anim);
         Switch switchBorders = findViewById(R.id.switch_gfx_borders);
         Switch switchCombo = findViewById(R.id.switch_gfx_combo);
         Switch switchLightning = findViewById(R.id.switch_gfx_lightning);
@@ -68,6 +70,8 @@ public class AdvancedGraphicsActivity extends AppCompatActivity {
         boolean bgEffectEnabled = prefs.getBoolean("background_effect_enabled", true);
         int targetFps = prefs.getInt("target_fps", 60);
         boolean notifEnabled = prefs.getBoolean("gfx_notifications", true);
+        boolean showFpsEnabled = prefs.getBoolean("gfx_show_fps", true);
+        boolean waveAnimEnabled = prefs.getBoolean("gfx_wave_animation", true);
         boolean bordersEnabled = prefs.getBoolean("gfx_borders", true);
         boolean comboEnabled = prefs.getBoolean("gfx_combo", true);
         boolean lightningEnabled = prefs.getBoolean("gfx_lightning", true);
@@ -107,6 +111,14 @@ public class AdvancedGraphicsActivity extends AppCompatActivity {
             switchNotifications.setOnCheckedChangeListener((b, val) -> {
                 prefs.edit().putBoolean("gfx_notifications", val).apply();
             });
+        }
+        if (switchShowFps != null) {
+            switchShowFps.setChecked(showFpsEnabled);
+            switchShowFps.setOnCheckedChangeListener((b, val) -> prefs.edit().putBoolean("gfx_show_fps", val).apply());
+        }
+        if (switchWaveAnim != null) {
+            switchWaveAnim.setChecked(waveAnimEnabled);
+            switchWaveAnim.setOnCheckedChangeListener((b, val) -> prefs.edit().putBoolean("gfx_wave_animation", val).apply());
         }
         if (switchBorders != null) {
             switchBorders.setChecked(bordersEnabled);
