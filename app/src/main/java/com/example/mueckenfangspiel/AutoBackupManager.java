@@ -6,21 +6,47 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class AutoBackupManager {
     private static final String FOLDER_NAME = "Mueckenfangspiel";
     private static final String FILE_NAME = "savegame.json";
-    private static final String[] PREFS_FILES = {"SettingsPrefs", "HighscorePrefs", "StatsPrefs", "NormalSavePrefs", "NormalSwipeSavePrefs", "EndlessSavePrefs", "EndlessSwipeSavePrefs", "AchievementPrefs"};    public static boolean exportToStream(Context context, OutputStream os) {
+    private static final String[] PREFS_FILES = {"SettingsPrefs", "HighscorePrefs", "StatsPrefs", "NormalSavePrefs", "NormalSwipeSavePrefs", "EndlessSavePrefs", "EndlessSwipeSavePrefs", "AchievementPrefs"};
+    private static final String KEY_BACKUP_TIME = "last_backup_time";
+    private static final String KEY_BACKUP_SUCCESS = "last_backup_success";
+    private static final int MAX_IMPORT_BYTES = 5 * 1024 * 1024; // Ein echter Spielstand ist nur wenige KB groß
+
+    // Ein einzelner Hintergrund-Thread: Backups laufen nacheinander und blockieren nie die Oberfläche
+    private static final ExecutorService BACKUP_EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final AtomicBoolean backupQueued = new AtomicBoolean(false);
+
+    // Reine Statuswerte des Backups (keine Spieleinstellungen)
+    public static boolean isBackupStatusKey(String key) {
+        return KEY_BACKUP_TIME.equals(key) || KEY_BACKUP_SUCCESS.equals(key);
+    }
+
+    public static boolean exportToStream(Context context, OutputStream os) {
         try {
             JSONObject root = new JSONObject();
             for (String name : PREFS_FILES) {
@@ -36,8 +62,8 @@ public class AutoBackupManager {
             // Backup-Status in SharedPreferences hinterlegen
             SharedPreferences sp = context.getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
             sp.edit()
-                    .putLong("last_backup_time", System.currentTimeMillis())
-                    .putBoolean("last_backup_success", true)
+                    .putLong(KEY_BACKUP_TIME, System.currentTimeMillis())
+                    .putBoolean(KEY_BACKUP_SUCCESS, true)
                     .apply();
             return true;
         } catch (Exception e) {
@@ -46,13 +72,39 @@ public class AutoBackupManager {
         }
     }
 
+    // Liest den Stream vollständig ein (available() liefert nicht zuverlässig die Dateigröße)
+    private static byte[] readFully(InputStream is) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] chunk = new byte[8192];
+        int read;
+        while ((read = is.read(chunk)) != -1) {
+            out.write(chunk, 0, read);
+            if (out.size() > MAX_IMPORT_BYTES) {
+                throw new IOException("Backup-Datei ist zu groß");
+            }
+        }
+        return out.toByteArray();
+    }
+
     public static boolean importFromStream(Context context, InputStream is) {
         try {
-            byte[] buffer = new byte[is.available()];
-            is.read(buffer);
-            String jsonStr = new String(buffer, StandardCharsets.UTF_8);
+            String jsonStr = new String(readFully(is), StandardCharsets.UTF_8);
 
             JSONObject root = new JSONObject(jsonStr);
+
+            // Erst den Aufbau prüfen, dann schreiben: eine falsche Datei darf den Spielstand nicht halb löschen
+            boolean hasKnownData = false;
+            for (String name : PREFS_FILES) {
+                hasKnownData |= root.has(name);
+            }
+            if (!hasKnownData) {
+                return false;
+            }
+            Iterator<String> checkKeys = root.keys();
+            while (checkKeys.hasNext()) {
+                root.getJSONObject(checkKeys.next());
+            }
+
             Iterator<String> keys = root.keys();
             while (keys.hasNext()) {
                 String prefsName = keys.next();
@@ -87,7 +139,57 @@ public class AutoBackupManager {
     }
 
     // Sichert alle Einstellungen (SharedPreferences) automatisch als JSON im öffentlichen Dokumenten-Ordner
+    // Läuft im Hintergrund; mehrere Aufrufe kurz hintereinander werden zu einem Backup zusammengefasst
     public static void performAutoBackup(Context context) {
+        Context appContext = context.getApplicationContext();
+        if (!backupQueued.compareAndSet(false, true)) {
+            return; // Das bereits eingeplante Backup liest ohnehin die neuesten Werte
+        }
+        BACKUP_EXECUTOR.execute(() -> {
+            backupQueued.set(false);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                writeBackupToMediaStore(appContext);
+            } else {
+                writeBackupToLegacyFile(appContext);
+            }
+        });
+    }
+
+    // Führt eine Aktion im Hauptthread aus, sobald alle eingeplanten Backups fertig sind
+    public static void runAfterPendingBackup(Runnable action) {
+        BACKUP_EXECUTOR.execute(() -> new Handler(Looper.getMainLooper()).post(action));
+    }
+
+    // Wartet kurz auf ein laufendes Backup, bevor der Prozess beendet wird
+    public static void awaitPendingBackup(long timeoutMs) {
+        try {
+            BACKUP_EXECUTOR.submit(() -> { }).get(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Android 7 bis 9: MediaStore kennt dort noch keinen RELATIVE_PATH, daher direkter Dateizugriff
+    @SuppressWarnings("deprecation")
+    private static File getLegacyBackupFile() {
+        File documents = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+        return new File(new File(documents, FOLDER_NAME), FILE_NAME);
+    }
+
+    private static void writeBackupToLegacyFile(Context context) {
+        File target = getLegacyBackupFile();
+        File folder = target.getParentFile();
+        if (folder == null || (!folder.isDirectory() && !folder.mkdirs())) {
+            return; // Speicher-Berechtigung fehlt oder Speicher nicht verfügbar
+        }
+        try (OutputStream os = new FileOutputStream(target)) {
+            exportToStream(context, os);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void writeBackupToMediaStore(Context context) {
         try {
             ContentResolver resolver = context.getContentResolver();
             Uri targetUri = null;
@@ -115,7 +217,7 @@ public class AutoBackupManager {
 
             // JSON in den Stream schreiben
             if (targetUri != null) {
-                try (OutputStream os = resolver.openOutputStream(targetUri, "w")) {
+                try (OutputStream os = resolver.openOutputStream(targetUri, "wt")) {
                     if (os != null) {
                         exportToStream(context, os);
                     }
@@ -139,6 +241,19 @@ public class AutoBackupManager {
     public static boolean restoreAutoBackupIfExists(Context context) {
         if (!isLocalSaveEmpty(context)) {
             return false; // Es sind bereits lokale Daten da = kein Wiederherstellen nötig
+        }
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            File legacyFile = getLegacyBackupFile();
+            if (!legacyFile.canRead()) {
+                return false;
+            }
+            try (InputStream is = new FileInputStream(legacyFile)) {
+                return importFromStream(context, is);
+            } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+            }
         }
 
         try {
@@ -170,11 +285,11 @@ public class AutoBackupManager {
 
     public static boolean hasValidBackup(Context context) {
         SharedPreferences sp = context.getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
-        return sp.getBoolean("last_backup_success", false);
+        return sp.getBoolean(KEY_BACKUP_SUCCESS, false);
     }
 
     public static long getLastBackupTime(Context context) {
         SharedPreferences sp = context.getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
-        return sp.getLong("last_backup_time", 0L);
+        return sp.getLong(KEY_BACKUP_TIME, 0L);
     }
 }

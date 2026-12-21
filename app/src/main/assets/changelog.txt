@@ -1,3 +1,11 @@
+📌 v1.4.4-b1
+-----------------------------------------
+• ⏸️ Pause & Countdown: Die Zeit läuft erst nach dem Countdown weiter, und das Spiel bleibt pausiert, wenn du die App währenddessen verlässt. Highscores werden nicht mehr doppelt gespeichert.
+• 🎯 Fortsetzen im Normal-Modus: Ziel, Mückenanzahl und Ameisen-Zähler bleiben beim Fortsetzen erhalten.
+• 📱 Bildschirmdrehung: Das Spiel bleibt im Hochformat, und laufende Runden gehen nicht mehr verloren, wenn Android den Bildschirm neu aufbaut.
+• 💾 Backup & Wiederherstellung: Das automatische Backup läuft im Hintergrund, unterstützt jetzt auch Android 7 bis 9 und kann nach einer Neuinstallation beim ersten Start ausgewählt werden. Ungültige Dateien werden beim Import mit einer Meldung abgelehnt.
+• ⚡ Leistung: Animationen verschwundener Insekten und die Musik werden sauber beendet.
+
 📌 v1.4.3-b3
 -----------------------------------------
 • 🛡️ In-App-Update-Stabilität & Signature-Checks: Erhöhung des Android Version Codes, globale FileProvider-Freigabe, verbesserte URI-Schreib-/Leserechte für den Paket-Installer sowie direkte Weiterleitung zu den Systemeinstellungen bei fehlender Berechtigung für unbekannte Quellen zur Vermeidung von Installationsabbrüchen.

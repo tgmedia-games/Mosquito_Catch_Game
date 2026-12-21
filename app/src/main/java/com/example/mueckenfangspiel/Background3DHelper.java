@@ -1,5 +1,6 @@
 package com.example.mueckenfangspiel;
 
+import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
@@ -163,6 +164,26 @@ public class Background3DHelper {
         AnimatorSet set = new AnimatorSet();
         set.playTogether(scaleX, scaleY);
         set.start();
+        cancelOnDetach(view, set);
+    }
+
+    // Beendet eine (endlose) Animation, sobald die View vom Spielfeld entfernt wird.
+    // Ohne diesen Schritt laufen die Animatoren entfernter Insekten unsichtbar weiter.
+    public static void cancelOnDetach(View view, Animator animator) {
+        if (view == null || animator == null) {
+            return;
+        }
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.removeOnAttachStateChangeListener(this);
+                animator.cancel();
+            }
+        });
     }
 
     public static void applyBackgroundEffect(android.app.Activity activity) {

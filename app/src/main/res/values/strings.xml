@@ -318,6 +318,11 @@
     <string name="backup_desc">Backup-Status (Antippen für Details)</string>
 
     <string name="new_highscore_banner">Neuer Rekord! 🏆</string>
+    <string name="backup_import_failed">Import fehlgeschlagen: Die Datei ist kein gültiger Spielstand. Es wurde nichts geändert.</string>
+    <string name="restore_prompt_title">Spielstand wiederherstellen?</string>
+    <string name="restore_prompt_msg">Hattest du das Spiel schon einmal installiert? Dann kannst du dein Backup auswählen. Es liegt unter Dokumente/Mueckenfangspiel (savegame.json).</string>
+    <string name="restore_prompt_choose">Backup auswählen</string>
+    <string name="restore_prompt_skip">Nein, neu starten</string>
     <string name="save_overwrite_title">Neues Spiel beginnen?</string>
     <string name="save_overwrite_msg">Möchtest du wirklich ein neues Spiel beginnen? Dein aktueller Fortsetzen-Spielstand geht dabei verloren.</string>
     <string name="save_overwrite_confirm">Ja, neu beginnen</string>

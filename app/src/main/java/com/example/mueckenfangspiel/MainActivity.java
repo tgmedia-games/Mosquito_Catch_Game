@@ -8,10 +8,12 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.DocumentsContract;
 import android.text.InputType;
 import android.text.format.DateFormat;
 import android.view.Gravity;
@@ -24,6 +26,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
@@ -37,6 +42,7 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import java.io.InputStream;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Random;
@@ -44,7 +50,12 @@ import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final int REQUEST_STORAGE = 102;
+    private static final String KEY_RESTORE_PROMPT_DONE = "restore_prompt_done";
+    private static final String KEY_STORAGE_ASKED = "storage_permission_asked";
+
     private MediaPlayer menuMusic;
+    private ActivityResultLauncher<Intent> restoreLauncher;
 
     // Entwickler-Modus-Variabel-Deklarationen
     private int devClickCount = 0;
@@ -71,6 +82,12 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
+
+        restoreLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
+                restoreFromUri(result.getData().getData());
+            }
+        });
 
         checkIntentForUpdate(getIntent());
 
@@ -115,6 +132,8 @@ public class MainActivity extends AppCompatActivity {
         if (AutoBackupManager.restoreAutoBackupIfExists(this)) {
             // Optional: Toast oder Dialog zeigen, dass der Spielstand wiederhergestellt wurde
             showToast("Spielstand aus Backup wiederhergestellt", "Save game restored from backup");
+        } else {
+            prepareBackupAccess();
         }
 
         // Mückenlogo im Hauptmenü
@@ -204,6 +223,7 @@ public class MainActivity extends AppCompatActivity {
         if (btnExit != null) {
             btnExit.setOnClickListener(v -> {
                 MenuMusicManager.stopMusic(); // Musik stoppen
+                AutoBackupManager.awaitPendingBackup(1000); // Laufendes Backup nicht mittendrin abbrechen
                 finishAffinity(); // Anwendung beenden
                 System.exit(0); // Anwendung beenden
             });
@@ -373,6 +393,75 @@ public class MainActivity extends AppCompatActivity {
                 .start();
     }
 
+    // Android 7 bis 9: Speicher-Berechtigung anfragen. Ab Android 10 darf die App nach einer
+    // Neuinstallation ihre alte Backup-Datei nicht mehr selbst öffnen, daher einmalig nachfragen.
+    private void prepareBackupAccess() {
+        SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+                    && !prefs.getBoolean(KEY_STORAGE_ASKED, false)) {
+                prefs.edit().putBoolean(KEY_STORAGE_ASKED, true).apply(); // Nur einmal fragen
+                requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_STORAGE);
+            }
+            return;
+        }
+
+        if (!AutoBackupManager.isLocalSaveEmpty(this) || prefs.getBoolean(KEY_RESTORE_PROMPT_DONE, false)) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.restore_prompt_title)
+                .setMessage(R.string.restore_prompt_msg)
+                .setPositiveButton(R.string.restore_prompt_choose, (dialog, which) -> {
+                    prefs.edit().putBoolean(KEY_RESTORE_PROMPT_DONE, true).apply();
+                    openRestoreFilePicker();
+                })
+                .setNegativeButton(R.string.restore_prompt_skip, (dialog, which) ->
+                        prefs.edit().putBoolean(KEY_RESTORE_PROMPT_DONE, true).apply())
+                .show();
+    }
+
+    private void openRestoreFilePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Dateiauswahl direkt im Backup-Ordner öffnen
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(
+                    "com.android.externalstorage.documents", "primary:Documents/Mueckenfangspiel"));
+        }
+        try {
+            restoreLauncher.launch(intent);
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.backup_import_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void restoreFromUri(Uri uri) {
+        boolean restored = false;
+        try (InputStream is = getContentResolver().openInputStream(uri)) {
+            restored = is != null && AutoBackupManager.importFromStream(this, is);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        if (restored) {
+            showToast("Spielstand aus Backup wiederhergestellt", "Save game restored from backup");
+            recreate();
+        } else {
+            Toast.makeText(this, R.string.backup_import_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_STORAGE && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED
+                && AutoBackupManager.restoreAutoBackupIfExists(this)) {
+            showToast("Spielstand aus Backup wiederhergestellt", "Save game restored from backup");
+            recreate();
+        }
+    }
+
     private void updateBackupStatusUi() {
         TextView tvStatus = findViewById(R.id.tv_backup_status);
         if (tvStatus != null) {
@@ -406,6 +495,12 @@ public class MainActivity extends AppCompatActivity {
         MenuMusicManager.startMusic(this);
         updateBackgroundEffect();
         updateBackupStatusUi();
+        // Nach einem Spiel kann das Backup noch laufen: Anzeige danach erneut aktualisieren
+        AutoBackupManager.runAfterPendingBackup(() -> {
+            if (!isDestroyed()) {
+                updateBackupStatusUi();
+            }
+        });
     }
 
     @Override

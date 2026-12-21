@@ -267,6 +267,8 @@ public class SettingsActivity extends AppCompatActivity {
             if (is != null && AutoBackupManager.importFromStream(this, is)) {
                 Toast.makeText(this, "Spielstand erfolgreich wiederhergestellt", Toast.LENGTH_SHORT).show();
                 recreate(); // Activity neu laden, um Werte sofort im UI anzuzeigen
+            } else {
+                Toast.makeText(this, R.string.backup_import_failed, Toast.LENGTH_LONG).show();
             }
         } catch (Exception e) {
             Toast.makeText(this, "Fehler beim Import: " + e.getMessage(), Toast.LENGTH_LONG).show();

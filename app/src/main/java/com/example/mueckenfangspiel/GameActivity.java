@@ -302,6 +302,11 @@ public class GameActivity extends AppCompatActivity {
     private boolean isSwipeMode = false;
     private SwipeTrailOverlayView swipeTrailView = null;
     private boolean isBlitzCountdownRunning = false;
+    private static final String STATE_RUN_ACTIVE = "run_active";
+    private static final String STATE_ROUND_COUNTED = "round_counted";
+    private boolean isRunLoaded = false; // Endlos-Spielstand wurde geladen
+    private boolean isRoundCounted = false; // Lauf ist in der Statistik bereits gezählt
+    private Runnable pendingRoundStart = null; // Rundenstart, der noch auf den Countdown wartet
     private final Handler countdownHandler = new Handler(Looper.getMainLooper());
     private boolean isTimeFrozen = false; // Steuert das Einfrieren der Spielzeit
     private float currentRunTimeSeconds = 0f; // Spielzeit der aktuellen Runde in Sekunden
@@ -404,14 +409,23 @@ public class GameActivity extends AppCompatActivity {
 
         applyBackgroundEffectSetting();
 
+        // Neuaufbau durch Android (z. B. Tablet-Drehung, Schriftgröße, Prozessende): laufendes Spiel fortsetzen
+        boolean isRunRestored = savedInstanceState != null && savedInstanceState.getBoolean(STATE_RUN_ACTIVE, false);
+        if (isRunRestored && !isBlitzMode) {
+            // Normal & Endlos haben ihren Spielstand bereits in onPause() gespeichert
+            getIntent().putExtra(isEndlessMode ? "ENDLESS_ACTION" : "NORMAL_ACTION", "RESUME");
+        }
+
         String normalAction = getIntent().getStringExtra("NORMAL_ACTION");
-        if ("RESUME".equals(normalAction)) {
+        boolean isNormalResume = !isBlitzMode && !isEndlessMode && "RESUME".equals(normalAction);
+        int savedNormalTarget = 0;
+        if (isNormalResume) {
             String prefsName = isSwipeMode ? "NormalSwipeSavePrefs" : "NormalSavePrefs";
             String prefix = isSwipeMode ? "normal_swipe_saved_" : "normal_saved_";
             SharedPreferences prefs = getSharedPreferences(prefsName, MODE_PRIVATE);
             currentLevelNum = prefs.getInt(prefix + "level", 1);
             currentScore = prefs.getInt(prefix + "score", 0);
-            targetScore = prefs.getInt(prefix + "target", 10);
+            savedNormalTarget = prefs.getInt(prefix + "target", 0);
             totalRunScore = prefs.getInt(prefix + "total", 0);
             currentLevelAntHits = prefs.getInt(prefix + "ants", 0);
 
@@ -958,6 +972,9 @@ public class GameActivity extends AppCompatActivity {
         SharedPreferences prefs = getSharedPreferences("SettingsPrefs", MODE_PRIVATE);
         // Registiert den Listener für Echtzeit-Aktualisierungen
         preferenceChangeListener = (sharedPrefs, key) -> {
+            if (AutoBackupManager.isBackupStatusKey(key)) {
+                return; // Backup-Status ist keine Spieleinstellung
+            }
             // Werte sofort neu laden
             loadSettings();
             applyFpsSettings();
@@ -966,7 +983,7 @@ public class GameActivity extends AppCompatActivity {
             if (backgroundAmbiance != null) {
                 if (musicVolume > 0f && ambianceEnabled) {
                     backgroundAmbiance.setVolume(musicVolume, musicVolume); // Lautstärke anpassen
-                    if (!backgroundAmbiance.isPlaying() && !isPaused) {
+                    if (!backgroundAmbiance.isPlaying() && !isPaused && !isGameOver) {
                         backgroundAmbiance.start();
                     }
                 } else {
@@ -1014,6 +1031,17 @@ public class GameActivity extends AppCompatActivity {
             maxMosquitos += 2; // Im Normal – Swipe-Modus +2 Mücken pro Welle für flüssiges Wischen
         }
 
+        // Beim Fortsetzen im Normal-Modus Ziel & Mückenanzahl des gespeicherten Levels wiederherstellen
+        if (isNormalResume) {
+            targetScore = savedNormalTarget > 0 ? savedNormalTarget : targetScore;
+            int levelUps = Math.min(currentLevelNum, 5) - 1;
+            maxMosquitos += Math.max(0, levelUps) * ("Profi".equals(difficulty) ? 2 : 1);
+        }
+
+        if (isRunRestored) {
+            restoreRunState(savedInstanceState);
+        }
+
         // Spielfeld starten – nach erstem Layout-Pass, damit areaWidth/areaHeight korrekt sind
         if (gamePlayArea != null) {
             gamePlayArea.post(() -> {
@@ -1048,19 +1076,118 @@ public class GameActivity extends AppCompatActivity {
                         totalRunScore = 0;
                         multiplierManager.reset();
                     }
-                    waitForSoundAndStart(() -> startCountdownAndRun(() -> GameModeManager.getInstance().getActiveStrategy().startEndlessGameplay(this)));
+                    isRunLoaded = true;
+                    startRoundAfterCountdown(() -> GameModeManager.getInstance().getActiveStrategy().startEndlessGameplay(this));
                 } else if (isBlitzMode) {
+                    int savedAntHits = currentLevelAntHits;
                     setupLevel();
+                    if (isRunRestored) {
+                        // setupLevel() geht von einer neuen Runde aus: Ameisen-Zähler & Restzeit wieder einsetzen
+                        currentLevelAntHits = savedAntHits;
+                        updateAntsCounterDisplay();
+                        if (progressTime != null) {
+                            progressTime.setMax(60000);
+                            progressTime.setProgress((int) timeLimitInMs);
+                        }
+                        if (tvTimeDisplay != null) {
+                            tvTimeDisplay.setText(formatTimeMs((int) timeLimitInMs));
+                        }
+                    }
                     isBlitzCountdownRunning = true;
-                    waitForSoundAndStart(() -> startCountdownAndRun(() -> {
+                    startRoundAfterCountdown(() -> {
                         isBlitzCountdownRunning = false;
                         startLevelGameplay();
-                    }));
+                    });
                 } else {
+                    // setupLevel() setzt den Ameisen-Zähler auf 0 - beim Fortsetzen den gespeicherten Stand behalten
+                    int savedAntHits = currentLevelAntHits;
                     setupLevel();
-                    waitForSoundAndStart(() -> startCountdownAndRun(this::startLevelGameplay));
+                    currentLevelAntHits = savedAntHits;
+                    updateAntsCounterDisplay();
+                    startRoundAfterCountdown(this::startLevelGameplay);
                 }
             });
+        }
+    }
+
+    // Speichert den Fortschritt erst, wenn der Spielstand geladen ist (sonst würde er mit Level 1 überschrieben)
+    private void saveProgressIfLoaded() {
+        if (!isEndlessMode || isRunLoaded) {
+            GameModeManager.getInstance().saveProgress(this);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        boolean isRunActive = !isGameOver && !isDebugSandbox && (!isEndlessMode || isRunLoaded);
+        outState.putBoolean(STATE_RUN_ACTIVE, isRunActive);
+        if (!isRunActive) {
+            return;
+        }
+        outState.putBoolean(STATE_ROUND_COUNTED, isRoundCounted);
+        outState.putBoolean("hasTriggeredNewHighscore", hasTriggeredNewHighscore);
+        outState.putInt("runMosquitos", runMosquitos);
+        outState.putInt("runAnts", runAnts);
+        outState.putInt("runGiantAnts", runGiantAnts);
+        outState.putInt("runBosses", runBosses);
+        outState.putInt("runMutatedBosses", runMutatedBosses);
+        outState.putInt("runGolden", runGolden);
+        outState.putInt("runZigzag", runZigzag);
+        outState.putInt("runPanzer", runPanzer);
+        outState.putInt("runHighestCombo", runHighestCombo);
+        outState.putInt("runPowerUps", runPowerUps);
+        outState.putInt("runDebuffs", runDebuffs);
+        outState.putInt("runMysteryPowerUps", runMysteryPowerUps);
+        if (isBlitzMode) {
+            // Blitz-Runden werden nirgends dauerhaft gespeichert
+            outState.putInt("currentLevelNum", currentLevelNum);
+            outState.putInt("currentScore", currentScore);
+            outState.putInt("targetScore", targetScore);
+            outState.putInt("totalRunScore", totalRunScore);
+            outState.putInt("currentLevelAntHits", currentLevelAntHits);
+            outState.putInt("blitzMosquitoBonusPoints", blitzMosquitoBonusPoints);
+            outState.putFloat("blitzSpawnRateMultiplier", blitzSpawnRateMultiplier);
+            outState.putFloat("blitzMaxMosquitosLimit", blitzMaxMosquitosLimit);
+            outState.putFloat("baseSpeed", baseSpeed);
+            outState.putLong("timeLimitInMs", timeLimitInMs);
+            outState.putInt("multiplierTier", multiplierManager.getTier());
+            outState.putInt("multiplierProgress", multiplierManager.getProgress());
+            outState.putBoolean("multiplierOvercharging", multiplierManager.isOvercharging());
+            outState.putInt("multiplierConsecutiveMisses", multiplierManager.getConsecutiveMisses());
+        }
+    }
+
+    private void restoreRunState(Bundle state) {
+        isRoundCounted = state.getBoolean(STATE_ROUND_COUNTED);
+        hasTriggeredNewHighscore = state.getBoolean("hasTriggeredNewHighscore");
+        runMosquitos = state.getInt("runMosquitos");
+        runAnts = state.getInt("runAnts");
+        runGiantAnts = state.getInt("runGiantAnts");
+        runBosses = state.getInt("runBosses");
+        runMutatedBosses = state.getInt("runMutatedBosses");
+        runGolden = state.getInt("runGolden");
+        runZigzag = state.getInt("runZigzag");
+        runPanzer = state.getInt("runPanzer");
+        runHighestCombo = state.getInt("runHighestCombo");
+        runPowerUps = state.getInt("runPowerUps");
+        runDebuffs = state.getInt("runDebuffs");
+        runMysteryPowerUps = state.getInt("runMysteryPowerUps");
+        if (isBlitzMode) {
+            currentLevelNum = state.getInt("currentLevelNum", currentLevelNum);
+            currentScore = state.getInt("currentScore", currentScore);
+            targetScore = state.getInt("targetScore", targetScore);
+            totalRunScore = state.getInt("totalRunScore", totalRunScore);
+            currentLevelAntHits = state.getInt("currentLevelAntHits", currentLevelAntHits);
+            blitzMosquitoBonusPoints = state.getInt("blitzMosquitoBonusPoints", blitzMosquitoBonusPoints);
+            blitzSpawnRateMultiplier = state.getFloat("blitzSpawnRateMultiplier", blitzSpawnRateMultiplier);
+            blitzMaxMosquitosLimit = state.getFloat("blitzMaxMosquitosLimit", blitzMaxMosquitosLimit);
+            baseSpeed = state.getFloat("baseSpeed", baseSpeed);
+            timeLimitInMs = state.getLong("timeLimitInMs", timeLimitInMs);
+            multiplierManager.setTier(state.getInt("multiplierTier"));
+            multiplierManager.setProgress(state.getInt("multiplierProgress"));
+            multiplierManager.setOvercharging(state.getBoolean("multiplierOvercharging"));
+            multiplierManager.setConsecutiveMisses(state.getInt("multiplierConsecutiveMisses"));
         }
     }
 
@@ -1320,13 +1447,42 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    // Startet eine neue Runde nach dem Countdown. Wird der Countdown durch eine Pause unterbrochen,
+    // bleibt der Rundenstart gemerkt und wird von resumeGame() nachgeholt.
+    private void startRoundAfterCountdown(Runnable roundStart) {
+        pendingRoundStart = roundStart;
+        if (isPaused) {
+            isCountdownActive = false;
+            return;
+        }
+        waitForSoundAndStart(() -> startCountdownAndRun(this::runPendingRoundStart));
+    }
+
+    private void runPendingRoundStart() {
+        Runnable roundStart = pendingRoundStart;
+        pendingRoundStart = null;
+        if (roundStart != null) {
+            roundStart.run();
+        }
+    }
+
+    // Bricht einen laufenden Countdown ab, ohne dessen Aktion auszuführen
+    private void interruptCountdown() {
+        countdownHandler.removeCallbacksAndMessages(null);
+        if (activeCountdownOverlay != null && mainLayout != null) {
+            mainLayout.removeView(activeCountdownOverlay);
+        }
+        activeCountdownOverlay = null;
+        isCountdownActive = false;
+    }
+
     // Wartet bei Bedarf kurz, bis der SoundPool-Audiobuffer fertig geladen ist
     private void waitForSoundAndStart(Runnable action) {
         if (isCountdownSoundLoaded) {
             action.run();
         } else {
             // Wartet 500ms, damit der Audiotreiber soundCountdown1 garantiert im Speicher hat
-            new Handler(Looper.getMainLooper()).postDelayed(action, 500);
+            countdownHandler.postDelayed(action, 500);
         }
     }
 
@@ -1339,7 +1495,7 @@ public class GameActivity extends AppCompatActivity {
             activeCountdownOverlay = null;
         }
 
-        if (mainLayout == null || isGameOver) {
+        if (mainLayout == null || isGameOver || isDestroyed()) {
             isCountdownActive = false;
             return;
         }
@@ -1454,10 +1610,12 @@ public class GameActivity extends AppCompatActivity {
     }
 
     public void startLevelGameplay() {
+        if (isDestroyed()) return;
         isLevelUpInProgress = false;
         isCountdownActive = false; // Countdown-Sperre für Gameplay zwingend aufheben!
         if (isBlitzMode && isBlitzCountdownRunning) return;
-        if (currentLevelNum == 1) {
+        if (currentLevelNum == 1 && !isRoundCounted) {
+            isRoundCounted = true;
             incrementStat("total_games_played");
         }
         if (isGameOver) return;
@@ -1501,6 +1659,9 @@ public class GameActivity extends AppCompatActivity {
     private final Choreographer.FrameCallback frameCallback = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long frameTimeNanos) {
+            if (isDestroyed()) {
+                return; // Activity ist beendet: Schleife nicht erneut anmelden
+            }
             if (isGameOver || isPaused || isCountdownActive) {
                 Choreographer.getInstance().postFrameCallback(this);
                 return;
@@ -2139,6 +2300,7 @@ public class GameActivity extends AppCompatActivity {
                 });
                 colorAnim.start();
                 data.colorAnimator = colorAnim;
+                Background3DHelper.cancelOnDetach(insektView, colorAnim);
 
             } else if (chance < GameProbabilities.SUPER_RAINBOW_SPAWN_CHANCE) {
                 // Falls Zufall < 0.002f, aber x10 noch nicht erreicht -> als normale Mücke spawnen
@@ -2307,6 +2469,7 @@ public class GameActivity extends AppCompatActivity {
                         });
                         greyWhiteAnim.start();
                         data.colorAnimator = greyWhiteAnim;
+                        Background3DHelper.cancelOnDetach(insektView, greyWhiteAnim);
 
                         Background3DHelper.applyGlowPulseAnimation(insektView);
                     }
@@ -3489,6 +3652,12 @@ public class GameActivity extends AppCompatActivity {
     }
 
     public void executeGameOver() {
+        if (isGameOver || isDestroyed()) {
+            return; // Highscore & Statistik nicht doppelt speichern
+        }
+        if (countDownTimer != null) {
+            countDownTimer.cancel();
+        }
         multiplierManager.reset();
         updateMultiplierHud();
         stopBlackHoleEffect();
@@ -3633,6 +3802,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void restartGame() {
+        isRoundCounted = false;
         isPaused = false;
         isGameOver = false;
 
@@ -3794,19 +3964,17 @@ public class GameActivity extends AppCompatActivity {
         // 3. Level visuell vorbereiten & Gameplay mit Countdown neu starten
         setupLevel();
         if (isEndlessMode) {
-            waitForSoundAndStart(() -> startCountdownAndRun(() -> {
+            startRoundAfterCountdown(() -> {
                 GameModeManager.getInstance().getActiveStrategy().startEndlessGameplay(this);
-            }));
+            });
         } else if (isBlitzMode) {
             isBlitzCountdownRunning = true;
-            waitForSoundAndStart(() -> startCountdownAndRun(() -> {
+            startRoundAfterCountdown(() -> {
                 isBlitzCountdownRunning = false;
                 startLevelGameplay();
-            }));
+            });
         } else {
-            waitForSoundAndStart(() -> startCountdownAndRun(() -> {
-                startLevelGameplay();
-            }));
+            startRoundAfterCountdown(this::startLevelGameplay);
         }
     }
 
@@ -3884,15 +4052,35 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void pauseGame() {
-        if (isGameOver || isPaused) {
+        if (isGameOver) {
             return;
+        }
+        if (isPaused) {
+            // Pause während des Fortsetzen-Countdowns: zurück ins Pause-Menü statt im Hintergrund weiterzuspielen
+            if (isCountdownActive) {
+                interruptCountdown();
+                if (layoutPause != null) {
+                    layoutPause.setVisibility(View.VISIBLE);
+                }
+                View comboContainer = findViewById(R.id.container_combo_display);
+                if (comboContainer != null) {
+                    comboContainer.setVisibility(View.GONE);
+                }
+                if (hugDebugMusicPlayer != null) {
+                    hugDebugMusicPlayer.setVisibility(View.GONE);
+                }
+            }
+            return;
+        }
+        if (isCountdownActive) {
+            interruptCountdown();
         }
         isPaused = true;
         pauseStartTimeMs = System.currentTimeMillis();
 
         // Speichert den Endlos-Modus Spielstand beim Öffnen des Pause-Menüs
         if (isEndlessMode) {
-            GameModeManager.getInstance().saveProgress(this);
+            saveProgressIfLoaded();
         }
 
         // Rahmeneffekt & Timer bei Pause ausblenden
@@ -4013,6 +4201,13 @@ public class GameActivity extends AppCompatActivity {
 
                 Choreographer.getInstance().removeFrameCallback(frameCallback);
                 Choreographer.getInstance().postFrameCallback(frameCallback);
+
+                // Spielzeit erst nach dem Countdown weiterlaufen lassen
+                if (pendingRoundStart != null) {
+                    runPendingRoundStart();
+                } else if (!isTimeFrozen) {
+                    startTimer();
+                }
             };
 
             // Wenn im Sandbox-Modus direkt fortsetzen ohne Countdown
@@ -4028,7 +4223,6 @@ public class GameActivity extends AppCompatActivity {
             }
 
             applyFpsSettings();
-            startTimer();
 
             // Auch alle aktiven Test-Musiken aus dem Debug-Menü fortsetzen
             if (testMenuPlayer != null && !testMenuPlayer.isPlaying() && musicVolume > 0f) {
@@ -4174,6 +4368,7 @@ public class GameActivity extends AppCompatActivity {
                     });
                     greyWhiteAnim.start();
                     data.colorAnimator = greyWhiteAnim;
+                    Background3DHelper.cancelOnDetach(insektView, greyWhiteAnim);
 
                     Background3DHelper.applyGlowPulseAnimation(insektView);
                 }
@@ -4834,9 +5029,10 @@ public class GameActivity extends AppCompatActivity {
                     // Sandbox temporär erlauben oder Countdown erzwingen
                     boolean wasSandbox = isDebugSandbox;
                     isDebugSandbox = false; // Kurzzeitig auf normal schalten, damit der Countdown startet
-                    startCountdownAndRun(() -> {
-                        isDebugSandbox = wasSandbox; // Sandbox-Status wiederherstellen
-                    });
+                    pendingRoundStart = () -> {
+                        isDebugSandbox = wasSandbox; // Sandbox-Status wiederherstellen (auch nach einer Pause)
+                    };
+                    startCountdownAndRun(this::runPendingRoundStart);
                     break;
                 case 63: // Magnet-Power-Up spawnen
                     spawnSpecificPowerUp(11);
@@ -7086,6 +7282,7 @@ public class GameActivity extends AppCompatActivity {
             });
             colorAnim.start();
             data.colorAnimator = colorAnim;
+            Background3DHelper.cancelOnDetach(rainbowView, colorAnim);
 
             Background3DHelper.applyGlowPulseAnimation(rainbowView);
         }
@@ -7180,6 +7377,7 @@ public class GameActivity extends AppCompatActivity {
             });
             colorAnim.start();
             data.colorAnimator = colorAnim;
+            Background3DHelper.cancelOnDetach(superRainbowView, colorAnim);
         }
 
         superRainbowView.setOnClickListener(v -> {
@@ -7933,9 +8131,7 @@ public class GameActivity extends AppCompatActivity {
         }
 
         // Spiellogik pausieren (hält Timer, Musik & Choreografer-Loop an)
-        if (!isPaused) {
-            pauseGame();
-        }
+        pauseGame();
 
         // Sprache ermitteln (Deutsch vs. Englisch)
         boolean isEn = "en".equals(getResources().getConfiguration().locale.getLanguage());
@@ -8047,7 +8243,7 @@ public class GameActivity extends AppCompatActivity {
     private void returnToMainMenu() {
         // Spielstand nur speichern, wenn das Spiel nicht im Game-Over-Zustand ist
         if (!isGameOver) {
-            GameModeManager.getInstance().saveProgress(this);
+            saveProgressIfLoaded();
         }
 
         Intent intent = new Intent(GameActivity.this, MainActivity.class);
@@ -8071,7 +8267,7 @@ public class GameActivity extends AppCompatActivity {
         super.onPause();
 
         // 1. Spiel automatisch in den Pause-Zustand versetzen
-        if (!isGameOver && !isPaused) {
+        if (!isGameOver) {
             pauseGame();
         }
 
@@ -8088,7 +8284,7 @@ public class GameActivity extends AppCompatActivity {
 
         // 4. Speicherstände sichern
         if (!isGameOver) {
-            GameModeManager.getInstance().saveProgress(this);
+            saveProgressIfLoaded();
         }
         if (containerBossHp != null) {
             containerBossHp.setVisibility(View.GONE);
@@ -8138,6 +8334,14 @@ public class GameActivity extends AppCompatActivity {
             musicSeekHandler.removeCallbacks(musicSeekRunnable);
         }
 
+        // Alle noch geplanten Aktionen verwerfen, damit nach dem Verlassen nichts mehr startet
+        pendingRoundStart = null;
+        interruptCountdown();
+        borderHandler.removeCallbacksAndMessages(null);
+        powerUpHandler.removeCallbacksAndMessages(null);
+        chainLightningHandler.removeCallbacksAndMessages(null);
+        cancelAllActiveAnimators();
+
         Choreographer.getInstance().removeFrameCallback(frameCallback);
         if (countDownTimer != null) {
             countDownTimer.cancel();
@@ -8148,6 +8352,10 @@ public class GameActivity extends AppCompatActivity {
         }
 
         // MediaPlayer-Speicher freigeben
+        if (gameModeMusicPlayer != null) {
+            gameModeMusicPlayer.release();
+            gameModeMusicPlayer = null;
+        }
         if (backgroundAmbiance != null) {
             if (backgroundAmbiance.isPlaying()) {
                 backgroundAmbiance.stop();
@@ -8384,6 +8592,10 @@ public class GameActivity extends AppCompatActivity {
     }
 
     public void setCountDownTimer(CountDownTimer timer) {
+        // Alten Timer immer stoppen, damit nie zwei Timer gleichzeitig laufen
+        if (this.countDownTimer != null && this.countDownTimer != timer) {
+            this.countDownTimer.cancel();
+        }
         this.countDownTimer = timer;
     }
 

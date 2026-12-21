@@ -1,3 +1,11 @@
+📌 v1.4.4-b1
+-----------------------------------------
+• ⏸️ Pause & Countdown: Time only continues after the countdown, and the game stays paused if you leave the app during it. Highscores are no longer saved twice.
+• 🎯 Resuming Normal Mode: Target, mosquito count and ant counter are kept when you resume.
+• 📱 Screen Rotation: The game stays in portrait mode, and running rounds are no longer lost when Android rebuilds the screen.
+• 💾 Backup & Restore: The automatic backup runs in the background, now also supports Android 7 to 9, and can be selected on first launch after a reinstall. Invalid files are rejected with a message during import.
+• ⚡ Performance: Animations of despawned insects and the music are now stopped properly.
+
 📌 v1.4.3-b3
 -----------------------------------------
 • 🛡️ In-App Update Stability & Signature Checks: Incremented Android version codes, expanded global FileProvider mapping, added grant read/write URI flags for Package Installer, and added seamless redirection to system settings for unknown app sources to ensure smooth APK updates.
