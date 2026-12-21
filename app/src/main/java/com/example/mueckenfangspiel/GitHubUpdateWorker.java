@@ -26,9 +26,9 @@ import java.net.URL;
 
 public class GitHubUpdateWorker extends Worker {
 
-    private static final String GITHUB_REPO = "/tgmedia-games/Mosquito_Catch_Game";
+    private static final String GITHUB_REPO = "tgmedia-games/Mosquito_Catch_Game";
     private static final String GITHUB_API_URL = "https://api.github.com/repos/" + GITHUB_REPO + "/releases/latest";
-    private static final String GITHUB_RELEASE_PAGE_URL = "https://github.com" + GITHUB_REPO + "/releases/latest";
+    private static final String GITHUB_RELEASE_PAGE_URL = "https://github.com/" + GITHUB_REPO + "/releases/latest";
     private static final String CHANNEL_ID = "github_update_channel";
 
     public GitHubUpdateWorker(@NonNull Context context, @NonNull WorkerParameters workerParams) {
@@ -58,17 +58,30 @@ public class GitHubUpdateWorker extends Worker {
 
                 JSONObject releaseJson = new JSONObject(sb.toString());
                 String latestVersion = releaseJson.optString("tag_name", "");
+                String releaseNotes = releaseJson.optString("body", "");
                 String currentVersion = BuildConfig.VERSION_NAME;
+
+                String apkDownloadUrl = null;
+                org.json.JSONArray assets = releaseJson.optJSONArray("assets");
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject asset = assets.getJSONObject(i);
+                        String name = asset.optString("name", "");
+                        String downloadUrl = asset.optString("browser_download_url", "");
+                        if (name.endsWith(".apk") || downloadUrl.endsWith(".apk")) {
+                            apkDownloadUrl = downloadUrl;
+                            break;
+                        }
+                    }
+                }
 
                 // Prüfen, ob eine neuere Version existiert
                 if (isNewerVersion(latestVersion, currentVersion)) {
                     SharedPreferences prefs = getApplicationContext().getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
                     String lastNotifiedVersion = prefs.getString("notified_github_release_version", "");
 
-                    // Doppel-Benachrichtigungen für dieselbe Version vermeiden
-
                     if (!latestVersion.equalsIgnoreCase(lastNotifiedVersion)) {
-                        sendUpdateNotification(latestVersion);
+                        UpdateManager.showUpdateNotification(getApplicationContext(), latestVersion, releaseNotes, apkDownloadUrl);
 
                         // Gemeldete Version in SharedPreferences speichern
                         prefs.edit().putString("notified_github_release_version", latestVersion).apply();

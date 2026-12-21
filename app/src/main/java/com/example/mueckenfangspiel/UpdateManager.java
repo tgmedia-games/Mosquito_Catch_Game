@@ -92,7 +92,7 @@ public class UpdateManager {
                             if (isManualCheck) {
                                 showUpdateDialog(activity, latestVersion, releaseNotes, finalApkUrl);
                             } else {
-                                showUpdateNotification(activity, latestVersion, finalApkUrl);
+                                showUpdateNotification(activity, latestVersion, releaseNotes, finalApkUrl);
                             }
                         });
                     } else if (isManualCheck) {
@@ -153,7 +153,7 @@ public class UpdateManager {
         return digits.isEmpty() ? 0 : Integer.parseInt(digits);
     }
 
-    private static void showUpdateDialog(Activity activity, String version, String notes, String apkUrl) {
+    public static void showUpdateDialog(Activity activity, String version, String notes, String apkUrl) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
@@ -170,7 +170,7 @@ public class UpdateManager {
 
     private static final String CHANNEL_ID = "update_channel";
 
-    private static void showUpdateNotification(Context context, String version, String apkUrl) {
+    public static void showUpdateNotification(Context context, String version, String notes, String apkUrl) {
         // Notification Channel für Android 8.0+ erstellen
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "App Updates", NotificationManager.IMPORTANCE_DEFAULT);
@@ -181,15 +181,19 @@ public class UpdateManager {
             }
         }
 
-        // Intent beim Klick auf die Benachrichtigung (öffnet das Update-Dialog)
+        // Intent beim Klick auf die Benachrichtigung (öffnet MainActivity und triggert den Update-Dialog)
         Intent intent = new Intent(context, MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        intent.putExtra("show_update_dialog", true);
+        intent.putExtra("update_version", version);
+        intent.putExtra("update_notes", notes);
+        intent.putExtra("update_apk_url", apkUrl);
+        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 1001, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.mueckeicon) // Nutzt das Mückenicon
                 .setContentTitle("\uD83D\uDE80 Update verfügbar (" + version + ")")
-                .setContentText("Eine neue Version des Mückenfangspiels ist da! Tippen zum Öffnen.")
+                .setContentText("Eine neue Version des Mückenfangspiels ist da! Tippen zum Installieren.")
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true);
@@ -239,34 +243,44 @@ public class UpdateManager {
         ContextCompat.registerReceiver(activity, onComplete, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED);
     }
 
-    public static void promptInstallApk(Activity activity, File apkFile) {
-        if (!apkFile.exists()) {
+    public static void promptInstallApk(Context context, File apkFile) {
+        if (context == null || apkFile == null || !apkFile.exists()) {
             return;
         }
 
         // Auf Android 8.0+ prüfen, ob die Berechtigung für "Unbekannte Apps installieren" erteilt wurde
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (!activity.getPackageManager().canRequestPackageInstalls()) {
-                new AlertDialog.Builder(activity)
-                        .setTitle(activity.getString(R.string.update_permission_title))
-                        .setMessage(activity.getString(R.string.update_permission_message))
-                        .setPositiveButton(activity.getString(R.string.update_permission_btn_settings), (dialog, which) -> {
-                            Intent settingIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
-                            settingIntent.setData(Uri.parse("package:" + activity.getPackageName()));
-                            activity.startActivity(settingIntent);
-                        })
-                        .setNegativeButton(activity.getString(R.string.update_permission_btn_cancel), null)
-                        .show();
+            if (!context.getPackageManager().canRequestPackageInstalls()) {
+                if (context instanceof Activity) {
+                    Activity activity = (Activity) context;
+                    if (!activity.isFinishing() && !activity.isDestroyed()) {
+                        new AlertDialog.Builder(activity)
+                                .setTitle(activity.getString(R.string.update_permission_title))
+                                .setMessage(activity.getString(R.string.update_permission_message))
+                                .setPositiveButton(activity.getString(R.string.update_permission_btn_settings), (dialog, which) -> {
+                                    Intent settingIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                                    settingIntent.setData(Uri.parse("package:" + activity.getPackageName()));
+                                    activity.startActivity(settingIntent);
+                                })
+                                .setNegativeButton(activity.getString(R.string.update_permission_btn_cancel), null)
+                                .show();
+                    }
+                } else {
+                    Intent settingIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                    settingIntent.setData(Uri.parse("package:" + context.getPackageName()));
+                    settingIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(settingIntent);
+                }
                 return;
             }
         }
 
         // APK über FileProvider an den Android-Installer übergeben
-        Uri apkUri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", apkFile);
+        Uri apkUri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", apkFile);
         Intent installIntent = new Intent(Intent.ACTION_VIEW);
         installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
         installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        activity.startActivity(installIntent);
+        context.startActivity(installIntent);
     }
 }

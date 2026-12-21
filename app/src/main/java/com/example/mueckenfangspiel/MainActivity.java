@@ -72,6 +72,8 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
+        checkIntentForUpdate(getIntent());
+
         // Automatischer Check im Hintergrund beim Start
         UpdateManager.checkForUpdates(this, false);
 
@@ -411,6 +413,25 @@ public class MainActivity extends AppCompatActivity {
         super.onPause();
         // Musik stoppen/pausieren, wenn das Hauptmenü nicht sichtbar ist
         MenuMusicManager.pauseMusic();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        checkIntentForUpdate(intent);
+    }
+
+    private void checkIntentForUpdate(Intent intent) {
+        if (intent != null && intent.getBooleanExtra("show_update_dialog", false)) {
+            String version = intent.getStringExtra("update_version");
+            String notes = intent.getStringExtra("update_notes");
+            String apkUrl = intent.getStringExtra("update_apk_url");
+            intent.removeExtra("show_update_dialog");
+            if (apkUrl != null && !apkUrl.isEmpty()) {
+                UpdateManager.showUpdateDialog(this, version, notes, apkUrl);
+            }
+        }
     }
 
     @Override
