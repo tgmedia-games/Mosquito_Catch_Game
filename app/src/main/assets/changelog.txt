@@ -1,3 +1,7 @@
+📌 v1.4.3-b3
+-----------------------------------------
+• 🛡️ In-App-Update-Stabilität & Signature-Checks: Erhöhung des Android Version Codes, globale FileProvider-Freigabe, verbesserte URI-Schreib-/Leserechte für den Paket-Installer sowie direkte Weiterleitung zu den Systemeinstellungen bei fehlender Berechtigung für unbekannte Quellen zur Vermeidung von Installationsabbrüchen.
+
 📌 v1.4.3-b2
 -----------------------------------------
 • 🚀 GitHub In-App-Update-Kopplung & Fixes: Behebung des Push-Notification-Klickfehlers auf Android 12+ / 14 (Galaxy S26 Ultra / One UI) durch Korrektur der Repository-API-URLs, direkte Übergabe der Update-Parameter (Version, Release-Notes, APK-Download-URL) im Notification-Intent, automatische Öffnung des nativen In-App-Update-Dialogs beim Antippen der Benachrichtigung sowie FileProvider-Kopplung für eine reibungslose APK-Installation.

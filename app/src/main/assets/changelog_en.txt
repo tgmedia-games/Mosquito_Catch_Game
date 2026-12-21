@@ -1,3 +1,7 @@
+📌 v1.4.3-b3
+-----------------------------------------
+• 🛡️ In-App Update Stability & Signature Checks: Incremented Android version codes, expanded global FileProvider mapping, added grant read/write URI flags for Package Installer, and added seamless redirection to system settings for unknown app sources to ensure smooth APK updates.
+
 📌 v1.4.3-b2
 -----------------------------------------
 • 🚀 GitHub In-App Update Coupling & Fixes: Resolved push notification click hangups on Android 12+ / 14 (Galaxy S26 Ultra / One UI) by fixing repository API URLs, directly passing update parameters (version, release notes, APK download URL) via notification intents, automatically prompting the native in-app update dialog upon notification tap, and refining FileProvider coupling for seamless APK installation.

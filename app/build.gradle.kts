@@ -10,8 +10,8 @@ android {
         applicationId = "com.example.mueckenfangspiel"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "v1.4.3-b2"
+        versionCode = 1433
+        versionName = "v1.4.3-b3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
