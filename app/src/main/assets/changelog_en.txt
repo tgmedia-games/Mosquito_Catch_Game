@@ -1,3 +1,7 @@
+📌 v1.4.3-b2
+-----------------------------------------
+• 🚀 GitHub In-App Update Coupling & Fixes: Resolved push notification click hangups on Android 12+ / 14 (Galaxy S26 Ultra / One UI) by fixing repository API URLs, directly passing update parameters (version, release notes, APK download URL) via notification intents, automatically prompting the native in-app update dialog upon notification tap, and refining FileProvider coupling for seamless APK installation.
+
 📌 v1.4.3-b1
 -----------------------------------------
 • ⏱️ Active Power-Up & Debuff HUD Remaining Time Display: New dynamic remaining time container widget below the multiplier for all 9 timed effects (Double Score, Magnet, Slow, Freeze, Black Hole, Chain Lightning, Shock, No Score, Lights Out) featuring circular progress rings, color coding (Gold/Red), second counters, pause synchronization, and cross-mode support.
