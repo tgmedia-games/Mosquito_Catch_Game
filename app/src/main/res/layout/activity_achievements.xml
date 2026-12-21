@@ -55,63 +55,72 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tv_achievements_title" />
 
-    <!-- Kompakte Filter-Leiste -->
-    <HorizontalScrollView
-        android:id="@+id/scroll_filter_bar"
+    <!-- Kompakter HUD-Container für die Filter-Leiste -->
+    <FrameLayout
+        android:id="@+id/container_filter_hud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="24dp"
-        android:scrollbars="none"
+        android:background="@drawable/menu_card_background"
+        android:padding="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tv_achievements_summary">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
+        <HorizontalScrollView
+            android:id="@+id/scroll_filter_bar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="horizontal">
+            android:scrollbars="none"
+            android:clipToPadding="false">
 
-            <Button
-                android:id="@+id/btn_filter_all"
+            <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
-                android:backgroundTint="#4CAF50"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="Alle (0)"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btn_filter_in_progress"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginEnd="8dp"
-                android:backgroundTint="#E0E0E0"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="In Arbeit (0)"
-                android:textColor="#333333"
-                android:textSize="13sp" />
+                <Button
+                    android:id="@+id/btn_filter_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="8dp"
+                    android:backgroundTint="#4CAF50"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="Alle (0)"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btn_filter_completed"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:backgroundTint="#E0E0E0"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="Erreicht (0)"
-                android:textColor="#333333"
-                android:textSize="13sp" />
+                <Button
+                    android:id="@+id/btn_filter_in_progress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="8dp"
+                    android:backgroundTint="#E0E0E0"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="In Arbeit (0)"
+                    android:textColor="#333333"
+                    android:textSize="13sp" />
 
-        </LinearLayout>
-    </HorizontalScrollView>
+                <Button
+                    android:id="@+id/btn_filter_completed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:backgroundTint="#E0E0E0"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="Erreicht (0)"
+                    android:textColor="#333333"
+                    android:textSize="13sp" />
+
+            </LinearLayout>
+        </HorizontalScrollView>
+    </FrameLayout>
 
     <!-- ScrollView für alle Erfolge -->
     <ScrollView
@@ -119,7 +128,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="24dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="12dp"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="16dp"
 
@@ -130,7 +139,7 @@
         app:layout_constraintBottom_toTopOf="@+id/btn_back_achievements"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/scroll_filter_bar">
+        app:layout_constraintTop_toBottomOf="@+id/container_filter_hud">
 
         <LinearLayout
             android:id="@+id/container_achievements"

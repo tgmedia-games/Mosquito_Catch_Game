@@ -1,3 +1,10 @@
+📌 v1.4.3-b1
+-----------------------------------------
+• ⏱️ Aktive Power-Up & Debuff Restzeit-Anzeige im HUD: Neues dynamisches Restzeit-Container-Widget unterhalb des Multiplikators für alle 9 zeitbasierten Effekte (Punkte-Doppler, Magnet, Verlangsamung, Freeze, Schwarzes Loch, Kettenblitz, Schock, Punkte-Sperre, Licht Aus) mit kreisrundem Fortschrittsring, Farbunterscheidung (Gold/Rot), feiner Sekundenanzeige, Pausensynchronisation und modusübergreifender Unterstützung.
+• 📖 Schnellzugriff & Kategorie-Filter im Lexikon: Neue horizontal scrollbare Filterleiste im Insekten-Lexikon mit 5 Kategorien (Alle, Insekten & Gegner, Power-Ups, Debuffs, Spielmechaniken), bilingualer Beschriftung, edlem HUD-Hintergrund-Container und flüssiger Kategorien-Filterung.
+• ⚡ Perfektionierte Combo- & Multiplikator-Reset-Logik: Konsistentes Zurücksetzen von Combo, Multiplikator, Fortschrittsring und Hyper-Modus bei Fehltipps und Fehlwischen über alle 6 Spielmodi (Normal, Blitz, Endlos + Swipe-Varianten) bei vollem Schutz vor unfairen Resets während laufender Wischbewegungen oder Freeze.
+• 🧹 Code-Qualität & System-Stabilität: Vollständiges Zurücksetzen aller Restzeit-Endzeitstempel bei Levelaufstieg & Reset, Behebung potenzieller Memory-Leaks und Einbindung von Érfolgen in den automatischen Backup-Manager.
+
 📌 v1.4.2-b1
 -----------------------------------------
 • 🦟 Neue Große Standardmücke: Neue Standard-Mückenvariante (3 Basispunkte, ~10 % Spawn-Chance) mit flüssiger Grau-Weiß-Wellenanimation (gekoppelt an den Grafik-Schalter „Wellen-Animation“), Allzeit-Statistik-Erfassung, 11 neuen Meilenstein-Erfolgen, Live-Erfolgen und Debug-Spawn.

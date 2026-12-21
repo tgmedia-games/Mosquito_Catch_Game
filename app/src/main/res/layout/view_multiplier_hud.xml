@@ -102,4 +102,16 @@
 
     </LinearLayout>
 
+    <!-- Container für aktive Power-Up / Debuff Restzeit-Badges (unabhängig von Combo-Sichtbarkeit) -->
+    <LinearLayout
+        android:id="@+id/container_active_powerup_badges"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@+id/container_compact_combo"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="4dp" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,3 +1,10 @@
+📌 v1.4.3-b1
+-----------------------------------------
+• ⏱️ Active Power-Up & Debuff HUD Remaining Time Display: New dynamic remaining time container widget below the multiplier for all 9 timed effects (Double Score, Magnet, Slow, Freeze, Black Hole, Chain Lightning, Shock, No Score, Lights Out) featuring circular progress rings, color coding (Gold/Red), second counters, pause synchronization, and cross-mode support.
+• 📖 Quick Access & Category Filters in Lexicon: New horizontally scrollable filter bar in the Insect Lexicon with 5 categories (All, Insects & Enemies, Power-Ups, Debuffs, Game Mechanics), bilingual labels, refined HUD background container, and smooth category filtering.
+• ⚡ Perfected Combo & Multiplier Reset Mechanics: Consistent resetting of combo, multiplier, progress ring, and Hyper Mode on miss-taps  and miss-swipes across all 6 game modes (Normal, Blitz, Endless + Swipe variants), fully preserving miss-protection during active swipes or Freeze.
+• 🧹 Code Quality & System Stability: Complete clearing of all remaining time timestamps upon level-up & resets, resolution of potential memory leaks, and inclusion of achievements in the automated local backup manager.
+
 📌 v1.4.2-b1
 -----------------------------------------
 • 🦟 New Large Standard Mosquito: New standard mosquito variant (3 base points, ~10% spawn chance) featuring a smooth grey-white wave animation (coupled with the "Wave Animation" graphics switch), all-time stats tracking, 11 new milestone achievements, live achievements, and debug spawn.

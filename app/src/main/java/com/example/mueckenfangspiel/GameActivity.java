@@ -34,6 +34,7 @@ import android.os.Vibrator;
 import android.text.InputType;
 import android.view.Choreographer;
 import android.view.Display;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -173,7 +174,6 @@ public class GameActivity extends AppCompatActivity {
     private int soundBlackHoleActivate;
     private boolean isBlackHoleActive = false;
     private float blackHoleDurationTicks = 0f;
-    private long blackHoleEndTimeMs = 0L;
     private View blackHoleView = null;
 
     // Kettenblitz Power-Up Variablen
@@ -187,7 +187,6 @@ public class GameActivity extends AppCompatActivity {
     private int soundFreezeActivate;
     private boolean isFreezeActive;
     private float freezeDurationTicks = 0f;
-    private long freezeEndTimeMs = 0L;
     private View snowfallOverlayView = null;
     private long lastTouchTapTimeMs = 0L; // Debounce-Sperre gegen Mehrfachtreffer bei überlappenden Mücken
 
@@ -237,6 +236,21 @@ public class GameActivity extends AppCompatActivity {
     private View containerMultiplierDisplay;
     private ValueAnimator multiplierRainbowAnimator = null;
     private ValueAnimator multiplierEnergyAnimator = null;
+
+    private LinearLayout containerCompactCombo;
+    private TextView tvCompactCombo;
+    private ProgressBar progressCompactCombo;
+    private LinearLayout containerActivePowerUpBadges;
+    // Zeitstempel für präzise Restzeit-Badges
+    private long doubleScoreEndTimeMs = 0L;
+    private long magnetEndTimeMs = 0L;
+    private long freezeEndTimeMs = 0L;
+    private long blackHoleEndTimeMs = 0L;
+    private long chainLightningEndTimeMs = 0L;
+    private long slowdownEndTimeMs = 0L;
+    private long shockEndTimeMs = 0L;
+    private long scoreBlockEndTimeMs = 0L;
+    private long lightsOutEndTimeMs = 0L;
 
     private int currentLevelNum = 1;
     private int targetScore = GameProbabilities.NORMAL_MODE_BASE_TARGET;
@@ -463,6 +477,11 @@ public class GameActivity extends AppCompatActivity {
         containerBossHp = findViewById(R.id.container_boss_hp);
         tvBossHpTitle = findViewById(R.id.tv_boss_hp_title);
         progressBossHp = findViewById(R.id.progress_boss_hp);
+        containerCompactCombo = findViewById(R.id.container_compact_combo);
+        tvCompactCombo = findViewById(R.id.tv_compact_combo);
+        progressCompactCombo = findViewById(R.id.progress_compact_combo);
+        containerActivePowerUpBadges = findViewById(R.id.container_active_powerup_badges);
+
         Button btnPause = findViewById(R.id.btn_pause);
         Button btnResume = findViewById(R.id.btn_resume);
         Button btnPauseRestart = findViewById(R.id.btn_pause_restart);
@@ -763,30 +782,8 @@ public class GameActivity extends AppCompatActivity {
                         }
                         updateMultiplierHud();
 
-                        // Wenn der Frier-Effekt aktiv ist = Schonfrist, kein Combo-Reset bei Daneben-Klicks
-                        if (isFreezeActive) {
-                            return false;
-                        }
-
-                        // Klick ins Leere, Combo & Hyper-Modus sofort zurücksetzen
-                        if (comboCount > 1) {
-                            playComboSound(soundComboFinished);
-                        }
-                        comboCount = 0;
-                        lastCatchTimeMs = 0;
-                        lastHyperComboTierReached = 0;
-                        hideHyperBorderEffect();
-                        if (tvComboCount != null) {
-                            tvComboCount.setText("Combo: 0");
-                            tvComboCount.setTextColor(Color.parseColor("#FF9800"));
-                        }
-                        if (progressComboTime != null) {
-                            progressComboTime.setProgress(0);
-                        }
-                        if (tvComboTime != null) {
-                            tvComboTime.setText("0.0s");
-                        }
-                        return false; // Klick ins Leere durchlassen
+                        resetCombo();
+                        return false;
                     }
                 }
 
@@ -794,13 +791,10 @@ public class GameActivity extends AppCompatActivity {
             });
 
             gamePlayArea.setOnClickListener(v -> {
-                if (isGameOver || isSwipeMode) return;
-                // Klick ins Leere (Hintergrund) = Combo gebrochen
-                if (comboCount > 1) {
-                    playComboSound(soundComboFinished);
+                if (isGameOver || isSwipeMode) {
+                    return;
                 }
-                comboCount = 0;
-                lastCatchTimeMs = 0;
+               resetCombo();
             });
         }
 
@@ -1070,6 +1064,29 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    public void resetCombo() {
+        if (isFreezeActive) {
+            return; // Frier-Effekt bietet Schonfrist vor Combo-Reset
+        }
+        if (comboCount > 1) {
+            playComboSound(soundComboFinished);
+        }
+        comboCount = 0;
+        lastCatchTimeMs = 0;
+        lastHyperComboTierReached = 0;
+        hideHyperBorderEffect();
+        if (tvComboCount != null) {
+            tvComboCount.setText("Combo: 0");
+            tvComboCount.setTextColor(Color.parseColor("#FF9800"));
+        }
+        if (progressComboTime != null) {
+            progressComboTime.setProgress(0);
+        }
+        if (tvComboTime != null) {
+            tvComboTime.setText("0.0s");
+        }
+    }
+
     private void trackStream(int streamId) {
         if (streamId > 0) {
             synchronized (allActiveEffectStreamIds) {
@@ -1092,6 +1109,19 @@ public class GameActivity extends AppCompatActivity {
         if (powerUpHandler != null) {
             powerUpHandler.removeCallbacksAndMessages(null);
         }
+
+        // Restzeit-Endzeitstempel der Power-Ups & Debuffs vollständig zurücksetzen
+        doubleScoreEndTimeMs = 0L;
+        magnetEndTimeMs = 0L;
+        freezeEndTimeMs = 0L;
+        blackHoleEndTimeMs = 0L;
+        chainLightningEndTimeMs = 0L;
+        slowdownEndTimeMs = 0L;
+        shockEndTimeMs = 0L;
+        scoreBlockEndTimeMs = 0L;
+        lightsOutEndTimeMs = 0L;
+
+        cancelAllActiveAnimators();
 
         scoreMultiplier = 1;
         if (overlayDarkness != null) {
@@ -1142,6 +1172,35 @@ public class GameActivity extends AppCompatActivity {
 
         stopFreezeEffect();
         stopBlackHoleEffect();
+    }
+
+    private void cancelAllActiveAnimators() {
+        if (scoreAnimator != null && scoreAnimator.isRunning()) {
+            scoreAnimator.cancel();
+        }
+        if (totalScoreAnimator != null && totalScoreAnimator.isRunning()) {
+            totalScoreAnimator.cancel();
+        }
+        if (bossHpAnimator != null && bossHpAnimator.isRunning()) {
+            bossHpAnimator.cancel();
+        }
+        if (multiplierRainbowAnimator != null && multiplierRainbowAnimator.isRunning()) {
+            multiplierRainbowAnimator.cancel();
+        }
+        if (multiplierEnergyAnimator != null && multiplierEnergyAnimator.isRunning()) {
+            multiplierEnergyAnimator.cancel();
+        }
+        if (rainbowAnimator != null && rainbowAnimator.isRunning()) {
+            rainbowAnimator.cancel();
+        }
+        if (activeMosquitos != null) {
+            for (MueckeData m : new ArrayList<>(activeMosquitos)) {
+                if (m != null && m.colorAnimator != null) {
+                    m.colorAnimator.cancel();
+                    m.colorAnimator = null;
+                }
+            }
+        }
     }
 
     public void setupLevel() {
@@ -1476,12 +1535,22 @@ public class GameActivity extends AppCompatActivity {
     };
 
     private void runGameLogic(float deltaFactor) {
+        long now = System.currentTimeMillis();
+        if (scoreBlockEndTimeMs > now) {
+            scoreMultiplier = 0;
+        } else if (doubleScoreEndTimeMs > now) {
+            scoreMultiplier = 2;
+        } else {
+            scoreMultiplier = 1;
+        }
+
         updateProgressLevelGoldenPulse();
+        updateMultiplierHud();
+        updateActivePowerUpBadges();
         updateComboHud();
         updateAntsCounterDisplay();
         // FPS-Zähler im Spiel
         fpsCounter++;
-        long now = System.currentTimeMillis();
         if (now - lastFpsTime >= 1000) {
             int currentFps = fpsCounter;
             fpsCounter = 0;
@@ -2583,6 +2652,7 @@ public class GameActivity extends AppCompatActivity {
 
         if (type == 1) { // Typ 1: 30% Verlangsamung
             incrementStat("total_powerup_slow");
+            slowdownEndTimeMs = System.currentTimeMillis() + 5000L;
 
             // Alle aktuell fliegenden Mücken um 30% verlangsamen
             for (MueckeData muecke : activeMosquitos) {
@@ -2617,6 +2687,7 @@ public class GameActivity extends AppCompatActivity {
         } else if (type == 3) {
             incrementStat("total_powerup_double_score");
             scoreMultiplier = 2; // Punkte verdoppeln
+            doubleScoreEndTimeMs = System.currentTimeMillis() + 10000L;
 
             showToast("⭐ 2x Punkte für 10 Sekunden!", "⭐ 2x points for 10 seconds!");
 
@@ -2628,6 +2699,7 @@ public class GameActivity extends AppCompatActivity {
 
         } else if (type == 4) {
             incrementStat("total_debuff_shock");
+            shockEndTimeMs = System.currentTimeMillis() + 5000;
 
             triggerImpactEffect();
 
@@ -2650,6 +2722,7 @@ public class GameActivity extends AppCompatActivity {
 
         } else if (type == 5) {
             incrementStat("total_debuff_no_score");
+            scoreBlockEndTimeMs = System.currentTimeMillis() + 5000L;
             // Typ 5: Keine-Punkte-Debuff für 5 Sekunden
             scoreMultiplier = 0;
 
@@ -2663,6 +2736,7 @@ public class GameActivity extends AppCompatActivity {
 
         } else if (type == 6) {
             incrementStat("total_debuff_darkness");
+            lightsOutEndTimeMs = System.currentTimeMillis() + 3000L;
             // Typ 6: Licht-Aus-Debuff für 3 Sekunden
             if (overlayDarkness != null) {
                 overlayDarkness.setVisibility(View.VISIBLE);
@@ -2703,6 +2777,7 @@ public class GameActivity extends AppCompatActivity {
             int limit = (int) blitzMaxMosquitosLimit;
             showToast("⚡ Blitz-Limit! Mückenlimit auf dem Feld auf " + limit + " erhöht!",
                     "⚡ Blitz Limit! Mosquito limit on field increased to " + limit + "!");
+
         } else if (type == 11) { // Typ 11: Magnet-Power-Up
             incrementStat("total_powerup_magnet");
             if (soundPool != null && soundVolume > 0f) {
@@ -2712,6 +2787,7 @@ public class GameActivity extends AppCompatActivity {
             triggerImpactEffect();
 
             isMagnetActive = true;
+            magnetEndTimeMs = System.currentTimeMillis() + 5000L;
             magnetDurationTicks = 300f;
             magnetTargetX = touchX;
             magnetTargetY = touchY;
@@ -2774,6 +2850,7 @@ public class GameActivity extends AppCompatActivity {
             triggerImpactEffect();
 
             isChainLightningActive = true;
+            chainLightningEndTimeMs = System.currentTimeMillis() + 5000L;
             chainLightningDurationTicks = 300f; // 5 Sekunden
 
             showToast("⚡ KETTENBLITZ! Alle Mücken werden vom Blitz getroffen!", "⚡ CHAIN LIGHTNING! All mosquitoes shocked!");
@@ -3897,6 +3974,33 @@ public class GameActivity extends AppCompatActivity {
                 if (lastCatchTimeMs > 0 && pauseStartTimeMs > 0) {
                     long pauseDuration = System.currentTimeMillis() - pauseStartTimeMs;
                     lastCatchTimeMs += pauseDuration;
+                    if (doubleScoreEndTimeMs > 0) {
+                        doubleScoreEndTimeMs += pauseDuration;
+                    }
+                    if (magnetEndTimeMs > 0) {
+                        magnetEndTimeMs += pauseDuration;
+                    }
+                    if (freezeEndTimeMs > 0) {
+                        freezeEndTimeMs += pauseDuration;
+                    }
+                    if (blackHoleEndTimeMs > 0) {
+                        blackHoleEndTimeMs += pauseDuration;
+                    }
+                    if (chainLightningEndTimeMs > 0) {
+                        chainLightningEndTimeMs += pauseDuration;
+                    }
+                    if (slowdownEndTimeMs > 0) {
+                        slowdownEndTimeMs += pauseDuration;
+                    }
+                    if (shockEndTimeMs > 0) {
+                        shockEndTimeMs += pauseDuration;
+                    }
+                    if (scoreBlockEndTimeMs > 0) {
+                        scoreBlockEndTimeMs += pauseDuration;
+                    }
+                    if (lightsOutEndTimeMs > 0) {
+                        lightsOutEndTimeMs += pauseDuration;
+                    }
                     pauseStartTimeMs = 0;
                 }
                 lastFrameTimeNanos = 0; // Setzt den Zeitzähler nach der Pause sauber zurück
@@ -5038,11 +5142,6 @@ public class GameActivity extends AppCompatActivity {
         if (containerCombo != null) {
             containerCombo.setVisibility(comboVisible ? View.VISIBLE : View.GONE);
         }
-
-        // Kompakte Combo-Anzeige unterhalb des Multiplikators aktualisieren
-        View containerCompactCombo = findViewById(R.id.container_compact_combo);
-        TextView tvCompactCombo = findViewById(R.id.tv_compact_combo);
-        ProgressBar progressCompactCombo = findViewById(R.id.progress_compact_combo);
 
         if (containerCompactCombo != null && tvCompactCombo != null && progressCompactCombo != null) {
             if (comboCount > 0 && lastCatchTimeMs > 0) {
@@ -6865,6 +6964,79 @@ public class GameActivity extends AppCompatActivity {
                     })
                     .start();
         });
+    }
+
+    // Aktualisiert die aktiven Restzeit-Badges im HUD
+    private void updateActivePowerUpBadges() {
+        if (containerActivePowerUpBadges == null) {
+            return;
+        }
+
+        containerActivePowerUpBadges.removeAllViews();
+        long now = System.currentTimeMillis();
+
+        addTimedBadgeIfActive(R.drawable.verlangsamung_powerup, slowdownEndTimeMs, 5000L, false, now);
+        addTimedBadgeIfActive(R.drawable.punkte_powerup, doubleScoreEndTimeMs, 10000L, false, now);
+        addTimedBadgeIfActive(R.drawable.schock_debuff, shockEndTimeMs, 5000L, true, now);
+        addTimedBadgeIfActive(R.drawable.keine_punkte_debuff, scoreBlockEndTimeMs, 5000L, true, now);
+        addTimedBadgeIfActive(R.drawable.licht_aus_debuff, lightsOutEndTimeMs, 3000L, true, now);
+        addTimedBadgeIfActive(R.drawable.magnet_powerup, magnetEndTimeMs, 5000L, false, now);
+        addTimedBadgeIfActive(R.drawable.blackhole_powerup, blackHoleEndTimeMs, 5000L, false, now);
+        addTimedBadgeIfActive(R.drawable.chain_lightning_powerup, chainLightningEndTimeMs, 5000L, false, now);
+        addTimedBadgeIfActive(R.drawable.freeze_powerup, freezeEndTimeMs, 5000L, false, now);
+    }
+
+    private void addTimedBadgeIfActive(int drawableResId, long endTimeMs, long totalDurationMs, boolean isDebuff, long now) {
+        if (endTimeMs > now) {
+            long remainingMs = endTimeMs - now;
+            if (remainingMs <= 0) {
+                return;
+            }
+            LinearLayout badgeLayout = new LinearLayout(this);
+            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            badgeParams.setMargins(4,0,4,0);
+            badgeLayout.setLayoutParams(badgeParams);
+            badgeLayout.setOrientation(LinearLayout.VERTICAL);
+            badgeLayout.setGravity(Gravity.CENTER);
+
+            FrameLayout iconFrame = new FrameLayout(this);
+            FrameLayout.LayoutParams frameParams = new FrameLayout.LayoutParams(36,36);
+            iconFrame.setLayoutParams(frameParams);
+
+            ProgressBar ringProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            FrameLayout.LayoutParams ringParams = new FrameLayout.LayoutParams(36,36);
+            ringProgress.setLayoutParams(ringParams);
+            ringProgress.setMax((int) totalDurationMs);
+            ringProgress.setProgress((int) remainingMs);
+            ringProgress.setIndeterminate(false);
+            ringProgress.setProgressDrawable(getResources().getDrawable(R.drawable.circular_progress));
+
+            if (isDebuff) {
+                ringProgress.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#FF1744")));
+            } else {
+                ringProgress.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#FFD700")));
+            }
+            iconFrame.addView(ringProgress);
+
+            ImageView imageView = new ImageView(this);
+            FrameLayout.LayoutParams imgParams = new FrameLayout.LayoutParams(24, 24);
+            imgParams.gravity = Gravity.CENTER;
+            imageView.setLayoutParams(imgParams);
+            imageView.setImageResource(drawableResId);
+            iconFrame.addView(imageView);
+
+            badgeLayout.addView(iconFrame);
+
+            TextView tvSeconds = new TextView(this);
+            tvSeconds.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            tvSeconds.setText(String.format(Locale.getDefault(), "%.1fs", remainingMs / 1000f));
+            tvSeconds.setTextSize(9f);
+            tvSeconds.setTextColor(isDebuff ? Color.parseColor("#FF1744") : Color.parseColor("#FFD700"));
+            tvSeconds.setShadowLayer(2f,1f,1f,Color.BLACK);
+            badgeLayout.addView(tvSeconds);
+
+            containerActivePowerUpBadges.addView(badgeLayout);
+        }
     }
 
     private void spawnRainbowMosquito() {
@@ -9124,6 +9296,8 @@ public class GameActivity extends AppCompatActivity {
                 showToast("❌ Swipe-Fehlklick! Fortschritt verloren", "❌ Swipe miss! Progress lost");
             }
             updateMultiplierHud();
+
+            resetCombo();
         }
         swiperCaughtAnyThisGesture = false;
         swipeMosquitoCatchCountInGesture = 0;
