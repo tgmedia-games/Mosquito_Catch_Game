@@ -26,7 +26,7 @@ import java.net.URL;
 
 public class GitHubUpdateWorker extends Worker {
 
-    private static final String GITHUB_REPO = "tgmedia-games/Mosquito_Catch_Game";
+    private static final String GITHUB_REPO = "/tgmedia-games/Mosquito_Catch_Game";
     private static final String GITHUB_API_URL = "https://api.github.com/repos/" + GITHUB_REPO + "/releases/latest";
     private static final String GITHUB_RELEASE_PAGE_URL = "https://github.com" + GITHUB_REPO + "/releases/latest";
     private static final String CHANNEL_ID = "github_update_channel";
