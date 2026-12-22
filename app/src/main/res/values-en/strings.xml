@@ -301,6 +301,7 @@
     <string name="update_checking">Checking for updates...</string>
     <string name="update_up_to_date">You are already using the latest version (%s)!</string>
     <string name="update_error_http">Error checking for updates (HTTP %d)</string>
+    <string name="update_error_untrusted">Update rejected: the file is not from the developer.</string>
     <string name="update_error_network">Could not connect to server. Please check your internet connection.</string>
     <string name="update_dialog_title">🚀 New update available (%s)</string>
     <string name="update_dialog_message">A new version of Mosquito Catch Game is available.\n\nChanges:\n%s</string>

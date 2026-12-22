@@ -58,7 +58,6 @@ public class GitHubUpdateWorker extends Worker {
 
                 JSONObject releaseJson = new JSONObject(sb.toString());
                 String latestVersion = releaseJson.optString("tag_name", "");
-                String releaseNotes = releaseJson.optString("body", "");
                 String currentVersion = BuildConfig.VERSION_NAME;
 
                 String apkDownloadUrl = null;
@@ -76,12 +75,12 @@ public class GitHubUpdateWorker extends Worker {
                 }
 
                 // Prüfen, ob eine neuere Version existiert
-                if (isNewerVersion(latestVersion, currentVersion)) {
+                if (isNewerVersion(latestVersion, currentVersion) && apkDownloadUrl != null) {
                     SharedPreferences prefs = getApplicationContext().getSharedPreferences("SettingsPrefs", Context.MODE_PRIVATE);
                     String lastNotifiedVersion = prefs.getString("notified_github_release_version", "");
 
                     if (!latestVersion.equalsIgnoreCase(lastNotifiedVersion)) {
-                        UpdateManager.showUpdateNotification(getApplicationContext(), latestVersion, releaseNotes, apkDownloadUrl);
+                        UpdateManager.showUpdateNotification(getApplicationContext(), latestVersion);
 
                         // Gemeldete Version in SharedPreferences speichern
                         prefs.edit().putString("notified_github_release_version", latestVersion).apply();

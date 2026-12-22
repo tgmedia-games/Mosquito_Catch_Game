@@ -2,4 +2,6 @@
 <paths>
     <!-- Ermöglicht Zugriff auf heruntergeladene APKs im App-External-Cache -->
     <external-files-path name="downloaded_apks" path="." />
+    <!-- Geprüfte Update-APK im privaten App-Speicher -->
+    <cache-path name="verified_updates" path="updates/" />
 </paths>

@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -30,9 +31,16 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Arrays;
+import java.util.HashSet;
 
 public class UpdateManager {
     private static final String GITHUB_REPO = "tgmedia-games/Mosquito_Catch_Game";
@@ -92,7 +100,7 @@ public class UpdateManager {
                             if (isManualCheck) {
                                 showUpdateDialog(activity, latestVersion, releaseNotes, finalApkUrl);
                             } else {
-                                showUpdateNotification(activity, latestVersion, releaseNotes, finalApkUrl);
+                                showUpdateNotification(activity, latestVersion);
                             }
                         });
                     } else if (isManualCheck) {
@@ -153,7 +161,7 @@ public class UpdateManager {
         return digits.isEmpty() ? 0 : Integer.parseInt(digits);
     }
 
-    public static void showUpdateDialog(Activity activity, String version, String notes, String apkUrl) {
+    private static void showUpdateDialog(Activity activity, String version, String notes, String apkUrl) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
@@ -170,7 +178,7 @@ public class UpdateManager {
 
     private static final String CHANNEL_ID = "update_channel";
 
-    public static void showUpdateNotification(Context context, String version, String notes, String apkUrl) {
+    public static void showUpdateNotification(Context context, String version) {
         // Notification Channel für Android 8.0+ erstellen
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "App Updates", NotificationManager.IMPORTANCE_DEFAULT);
@@ -184,9 +192,6 @@ public class UpdateManager {
         // Intent beim Klick auf die Benachrichtigung (öffnet MainActivity und triggert den Update-Dialog)
         Intent intent = new Intent(context, MainActivity.class);
         intent.putExtra("show_update_dialog", true);
-        intent.putExtra("update_version", version);
-        intent.putExtra("update_notes", notes);
-        intent.putExtra("update_apk_url", apkUrl);
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, 1001, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
@@ -210,8 +215,13 @@ public class UpdateManager {
     }
 
     private static void downloadAndInstallApk(Activity activity, String apkUrl, String version) {
+        if (!isTrustedApkUrl(apkUrl)) {
+            showUpdateRejected(activity);
+            return;
+        }
         File downloadDir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        File apkFile = new File(downloadDir, "Mueckenfangspiel_" + version + ".apk");
+        String safeVersion = version.replaceAll("[^A-Za-z0-9._-]", "_");
+        File apkFile = new File(downloadDir, "Mueckenfangspiel_" + safeVersion + ".apk");
 
         if (apkFile.exists()) {
             apkFile.delete(); // Vorherige Instanz löschen
@@ -235,7 +245,7 @@ public class UpdateManager {
                     try {
                         activity.unregisterReceiver(this);
                     } catch (Exception ignored) {}
-                    promptInstallApk(activity, apkFile);
+                    verifyAndInstallApk(activity, apkFile);
                 }
             }
         };
@@ -243,7 +253,86 @@ public class UpdateManager {
         ContextCompat.registerReceiver(activity, onComplete, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED);
     }
 
-    public static void promptInstallApk(Context context, File apkFile) {
+    // Nur APKs aus den Releases des eigenen GitHub-Repositorys zulassen
+    private static boolean isTrustedApkUrl(String apkUrl) {
+        if (apkUrl == null) {
+            return false;
+        }
+        Uri uri = Uri.parse(apkUrl);
+        String path = uri.getPath();
+        return "https".equalsIgnoreCase(uri.getScheme())
+                && "github.com".equalsIgnoreCase(uri.getAuthority())
+                && path != null
+                && path.startsWith("/" + GITHUB_REPO + "/releases/download/")
+                && !path.contains("..");
+    }
+
+    // Kopiert die APK in den privaten App-Speicher (dort kann sie keine andere App austauschen),
+    // prüft sie und startet erst danach die Installation
+    private static void verifyAndInstallApk(Activity activity, File downloadedApk) {
+        Context appContext = activity.getApplicationContext();
+        new Thread(() -> {
+            File verifiedApk = new File(new File(appContext.getCacheDir(), "updates"), "update.apk");
+            boolean isDownloaded = downloadedApk.exists();
+            boolean isGenuine = isDownloaded && copyFile(downloadedApk, verifiedApk) && isGenuineUpdate(appContext, verifiedApk);
+            if (!isGenuine) {
+                verifiedApk.delete();
+                downloadedApk.delete();
+            }
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (isGenuine) {
+                    promptInstallApk(activity, verifiedApk);
+                } else if (isDownloaded) {
+                    showUpdateRejected(appContext);
+                } else {
+                    Toast.makeText(appContext, appContext.getString(R.string.update_error_network), Toast.LENGTH_LONG).show();
+                }
+            });
+        }).start();
+    }
+
+    private static boolean copyFile(File source, File target) {
+        File folder = target.getParentFile();
+        if (folder == null || (!folder.isDirectory() && !folder.mkdirs())) {
+            return false;
+        }
+        try (InputStream in = new FileInputStream(source); OutputStream out = new FileOutputStream(target)) {
+            byte[] chunk = new byte[65536];
+            int read;
+            while ((read = in.read(chunk)) != -1) {
+                out.write(chunk, 0, read);
+            }
+            return true;
+        } catch (IOException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // Echtes Update: gleiches Paket, gleiche Signatur wie die installierte App und keine ältere Version
+    @SuppressWarnings("deprecation")
+    private static boolean isGenuineUpdate(Context context, File apkFile) {
+        try {
+            PackageManager pm = context.getPackageManager();
+            PackageInfo update = pm.getPackageArchiveInfo(apkFile.getAbsolutePath(), PackageManager.GET_SIGNATURES);
+            PackageInfo installed = pm.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNATURES);
+            return update != null
+                    && context.getPackageName().equals(update.packageName)
+                    && update.versionCode >= installed.versionCode
+                    && update.signatures != null && update.signatures.length > 0
+                    && installed.signatures != null
+                    && new HashSet<>(Arrays.asList(update.signatures)).equals(new HashSet<>(Arrays.asList(installed.signatures)));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    private static void showUpdateRejected(Context context) {
+        Toast.makeText(context, context.getString(R.string.update_error_untrusted), Toast.LENGTH_LONG).show();
+    }
+
+    private static void promptInstallApk(Context context, File apkFile) {
         if (context == null || apkFile == null || !apkFile.exists()) {
             return;
         }

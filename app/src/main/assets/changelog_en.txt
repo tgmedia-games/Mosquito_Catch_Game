@@ -1,3 +1,8 @@
+📌 v1.4.5-b1
+-----------------------------------------
+• 🛡️ Safer In-App Updates: Updates are checked for origin and signature before installation. Invalid files are rejected and deleted.
+• 💾 More Robust Backup Import: All values of a backup are checked during import. Damaged entries are skipped and can no longer crash the game.
+
 📌 v1.4.4-b1
 -----------------------------------------
 • ⏸️ Pause & Countdown: Time only continues after the countdown, and the game stays paused if you leave the app during it. Highscores are no longer saved twice.

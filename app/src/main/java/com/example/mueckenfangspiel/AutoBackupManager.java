@@ -35,6 +35,7 @@ public class AutoBackupManager {
     private static final String[] PREFS_FILES = {"SettingsPrefs", "HighscorePrefs", "StatsPrefs", "NormalSavePrefs", "NormalSwipeSavePrefs", "EndlessSavePrefs", "EndlessSwipeSavePrefs", "AchievementPrefs"};
     private static final String KEY_BACKUP_TIME = "last_backup_time";
     private static final String KEY_BACKUP_SUCCESS = "last_backup_success";
+    private static final int MAX_IMPORT_NUMBER = 1000000000; // Lässt Reserve, damit Summen nicht überlaufen
     private static final int MAX_IMPORT_BYTES = 5 * 1024 * 1024; // Ein echter Spielstand ist nur wenige KB groß
 
     // Ein einzelner Hintergrund-Thread: Backups laufen nacheinander und blockieren nie die Oberfläche
@@ -86,6 +87,55 @@ public class AutoBackupManager {
         return out.toByteArray();
     }
 
+    // Prüft einen Wert aus der Backup-Datei auf Typ und Wertebereich. Ein falscher Typ würde das Spiel bei
+    // jedem Start abstürzen lassen; null = Wert auslassen, dann gilt der Standardwert.
+    private static Object sanitizeValue(String prefsName, String key, Object val) {
+        switch (prefsName) {
+            case "SettingsPrefs":
+                if (KEY_BACKUP_TIME.equals(key)) {
+                    return val instanceof Number ? (Object) ((Number) val).longValue() : null;
+                }
+                if ("target_fps".equals(key)) {
+                    return toIntInRange(val, 30, 120);
+                }
+                if (key.startsWith("vol_") || key.endsWith("_volume") || "vibration_strength".equals(key)) {
+                    return toIntInRange(val, 0, 100);
+                }
+                return val instanceof Boolean ? val : null;
+            case "HighscorePrefs":
+                if (key.endsWith("_list")) {
+                    return val instanceof String && ((String) val).matches("[0-9, ]{0,200}") ? val : null;
+                }
+                return toIntInRange(val, 0, MAX_IMPORT_NUMBER);
+            case "StatsPrefs":
+                if (key.startsWith("ach_notified_")) {
+                    return val instanceof Boolean ? val : null;
+                }
+                return toIntInRange(val, 0, MAX_IMPORT_NUMBER);
+            case "AchievementPrefs":
+                return val instanceof Boolean ? val : toIntInRange(val, 0, MAX_IMPORT_NUMBER);
+            default: // Spielstände der Normal- und Endlos-Modi
+                if (key.endsWith("_difficulty")) {
+                    return val instanceof String && ((String) val).length() <= 50 ? val : null;
+                }
+                if (key.endsWith("_overcharging")) {
+                    return val instanceof Boolean ? val : null;
+                }
+                if (key.endsWith("_level")) {
+                    return toIntInRange(val, 1, 100000);
+                }
+                return toIntInRange(val, key.endsWith("_target") ? 1 : 0, MAX_IMPORT_NUMBER); // Ziel 0 = Division durch 0
+        }
+    }
+
+    // Ältere Versionen haben manche Werte als Kommazahl gespeichert, daher jede Zahl annehmen
+    private static Integer toIntInRange(Object val, int min, int max) {
+        if (!(val instanceof Number)) {
+            return null;
+        }
+        return (int) Math.max(min, Math.min(max, ((Number) val).longValue()));
+    }
+
     public static boolean importFromStream(Context context, InputStream is) {
         try {
             String jsonStr = new String(readFully(is), StandardCharsets.UTF_8);
@@ -105,9 +155,11 @@ public class AutoBackupManager {
                 root.getJSONObject(checkKeys.next());
             }
 
-            Iterator<String> keys = root.keys();
-            while (keys.hasNext()) {
-                String prefsName = keys.next();
+            // Nur die eigenen Dateien des Spiels schreiben, unbekannte Namen werden ignoriert
+            for (String prefsName : PREFS_FILES) {
+                if (!root.has(prefsName)) {
+                    continue;
+                }
                 JSONObject prefObj = root.getJSONObject(prefsName);
                 SharedPreferences sp = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE);
                 SharedPreferences.Editor editor = sp.edit();
@@ -116,15 +168,13 @@ public class AutoBackupManager {
                 Iterator<String> prefKeys = prefObj.keys();
                 while (prefKeys.hasNext()) {
                     String key = prefKeys.next();
-                    Object val = prefObj.get(key);
+                    Object val = sanitizeValue(prefsName, key, prefObj.get(key));
                     if (val instanceof Boolean) {
                         editor.putBoolean(key, (Boolean) val);
                     } else if (val instanceof Integer) {
                         editor.putInt(key, (Integer) val);
                     } else if (val instanceof Long) {
                         editor.putLong(key, (Long) val);
-                    } else if (val instanceof Float) {
-                        editor.putFloat(key, (Float) val);
                     } else if (val instanceof String) {
                         editor.putString(key, (String) val);
                     }

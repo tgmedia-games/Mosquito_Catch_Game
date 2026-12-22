@@ -89,10 +89,10 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        checkIntentForUpdate(getIntent());
-
-        // Automatischer Check im Hintergrund beim Start
-        UpdateManager.checkForUpdates(this, false);
+        // Update-Benachrichtigung angetippt? Sonst automatischer Check im Hintergrund beim Start
+        if (!checkIntentForUpdate(getIntent())) {
+            UpdateManager.checkForUpdates(this, false);
+        }
 
         // Benachrichtigungs-Berechtigung für Android 13+ anfordern
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -517,16 +517,15 @@ public class MainActivity extends AppCompatActivity {
         checkIntentForUpdate(intent);
     }
 
-    private void checkIntentForUpdate(Intent intent) {
-        if (intent != null && intent.getBooleanExtra("show_update_dialog", false)) {
-            String version = intent.getStringExtra("update_version");
-            String notes = intent.getStringExtra("update_notes");
-            String apkUrl = intent.getStringExtra("update_apk_url");
-            intent.removeExtra("show_update_dialog");
-            if (apkUrl != null && !apkUrl.isEmpty()) {
-                UpdateManager.showUpdateDialog(this, version, notes, apkUrl);
-            }
+    // MainActivity kann von jeder App gestartet werden: Der Intent darf die Prüfung nur auslösen,
+    // Version und Download-Link holt sich der UpdateManager immer selbst von GitHub.
+    private boolean checkIntentForUpdate(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra("show_update_dialog", false)) {
+            return false;
         }
+        intent.removeExtra("show_update_dialog");
+        UpdateManager.checkForUpdates(this, true);
+        return true;
     }
 
     @Override
